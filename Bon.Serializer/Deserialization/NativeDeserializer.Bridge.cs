@@ -29,7 +29,7 @@ partial class NativeDeserializer
         Add<ulong?, decimal?>(x => x);
 
         Add<double?, long?>(x => (long?)x);
-        Add<double?, ulong?>(x => (ulong?)x);
+        Add<double?, ulong?>(DoubleToULong);
         Add<double?, decimal?>(DoubleToDecimal);
 
         Add<decimal?, long?>(DecimalToLong);

@@ -73,6 +73,21 @@ partial class NativeDeserializer
         return y < ulong.MaxValue ? (ulong)y : ulong.MaxValue;
     }
 
+    /// <summary>
+    /// Converts a double to a ulong.
+    /// Negative values wrap around (like a native cast did before .NET 9), so that for example -1 stays non-zero.
+    /// Since .NET 9 a native cast saturates negative values to 0.
+    /// </summary>
+    private static ulong? DoubleToULong(double? x)
+    {
+        if (x is not { } y)
+        {
+            return null;
+        }
+
+        return y < 0 ? unchecked((ulong)(long)y) : (ulong)y;
+    }
+
     private static long? StringToLong(string? x) => long.TryParse(x, Culture, out var result) ? result : null;
     private static ulong? StringToULong(string? x) => ulong.TryParse(x, Culture, out var result) ? result : null;
     private static double? StringToDouble(string? x) => double.TryParse(x, Culture, out var result) ? result : null;
