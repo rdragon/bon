@@ -78,6 +78,19 @@ public sealed class DictionaryTest : BonSerializerTestBase
         Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfCats>(bytes));
     }
 
+#pragma warning disable CS8714 // See WithDictionaryOfNullableGuidKeys.
+    [Fact]
+    public void NullKeyOfNullableValueTypeInGeneratedDeserializerFails()
+    {
+        var value = new WithDictionaryOfNullableGuidKeys(new Dictionary<Guid?, string> { [Guid.NewGuid()] = "a" });
+        var jsonObject = JsonNode.Parse(BonSerializer.BonToJson(Serialize(value).Bytes))!.AsObject();
+        jsonObject["body"]![0]![0]![0] = null; // The key of the only entry.
+        var bytes = BonSerializer.JsonToBon(jsonObject.ToJsonString());
+
+        Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfNullableGuidKeys>(bytes));
+    }
+#pragma warning restore CS8714
+
     [Fact]
     public void JsonOfDictionaryIsArrayOfPairs()
     {
@@ -96,6 +109,13 @@ public sealed class DictionaryTest : BonSerializerTestBase
         Assert.Null(BonSerializer.Deserialize<Dictionary<int, Dog>>(BonSerializer.JsonToBon(json)));
     }
 }
+
+// A nullable key type is flagged by the compiler (CS8714) because a dictionary can't contain a null key, but nothing stops bytes
+// containing one from reaching the deserializer.
+#pragma warning disable CS8714
+[BonObject]
+public sealed record class WithDictionaryOfNullableGuidKeys([property: BonMember(1)] Dictionary<Guid?, string> Dictionary);
+#pragma warning restore CS8714
 
 [BonObject]
 public sealed class WithArrayOfIntDogTuples((int, Dog)[] values) : WithArrayBase<(int, Dog)>(values, values)
