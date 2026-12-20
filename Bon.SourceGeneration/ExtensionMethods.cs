@@ -144,6 +144,10 @@ namespace Bon.SourceGeneration
         public static bool IsNullable(this SchemaType schemaType)
         {
             // Bookmark 662349317
+            // SchemaType.NullableDecimal is intentionally missing: the runtime (SchemaType.GetSchemaFlags) does treat it as
+            // nullable, but both decimal and decimal? use this schema type. Here nullability describes the C# type of a
+            // definition, and decimal is not nullable. This only matters for records, unions and enums (the only definitions
+            // that need method IDs), so native definitions like decimal are not affected.
             return
                 schemaType == SchemaType.WholeNumber ||
                 schemaType == SchemaType.SignedWholeNumber ||

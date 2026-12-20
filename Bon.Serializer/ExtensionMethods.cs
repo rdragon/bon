@@ -191,6 +191,8 @@ internal static class ExtensionMethods
         SchemaType.ULong => SchemaFlags.IsNative,
         SchemaType.Float => SchemaFlags.IsNative,
         SchemaType.Double => SchemaFlags.IsNative,
+        // Both decimal and decimal? use this schema type. The schema is nullable because it can represent null.
+        // The source generator (bookmark 662349317) deliberately does not mark it as nullable, see the comment there.
         SchemaType.NullableDecimal => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.WholeNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.SignedWholeNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
