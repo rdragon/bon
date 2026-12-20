@@ -22,7 +22,6 @@ internal static class LimitedSchemaPrinter
         return schema.SchemaType switch
         {
             SchemaType.Array => $"{PrintSchemaArgument(0, 1)}[]",
-            SchemaType.Dictionary => "DICTIONARY",
             SchemaType.Tuple2 => $"({PrintSchemaArgument(0, 2)}, {PrintSchemaArgument(1, 2)})",
             SchemaType.Tuple3 => $"({PrintSchemaArgument(0, 3)}, {PrintSchemaArgument(1, 3)}, {PrintSchemaArgument(2, 3)})",
             SchemaType.NullableTuple2 => $"{PrintSingleLine(schema.GetClone(SchemaType.Tuple2))}?",

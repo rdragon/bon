@@ -130,7 +130,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
         return schemaType switch
         {
             SchemaType.Array => 1,
-            SchemaType.Tuple2 or SchemaType.NullableTuple2 or SchemaType.Dictionary => 2,
+            SchemaType.Tuple2 or SchemaType.NullableTuple2 => 2,
             SchemaType.Tuple3 or SchemaType.NullableTuple3 => 3,
             _ => 0,
         };

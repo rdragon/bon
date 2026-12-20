@@ -102,7 +102,10 @@ internal sealed class SchemaStore
             var keySchema = GetOrAddSchema(keyType);
             var valueSchema = GetOrAddSchema(valueType);
 
-            return Schema.Create(SchemaType.Dictionary, [keySchema, valueSchema]);
+            // A dictionary is serialized as an array of key/value tuples.
+            var entrySchema = Schema.Create(SchemaType.Tuple2, [keySchema, valueSchema]);
+
+            return Schema.Create(SchemaType.Array, [entrySchema]);
         }
 
         if (type.TryGetTuple2Type() is { } tuple2)

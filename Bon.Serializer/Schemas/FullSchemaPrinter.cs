@@ -125,7 +125,6 @@ internal sealed class FullSchemaPrinter
         {
             { IsNative: true } => LimitedSchemaPrinter.PrintSchemaType(schema.SchemaType),
             { IsArray: true } => $"{GetTypeOfSchema(schema.SchemaArguments[0])}[]?",
-            { IsDictionary: true } => "DICTIONARY",
             { IsTuple: true } => GetTypeOfTupleSchema(schema),
             { IsCustom: true } => GetTypeOfCustomSchema(schema),
         };

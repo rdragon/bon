@@ -90,11 +90,6 @@ public sealed partial class Schema
     /// </summary>
     public bool IsArray => SchemaType == SchemaType.Array;
 
-    /// <summary>
-    /// Whether this is a dictionary schema.
-    /// </summary>
-    public bool IsDictionary => SchemaType == SchemaType.Dictionary;
-
     public override bool Equals(object? obj) => obj is Schema schema && SchemaComparer.Equals(this, schema);
 
     public override int GetHashCode() => SchemaComparer.GetHashCode(this);

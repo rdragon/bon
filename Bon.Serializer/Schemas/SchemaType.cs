@@ -99,11 +99,6 @@ public enum SchemaType : byte
     Array = 19,
 
     /// <summary>
-    /// A dictionary. OBSOLETE
-    /// </summary>
-    Dictionary = 24,
-
-    /// <summary>
     /// A non-nullable value tuple with two elements.
     /// </summary>
     Tuple2 = 20,

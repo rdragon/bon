@@ -153,7 +153,6 @@ namespace Bon.SourceGeneration
                 schemaType == SchemaType.NullableTuple3 ||
                 schemaType == SchemaType.Union ||
                 schemaType == SchemaType.Array ||
-                schemaType == SchemaType.Dictionary ||
                 schemaType == SchemaType.String;
         }
 

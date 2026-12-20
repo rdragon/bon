@@ -216,6 +216,8 @@ internal sealed class WriterStore : IUseReflection
 
     private Writer CreateDictionaryWriterFor<TKey, TValue>()
     {
+        // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
+        // A dictionary is serialized as an array of key/value tuples.
         // Almost identical to the method below.
 
         var (writeKey, _) = GetWriter<TKey>();

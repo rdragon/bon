@@ -186,6 +186,9 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private void AddReadMethod(DictionaryDefinition definition, int id)
         {
+            // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
+            // A dictionary is serialized as an array of key/value tuples.
+
             var method = StartReadMethod(id, definition);
 
             method.Add($"if (IntSerializer.Read(input.Reader) is not int count) return null;");
@@ -196,6 +199,12 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add($"var key = {Read(definition.KeyDefinition)};");
             method.Add($"var value = {Read(definition.ValueDefinition)};");
+
+            if (definition.KeyDefinition.IsNullable)
+            {
+                method.Add("if (key == null) throw new DeserializationFailedException(\"A dictionary key is null.\");");
+            }
+
             method.Add("dictionary[key] = value;");
 
             method.Add("}");

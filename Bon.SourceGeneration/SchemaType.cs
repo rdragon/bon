@@ -99,11 +99,6 @@
         Array = 19,
 
         /// <summary>
-        /// A dictionary.
-        /// </summary>
-        Dictionary = 24,
-
-        /// <summary>
         /// A non-nullable value tuple with two elements.
         /// </summary>
         Tuple2 = 20,

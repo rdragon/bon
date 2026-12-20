@@ -230,6 +230,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         private void AddWriteMethod(DictionaryDefinition definition, int id)
         {
             // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
+            // A dictionary is serialized as an array of key/value tuples.
 
             var method = StartWriteMethod(id, definition, "dictionary");
 

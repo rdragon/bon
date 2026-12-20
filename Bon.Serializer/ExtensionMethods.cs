@@ -198,7 +198,6 @@ internal static class ExtensionMethods
         SchemaType.SignedWholeNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.FractionalNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.Array => SchemaFlags.IsNullable,
-        SchemaType.Dictionary => SchemaFlags.IsNullable,
         SchemaType.Tuple2 => SchemaFlags.IsTuple,
         SchemaType.NullableTuple2 => SchemaFlags.IsTuple | SchemaFlags.IsNullable,
         SchemaType.Tuple3 => SchemaFlags.IsTuple,

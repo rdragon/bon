@@ -12,7 +12,6 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
         return schema switch
         {
             { IsArray: true } => GetArraySkipper(schema),
-            { IsDictionary: true } => GetDictionarySkipper(schema),
             { IsTuple2: true } => GetTuple2Skipper(schema),
             { IsTuple3: true } => GetTuple3Skipper(schema),
             { IsNative: true } => GetNativeSkipper(schema),
@@ -35,26 +34,6 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
             for (var i = 0; i < count; i++)
             {
                 skipElement(input);
-            }
-        };
-    }
-
-    private Action<BonInput> GetDictionarySkipper(Schema schema)
-    {
-        var skipKey = GetSkipper(schema.SchemaArguments[0]);
-        var skipValue = GetSkipper(schema.SchemaArguments[1]);
-
-        return (BonInput input) =>
-        {
-            if (IntSerializer.Read(input.Reader) is not int count)
-            {
-                return;
-            }
-
-            for (var i = 0; i < count; i++)
-            {
-                skipKey(input);
-                skipValue(input);
             }
         };
     }
