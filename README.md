@@ -1,103 +1,90 @@
 # Bon
-A fast and efficient binary serializer for C#.
+
+A fast and compact binary serializer for C#.
+
+- **Compact.** Messages contain raw values only. No member names, no type tags, no member IDs. A small class with one `int` is 7 bytes.
+- **Fast.** The (de)serialization code is generated at compile time by a source generator.
+- **Versioning built in.** Add, remove and rename members, or change their types, and old data can still be read by new code and the other way around.
+- **Simple model.** You mark types and members with attributes and give each member a number.
 
 ## Quick start
-- Add the `Bon` nuget package to your project.
-- Decorate the class you want to serialize with attributes as in the following example:
-```cs
-[BonObject]
-class Person
-{
-    [BonMember(1)]
-    public int Age { get; set; }
-}
-```
 
-- Add the following empty partial class to your project:
-```cs
-[BonSerializerContext]
-partial class BonSerializerContext : IBonSerializerContext { }
-```
+1. Add the `Bon` NuGet package to your project.
 
-- Start serializing:
-```cs
-BonSerializer serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new FileSystemBlob());
-byte[] bytes = serializer.Serialize(new Person { Age = 42 });
-Person? person = serializer.Deserialize<Person>(bytes);
-Console.WriteLine(person?.Age); // 42
-```
+2. Mark the types you want to serialize. Give every member you want to keep a unique number:
 
-## Features
-### Compact output
-The output of the serializer is a compact binary message. The message consists of a header and a body. The header is a few bytes long (the minimum is one byte) and specifies the schema used by the body. The body contains almost exclusively raw data. No type information or member IDs are stored in the body.
+   ```cs
+   using Bon.Serializer;
 
-Here are some examples of how much space certain types require in the body (the `Person` class is from the quick start paragraph):
+   [BonObject]
+   class Person
+   {
+       [BonMember(1)]
+       public int Age { get; set; }
+   }
+   ```
 
-| Type | Bytes | Description |
-| --- | --- | --- |
-| `int` | 4 | `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double` take up the same amount of space as in memory. |
-| `long?` | 1, 2, 3, 5, or 9 | `byte?`, `sbyte?`, ..., `ulong?` are serialized as variable-width integers. |
-| `Person` | 1 + 4 | An instance of a class takes up the same amount of space as the sum of its members, plus one extra byte to indicate that the value is not null. |
-| `null` | 1 | A null value always takes up a single byte, no matter the type. |
-| `Person[]` | x + n * 5 | An array is prefixed by a variable-width integer denoting its length. For example, `x = 1` if `n < 128`. |
-| `(int, int)` | 4 + 4 | A tuple takes up the same amount of space as the sum of its members. The same is true for structs. |
+3. Add an empty partial class. The source generator puts its code in this class:
 
-### Schema file
-Even for a complex class the header of a binary message is fairly short, typically around 3 bytes. This is possible due to a schema file that contains the details about how each type is serialized. This schema file can (for example) be stored in the Azure Blob Storage, see the `Bon.Azure` project. The `BonSerializer.CreateAsync` method loads the schema file and updates it if it is missing information about any of the serializable types.
+   ```cs
+   [BonSerializerContext]
+   partial class BonSerializerContext : IBonSerializerContext { }
+   ```
 
-### Forward and backward compatible
-Adding or removing a member from a class (or struct) is supported. Members that are missing from a message are set to `default`. Data that cannot be mapped to a member is lost.
+   The class must be in a namespace.
 
-Changing the name of a type or member is supported. Names do not affect the serialization or deserialization.
+4. Create a serializer and use it:
 
-A number of type changes are also possible:
-- All numerical types are compatible. [Unchecked casts](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions) are used to convert one type into the other.
+   ```cs
+   BonSerializer serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new FileSystemBlob());
+   byte[] bytes = serializer.Serialize(new Person { Age = 42 });
+   Person? person = serializer.Deserialize<Person>(bytes);
+   Console.WriteLine(person?.Age); // 42
+   ```
 
-- The type `string` is compatible will all numerical types. Conversion examples:
+   Create the serializer once and reuse it. It is the only part that is asynchronous, because it loads the schema file.
 
-| Value | Target type | Result |
-| ----- | ----------- | ------ |
-| `3.7` | `string` | `"3.7"` |
-| `"3.7"` | `double` | `3.7` |
-| `"3.7"` | `int` | `3` |
-| `true` | `string` | `"1"` |
-| `false` | `string` | `"0"` |
+This example is available as the [Bon.Example](https://github.com/rdragon/bon/tree/main/Bon.Example) project. After running it you will find a small file named `layouts` in the working directory. That is the schema file, explained next.
 
-- A change in nullability is allowed.
+## How it works
 
-### Serializable types
-The following types can be serialized:
-- Native types: `string`, `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`
-- Commonly used library types: `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `ValueTuple<T1,T2>`, `ValueTuple<T1,T2,T3>`
-- Collections: `T[]`, `List<T>`, `IList<T>`, `IReadOnlyList<T>`, `ICollection<T>`, `IReadOnlyCollection<T>`, `IEnumerable<T>`, `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`
-- Any class, struct or interface decorated with the `[BonObject]` attribute
+A message consists of a **header** and a **body**. The body contains the raw values. The header is a few bytes long (2 bytes for `Person`) and says how to read the body.
+
+To keep the header small, Bon does not store the structure of your types in the message. It stores it once, in the **schema file** (the `layouts` file above), and the header only refers to it by number. Every time you start a serializer, Bon compares your types to the contents of the file and appends the structures that are new. The file only grows. Types are identified by their member IDs and member types, never by their names.
+
+This has one major consequence: **the schema file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemBlob` stores it in a file on disk, `AzureBlob` in Azure Blob Storage, and you can implement `IBlob` for something else. See [The schema file](https://github.com/rdragon/bon/blob/main/docs/schema-file.md).
+
+Typical sizes of values in the body (more in [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md)):
+
+| Type | Bytes |
+| --- | --- |
+| `byte`, `short`, `int`, `long`, `float`, `double`, ... | As in memory: 1, 2, 4, 8, 4, 8 |
+| `int?`, `long?`, ... | 1, 2, 3, 5 or 9 (variable width), `null` takes 1 |
+| `string` | 1 + length prefix + UTF-8 bytes |
+| Class (`Person`) | 1 + the size of its members, or 1 when `null` |
+| Struct, `(int, int)` | The sum of its members |
+| `Person[]` | Length prefix (1 byte for fewer than 128 items) + the items |
+
+## Evolving your types
+
+Members are identified by their ID, so you can:
+
+- add a member (old data gives `default`) or remove a member (its data is skipped),
+- rename members and types freely,
+- change the type of a member. Numbers, strings, enums, bools, collections and classes convert into each other, in a lenient and non-throwing way,
+- change nullability, or turn a `List<T>` into a `T[]`.
+
+Never change the ID of a member, and never reuse the ID of a removed member. Use `[BonReservedMembers(3)]` to reserve it. The details, including the conversion rules and a checklist, are in [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md).
+
+## Supported types
+
+- `string`, `bool`, `char`, all integer types, `float`, `double`, `decimal`
+- `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `ValueTuple<T1,T2>`, `ValueTuple<T1,T2,T3>`
+- `T[]`, `List<T>`, `Dictionary<TKey, TValue>` and their interfaces (`IList<T>`, `IReadOnlyList<T>`, `IEnumerable<T>`, `IDictionary<,>`, ...)
 - Enums
+- Your own classes, structs, records, interfaces and abstract classes marked with `[BonObject]`
 
-### OnDeserialized
-If you give a class or struct a public method called `OnDeserialized` that doesn't accept any parameters, then this method will be called directly after deserialization.
-
-## Attributes
-Serialization is controlled trough the use of the following attributes.
-
-### BonObject
-Any class, struct or interface that you want to be serializable should be decorated with the `[BonObject]` attribute. This attribute can also be given to enums. For enums the attribute is only required if the enum cannot be found inside another serializable type.
-
-### BonMember
-You need to specify which members of a type should be serialized. This is done through the use of the `[BonMember]` attribute. Public properties and fields can be marked with this attribute, private members cannot. Private members cannot be serialized.
-
-The `[BonMember]` attribute has one required parameter of type `int`. This parameter specifies the ID of the member. The ID is used during serialization and deserialization to identify the member. It has the same purpose as the name of the member when using JSON. Changing the ID of a member is identical to deleting the member and creating a new member. This will cause data to be lost.
-
-Every member should have a unique non-negative ID. You are free to choose any IDs you like. The IDs are not included in the serializer output. They are written as variable-width integers to the schema file.
-
-Every serializable member should have a setter, or there should be a suitable constructor. A suitable constructor is a constructor that has for every serializable member one argument with the same name (case insensitive) and same type. If found, this constructor will be used during deserialization, even if all members have setters. You can force the use of this non-empty constructor by adding `ForceNonEmptyConstructor = true` to the `[BonObject]` attribute.
-
-It is allowed to add the `required` keyword to a member decorated with `[BonMember]`. However, this has no effect on the deserialization process.
-
-### BonReservedMembers
-If you delete a member from a class (or struct) then you should not re-use its ID. Otherwise, if you deserialize older data, the new member might receive incorrect values. To prevent this scenario you can use the `[BonReservedMembers]` attribute. For example, decorating a type with `[BonReservedMembers(3, 5)]` makes sure the code no longer compiles if a member with ID 3 or 5 is added to the type.
-
-### BonInclude
-To be able to serialize interfaces and abstract classes you need to use the `[BonInclude]` attribute. This attribute is used as follows:
+Interfaces and abstract classes list their implementations:
 
 ```cs
 [BonObject]
@@ -105,128 +92,38 @@ To be able to serialize interfaces and abstract classes you need to use the `[Bo
 [BonInclude(2, typeof(Dog))]
 interface IAnimal;
 
-[BonObject] class Cat([property: BonMember(1)] int Age) : IAnimal;
+[BonObject] record Cat([property: BonMember(1)] int Age) : IAnimal;
 [BonObject] class Dog : IAnimal;
 ```
 
-The first parameter of the attribute is an identifier of type `int`. Each implementation should have a unique identifier within the context of a single interface or abstract class. The identifiers do not have to be unique across types. Each time an interface or abstract class is serialized the right identifier is written as variable-width integer to the serialized data. Therefore, it is beneficial to use small instead of large identifiers.
+See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/defining-types.md) for all attributes, the rules for constructors and setters, `OnDeserialized`, and generic classes.
 
-### BonDebugOutput
-If you add the `[BonDebugOutput]` attribute to the serializer context class then a copy of the generated code will be written to specified directory. This can be helpful when Visual Studio doesn't correctly show the latest generated code.
+## Documentation
 
-## BON format
-The serializer outputs a binary message that consists of a header and a body.
-
-### The header
-The header consists solely of a schema. A schema looks as follows:
-
-```
-schema = schema_type + [schema_arguments] + [layout_id]
-```
-
-These parts can be described as follows:
-
-- `schema_type`: one byte representing the type of the schema, e.g. `int`, `record`, or `array`.
-- `schema_arguments`: optional, only for generic types. One or more `schema` parts representing the type parameters of the generic type.
-- `layout_id`: optional, only for custom classes, structs and interfaces. A variable-width integer equal to the ID of a layout from the schema file.
-
-### The body
-The schema determines the format of the body. Therefore the body does not include any type information or member IDs. The different types are serialized to the body as follows.
-
-#### The value null
-The value `null` is serialized as a single byte `FF`.
-
-#### Classes and structs
-Classes and nullable structs start with a single byte `00`, denoting the value is not null. Then, the members of the type are serialized, ordered by member ID. The members are serialized without any delimiters or member IDs. Also, no member count is included. Each member that is null takes up one byte.
-
-The reason why no delimiters or member IDs are included is that the schema already contains all this information.
-
-Non-nullable structs are serialized in the same way, except that the starting byte `00` is omitted.
-
-#### Interfaces and abstract classes
-The serialization starts with a variable-width integer equal to the ID of the (non-abstract) class (or struct) that is serialized. This is the ID specified in the `[BonInclude]` attribute. Then the class is serialized in the usual way.
-
-#### Arrays
-The serialization starts with a variable-width integer equal to the number of elements in the array. Then the elements in the array are serialized one after the other without any delimiters.
-
-#### Tuples
-Tuples are serialized in the same way as other classes and structs.
-
-#### byte, sbyte, short, ushort, int, uint, long, ulong
-These types are serialized in little-endian order and take up their native amount of space. For example, an `int` takes up 4 bytes and a `long` takes up 8 bytes.
-
-The reason these types are not serialized as variable-width integers is that that would slow down the serialization and deserialization.
-
-#### byte?, sbyte?, short?, ushort?, int?, uint?, long?, ulong?
-These types are serialized as variable-width integers.
-
-#### Unsigned variable-width integer
-An unsigned variable-width integer (called `WholeNumber` in the code) takes up 1, 2, 3, 5 or 9 bytes and has the following formats:
-
-| Format | Number range |
-| ------ | ------------ |
-| `0xxxxxxx` | 0 – 127 |
-| `10xxxxxx B` | 128 – 16,383 |
-| `110xxxxx BB` | 16,384 – 2,097,151 |
-| `1110xxxx BBBB` | 2,097,152 – 2^36 - 1 |
-| `11110000 BBBBBBBB` | 2^36 – 2^64 - 1 |
-
-Here `B` represents one byte and a string like `0xxxxxxx` represents one byte with the most significant bit set to `0`.
-
-The `x`s in the first byte are the most significant bits of the number. The `B` bytes contain the rest of the bits and are written in little-endian order. For example, the number `127` is written as `01111111` and the number `256` is written as `10000001 00000000`.
-
-#### Signed variable-width integer
-If a number is serialized as signed variable-width integer then the number is first converted to an unsigned number by applying the [ZigZag encoding](https://protobuf.dev/programming-guides/encoding/). After that, the number is serialized in the same way as an unsigned variable-width integer.
-
-The reason for using ZigZag encoding instead of two's complement is that this prevents negative values from always taking up 9 bytes.
-
-#### String
-A `string` is serialized starting with a nullability byte followed by the output of `BinaryWriter.Write(string)`. UTF-8 encoding is used. The `BinaryWriter` method uses a "7-bit encoded int" for the length of the byte array, see `BinaryWriter.Write7BitEncodedInt(int)`.
-
-#### Rest
-- A char is serialized as a variable-width integer.
-- A `float` takes up 4 bytes, a `float?` 5 bytes (if not null).
-- A `double` takes up 8 bytes, a `double?` 9 bytes (if not null).
-- A `decimal` takes up 16 bytes, a `decimal?` 17 bytes (if not null).
-- An enum is serialized exactly like its underlying type.
-- Both `DateTime` and `DateTimeOffset` are serialized as `long` containing the number of UTC ticks. Offset information is not included.
-- Both `TimeSpan` and `TimeOnly` are serialized as `long` containing the number of ticks.
-- A `DateOnly` is serialized as `int` containing the day number.
+| Page | Contents |
+| --- | --- |
+| [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/defining-types.md) | The attributes, how instances are created, interfaces, enums, supported types |
+| [The schema file](https://github.com/rdragon/bon/blob/main/docs/schema-file.md) | What it is, where to store it, concurrency, running several applications or versions |
+| [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md) | Which changes are safe, conversion rules |
+| [Troubleshooting](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md) | Compiler errors, exceptions, inspecting messages, converting to JSON |
+| [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md) | The byte-level specification |
 
 ## Limitations
-### Schema file
-To be able to serialize and deserialize the serializer needs access to a schema file. This file is created and updated automatically. If you don't have access to this file you cannot deserialize any custom types.
 
-The contents of this file remain in memory as long as the serializer is alive.
-
-The `Bon.Azure` project contains the `AzureBlob` class that can be used to store the file in the Azure Blob Storage instead of on the file system. This project is included in the `Bon` nuget package.
-
-### Custom serialization is not supported
-Currently the only way to control the serialization of a type is through the use of attributes. There is no way to hook into the (de)serialization process.
-
-This also means that apart from the types that are supported by default, the only types that can be serialized are types decorated with the `[BonObject]` attribute. You cannot add serialization support for types that you do not own.
-
-### All custom types need to be defined in the same project
-Currently all types marked with the `[BonObject]` attribute need to be defined in the same project, or you need to use multiple `BonSerializer` instances, each with their own schema file. This limitation will be removed in the future.
-
-### Generic classes
-Generic classes are supported. However, only closed constructed types that are used inside at least one serializable non-generic type can be serialized.
-
-For example, suppose a non-generic type with the `[BonObject]` attribute has a member of type `Node<int>`. Then `Node<int>` can be serialized, also on its own. However, if you try to serialize `Node<long>` then you'll receive an error.
-
-### BON is not human readable
-The output of the serializer is not human readable. However, the `BonSerializer` class does contain methods to convert BON to JSON and back. The JSON will not contain any type or member names.
-
-### No cross-language support
-Currently there is only one serializer for BON, so if you want to use BON to communicate between two applications, both applications need to use C#.
-
-### .NET 8 or higher is required
-The serializer uses a source generator which generates C# code that uses C# 12.0 features. Therefore the serializer can only be used in projects that target .NET 8 or higher.
+- **A schema file is required** to read your own types, see above.
+- **No custom serialization.** The only way to control serialization is with attributes. You cannot add support for types that you do not own, and there is no hook into the process.
+- **All `[BonObject]` types must be in the same project** as the serializer context (or use multiple serializers, each with its own schema file).
+- **Generic classes** are supported, but only closed types that occur in a non-generic `[BonObject]` type. If a serializable type has a member `Node<int>`, then `Node<int>` can be serialized, but `Node<long>` cannot.
+- **Not human readable.** `BonSerializer` can convert messages to JSON and back (`BonToJson`, `JsonToBon`), but the JSON has no names.
+- **C# only.** There is no other implementation of BON, so all applications that exchange messages must use this library.
+- **Target framework.** The packages target .NET 11. Versions up to and including 1.0.19 target .NET 8. The source generator emits C# 12 code.
 
 ## Security
-Only deserialize trusted data. There is at least one vulnerability when deserializing untrusted data.
 
-### Large memory allocations
-It is possible to create messages that cause large amount of memory to be allocated. For this you can create a message that contains an array and specify in the message that the array contains more elements than it actually does. The way the deserializer works is that it first allocates an array of the appropriate size and only then starts reading the elements.
+Only deserialize trusted data. Bon is not designed to handle hostile input.
 
-This problem could be fixed at the cost of some performance.
+Bon does protect against the simplest attack on memory: collection sizes in a message are checked against the number of bytes that are left, so a few bytes cannot make Bon allocate gigabytes. This check is not possible for streams that cannot seek. When you deserialize from such a stream, a message can still claim a collection that is larger than it is.
+
+## License
+
+[ISC](https://github.com/rdragon/bon/blob/main/LICENSE)

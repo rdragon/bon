@@ -1,0 +1,116 @@
+# Troubleshooting
+
+- [Compiler errors](#compiler-errors)
+- [Exceptions at run time](#exceptions-at-run-time)
+- [Inspecting messages](#inspecting-messages)
+
+## Compiler errors
+
+The source generator reports problems with your types as compiler errors with an ID of the form `BONnnnn`.
+
+| ID | Message (abbreviated) | Fix |
+| --- | --- | --- |
+| BON1124 | Type should be public or internal. | Make the type `public` or `internal`. Nested private types are not supported. |
+| BON1761 | Type must have a `BonObjectAttribute`. | A type that you use as a member type, or in `[BonInclude]`, needs `[BonObject]`. Types that Bon does not support at all, such as `HashSet<T>` or `Uri`, end up here as well. |
+| BON2677 | The class does not have an accessible empty constructor nor a constructor with the correct parameter names and types. | Add a parameterless constructor, or a constructor with one parameter per serialized member (same name, same type). See [Creating instances](defining-types.md#creating-instances-setters-and-constructors). |
+| BON3183 | Multiple IDs for type `X` of interface `Y` found. | List an implementation once in the `[BonInclude]` attributes. |
+| BON3348 | The `BonMember` attribute can only be used on public or internal members. | Make the member public or internal. |
+| BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. |
+| BON5347 | Negative member IDs are not supported. | Use IDs of 0 or more. |
+| BON6172 | Member does not have a setter. | Add a `set` or `init` accessor, or add a constructor that takes all serialized members. |
+| BON6697 | Cannot use reserved ID. | The ID is listed in `[BonReservedMembers]`. Choose another ID. |
+| BON6948 | Multiple members with ID `n` found. | Give every member of the type a unique ID. |
+| BON8275 | `BonInclude` attribute with a negative ID. | Use IDs of 0 or more. |
+| BON8468 | Cannot handle type. | The type is of a kind that Bon cannot handle. Use a supported type for the member. |
+| BON8791 | The `required` keyword is not allowed on an ignored member. | Add `[BonMember]` or remove `required`. |
+| BON8876 | The interface or abstract class must have at least one `BonInclude` attribute. | Add `[BonInclude(id, typeof(Implementation))]`. |
+| BON8958 | Multiple members with ID `n` for interface `X` found. | Give every `[BonInclude]` on the type a unique ID. |
+| BON9622 | The class must be a partial class. | Add `partial` to the class marked with `[BonSerializerContext]`. |
+| BON9778 | A member cannot have both a `BonMember` and a `BonIgnore` attribute. | Remove one. |
+| BON9999 | An unexpected exception in the generator, with its stack trace. | This is a bug in Bon. |
+
+### The generated code does not compile
+
+- Make sure the context class is in a **namespace**. A context in the global namespace produces invalid code.
+- Make sure there is only one context class per project, and that it has a unique name in that project.
+- If you reference Bon as a project and not as a package, the generator has to be referenced as an analyzer:
+
+  ```xml
+  <ProjectReference Include="..\Bon.SourceGeneration\Bon.SourceGeneration.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  ```
+- If the IDE shows stale generated code, add `[BonDebugOutput("some/directory")]` to the context class. A copy of the generated code is then written to that directory on every build.
+
+## Exceptions at run time
+
+| Exception | Message | Cause |
+| --- | --- | --- |
+| `InvalidOperationException` | No writer for `X` could be constructed. Perhaps this type is missing a `[BonObject]` attribute? | You serialized a type that Bon does not know. It lacks `[BonObject]`, it is not part of the context's project, it is `object`, or it is a generic type that does not occur in a `[BonObject]` type in a closed form. |
+| `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` does not have `[BonSerializerContext]`, or the generator did not run. |
+| `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [schema file](schema-file.md). |
+| `InvalidOperationException` | This blob is read only. | A `FileSystemBlob` with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
+| `InvalidOperationException` | Blob has decreased in size. | The schema file was replaced by a smaller one. Restore the latest version. |
+| `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the schema file lost the race against other writers. Retry. |
+| `DeserializationFailedException` | n bytes were not read. | The `byte[]` contains more than one message, or trailing data. |
+| `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
+| `DeserializationFailedException` | Unexpected layout ID n, expected m. | The schema file is corrupt. |
+| `DeserializationFailedException` | Invalid element count. | The data is corrupt. |
+| `EndOfStreamException` | | The message is truncated, or a collection claims more elements than there are bytes left. |
+
+When data cannot be converted to the type you asked for (see [Evolving your types](evolving-types.md#changing-the-type-of-a-member)), you do not get an exception. You get `default`, which is `null` or `0`. If `Deserialize<T>` returns something unexpected, look at the header of the message as described below.
+
+## Inspecting messages
+
+All of these methods are on `BonSerializer`.
+
+### `BonToJson` and `JsonToBon`
+
+Converts a message to JSON, without needing the type. The JSON contains no names, only the member values in order of member ID, and the schema:
+
+```cs
+Console.WriteLine(serializer.BonToJson(bytes));
+// {"body":[42],"schema":{"SchemaType":"NullableRecord","LayoutId":1}}
+
+byte[] same = serializer.JsonToBon(json);   // and back
+```
+
+Layouts that the serializer does not know throw an exception. Call `LoadLatestLayoutsAsync` first if the message comes from another application.
+
+### `PrintHeader`, `PrintBody`, `PrintSchema`
+
+```cs
+Console.WriteLine(serializer.PrintHeader(bytes));
+// Header
+// Length       2
+// Hexadecimal  02 01
+// Formatted    Record_1?
+
+Console.WriteLine(serializer.PrintBody(bytes));
+// Body
+// Length       5
+// Hexadecimal  FE 2A 00 00 00
+
+Console.WriteLine(serializer.PrintSchema(bytes));
+// // ---------
+// // Record_1?
+// // ---------
+//
+// class Record_1(
+//     int Member_1
+// );
+//
+// Record_1?
+```
+
+- `PrintHeader(bytes, multiLineFormatting: true)` prints the schema over multiple lines.
+- `PrintSchema(bytes, printFullSchema: false)` prints only the top-level schema on one line (`Record_1?`), without the classes it refers to.
+- `PrintSchema<T>()` prints the schema that the serializer uses for type `T`.
+
+`Record_1?` means: the schema type `Record`, layout 1, nullable. Names are generated, because the real names are not stored.
+
+### `PrintKnownLayouts`, `PrintKnownSchemas`, `PrintLayouts`
+
+- `serializer.PrintKnownLayouts()` prints all layouts that the serializer has loaded.
+- `serializer.PrintKnownSchemas()` prints the schemas that the serializer has built for your types. It accepts an optional filter.
+- `BonSerializer.PrintLayouts(byte[] blob)` prints the contents of a schema file without needing a serializer.
+
+The hexadecimal output of `PrintHeader` and `PrintBody` can be decoded with [the BON format](format.md).
