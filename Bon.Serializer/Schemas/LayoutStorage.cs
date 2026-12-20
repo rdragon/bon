@@ -59,8 +59,8 @@ internal sealed class LayoutStorage(IBlob blob, LayoutStore layoutStore)
 
     /// <summary>
     /// Loads the layouts from the blob and updates the entity tag and the number of bytes read.
-    /// Every layout that is read is added to the layout store.
-    /// If reading fails, the layouts that were added by this call are removed again.
+    /// The layouts are added to the layout store only if all of them could be read, so that a failure leaves
+    /// the store consistent with the number of bytes read.
     /// Keeps track of the number of bytes read, so that the next time the reading
     /// can be resumed at the correct position.
     /// However, each time this method is called, the complete blob contents are downloaded again.
@@ -78,20 +78,7 @@ internal sealed class LayoutStorage(IBlob blob, LayoutStore layoutStore)
         stream.Position = _bytesRead;
         var reader = new BinaryReader(stream);
         var layoutReader = new LayoutReader(layoutStore, reader, true);
-        var countBefore = layoutStore.Count;
-
-        try
-        {
-            layoutReader.ReadManyLayouts();
-        }
-        catch
-        {
-            // Undo the layouts that were added before the failure, so that the store stays consistent with the
-            // number of bytes read and a later attempt does not fail on the layouts that were already added.
-            layoutStore.Truncate(countBefore);
-            throw;
-        }
-
+        layoutReader.ReadManyLayouts();
         _entityTag = entityTag;
         _bytesRead = stream.Length;
     }

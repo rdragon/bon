@@ -45,6 +45,18 @@ internal sealed class LayoutStore
         return layout;
     }
 
+    /// <summary>
+    /// Adds the provided layouts to the store, in order.
+    /// Called when new layouts were read completely from the storage.
+    /// </summary>
+    public void AddLayouts(IEnumerable<Layout> layouts)
+    {
+        foreach (var layout in layouts)
+        {
+            AddLayout(layout);
+        }
+    }
+
     private void ResizeArray()
     {
         if (_count == _layouts.Length)
@@ -72,20 +84,5 @@ internal sealed class LayoutStore
     public void Clear()
     {
         _count = 0;
-    }
-
-    /// <summary>
-    /// Removes the layouts that were added after the store contained <paramref name="count"/> layouts.
-    /// Used to undo a partially completed load from the storage.
-    /// </summary>
-    public void Truncate(int count)
-    {
-        if (count < 0 || count > _count)
-        {
-            throw new ArgumentOutOfRangeException(nameof(count));
-        }
-
-        Array.Clear(_layouts, count, _count - count);
-        _count = count;
     }
 }

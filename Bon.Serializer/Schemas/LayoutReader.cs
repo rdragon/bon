@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Schemas;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace Bon.Serializer.Schemas;
 
 internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader, bool allowUnknownLayoutIds)
 {
@@ -9,13 +11,35 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
     /// </summary>
     private List<Schema>? _partialSchemas = null;
 
+    /// <summary>
+    /// The layouts that have been read by <see cref="ReadManyLayouts"/> but are not yet added to the layout store.
+    /// They are only added once all layouts have been read successfully, so that a failure leaves the store untouched
+    /// and other threads never see layouts that are later discarded.
+    /// </summary>
+    private readonly List<Layout> _stagedLayouts = [];
+
+    /// <summary>
+    /// The number of layouts in the layout store when reading started.
+    /// </summary>
+    private int _storeCount;
+
+    /// <summary>
+    /// Reads all layouts from the reader. The layouts are added to the layout store only if all of them could be read.
+    /// If reading fails, the layout store is not modified.
+    /// </summary>
     public void ReadManyLayouts()
     {
         _partialSchemas = [];
+        _stagedLayouts.Clear();
+        _storeCount = layoutStore.Count;
+
         while (reader.BaseStream.Position < reader.BaseStream.Length)
         {
             ReadSingleLayout();
         }
+
+        layoutStore.AddLayouts(_stagedLayouts);
+        _stagedLayouts.Clear();
     }
 
     private void ReadSingleLayout()
@@ -23,14 +47,16 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
         WholeNumberSerializer.Read(reader);
         var id = ReadLayoutId();
 
-        if (id != layoutStore.Count + 1)
+        var expectedId = _storeCount + _stagedLayouts.Count + 1;
+
+        if (id != expectedId)
         {
-            throw new DeserializationFailedException($"Unexpected layout ID {id}, expected {layoutStore.Count + 1}.");
+            throw new DeserializationFailedException($"Unexpected layout ID {id}, expected {expectedId}.");
         }
 
         var members = ReadMembers();
         var layout = new Layout(id, members);
-        layoutStore.AddLayout(layout);
+        _stagedLayouts.Add(layout);
         FillPartialSchemas(layout);
     }
 
@@ -103,7 +129,29 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
             return layoutStore.GetLayout(layoutId).Members;
         }
 
-        return layoutStore.TryGetLayout(layoutId, out var layout) ? layout.Members : null;
+        return TryGetLayout(layoutId, out var layout) ? layout.Members : null;
+    }
+
+    /// <summary>
+    /// Looks up a layout in the layout store, and then in the layouts that were read but not yet added to the store.
+    /// </summary>
+    private bool TryGetLayout(int layoutId, [MaybeNullWhen(false)] out Layout layout)
+    {
+        if (layoutStore.TryGetLayout(layoutId, out layout))
+        {
+            return true;
+        }
+
+        var index = layoutId - _storeCount - 1;
+
+        if (index >= 0 && index < _stagedLayouts.Count)
+        {
+            layout = _stagedLayouts[index];
+            return true;
+        }
+
+        layout = default;
+        return false;
     }
 
     private void FillPartialSchemas(Layout layout)
