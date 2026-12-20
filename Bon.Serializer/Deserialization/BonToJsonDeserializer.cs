@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Globalization;
+using System.Text.Json.Nodes;
 
 namespace Bon.Serializer.Deserialization;
 
@@ -28,15 +29,25 @@ internal static class BonToJsonDeserializer
             SchemaType.UInt => JsonValue.Create(NativeSerializer.ReadUInt(reader)),
             SchemaType.Long => JsonValue.Create(NativeSerializer.ReadLong(reader)),
             SchemaType.ULong => JsonValue.Create(NativeSerializer.ReadULong(reader)),
-            SchemaType.Float => JsonValue.Create(NativeSerializer.ReadFloat(reader)),
-            SchemaType.Double => JsonValue.Create(NativeSerializer.ReadDouble(reader)),
+            SchemaType.Float => CreateFloatingPoint(NativeSerializer.ReadFloat(reader)),
+            SchemaType.Double => CreateFloatingPoint(NativeSerializer.ReadDouble(reader)),
             SchemaType.NullableDecimal => JsonValue.Create(NativeSerializer.ReadDecimal(reader)),
 
             SchemaType.WholeNumber => JsonValue.Create(WholeNumberSerializer.Read(reader)),
             SchemaType.SignedWholeNumber => JsonValue.Create(WholeNumberSerializer.ReadSigned(reader)),
-            SchemaType.FractionalNumber => JsonValue.Create(FractionalNumberSerializer.Read(reader)),
+            SchemaType.FractionalNumber => FractionalNumberSerializer.Read(reader) is { } number ? CreateFloatingPoint(number) : null,
         };
     }
+
+    /// <summary>
+    /// JSON numbers cannot represent NaN or infinity (writing them to a JSON string throws), so these values are
+    /// represented by the strings "NaN", "Infinity" and "-Infinity". <see cref="JsonToBonSerializer"/> reads them back.
+    /// </summary>
+    private static JsonValue CreateFloatingPoint(double value) =>
+        double.IsFinite(value) ? JsonValue.Create(value) : JsonValue.Create(value.ToString(CultureInfo.InvariantCulture))!;
+
+    private static JsonValue CreateFloatingPoint(float value) =>
+        float.IsFinite(value) ? JsonValue.Create(value) : JsonValue.Create(value.ToString(CultureInfo.InvariantCulture))!;
 
     private static JsonArray? DeserializeRecordLike(BinaryReader reader, Schema schema)
     {

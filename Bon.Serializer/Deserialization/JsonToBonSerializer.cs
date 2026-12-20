@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Globalization;
+using System.Text.Json.Nodes;
 
 namespace Bon.Serializer.Deserialization;
 
@@ -28,9 +29,9 @@ internal static class JsonToBonSerializer
             case SchemaType.UInt: NativeSerializer.WriteUInt(writer, ExpectNotNull(jsonNode).GetValue<uint>()); break;
             case SchemaType.Long: NativeSerializer.WriteLong(writer, ExpectNotNull(jsonNode).GetValue<long>()); break;
             case SchemaType.ULong: NativeSerializer.WriteULong(writer, ExpectNotNull(jsonNode).GetValue<ulong>()); break;
-            case SchemaType.Float: NativeSerializer.WriteFloat(writer, ExpectNotNull(jsonNode).GetValue<float>()); break;
-            case SchemaType.Double: NativeSerializer.WriteDouble(writer, ExpectNotNull(jsonNode).GetValue<double>()); break;
-            case SchemaType.FractionalNumber: NativeSerializer.WriteNullableDouble(writer, jsonNode?.GetValue<double>()); break;
+            case SchemaType.Float: NativeSerializer.WriteFloat(writer, (float)GetDouble(ExpectNotNull(jsonNode))); break;
+            case SchemaType.Double: NativeSerializer.WriteDouble(writer, GetDouble(ExpectNotNull(jsonNode))); break;
+            case SchemaType.FractionalNumber: NativeSerializer.WriteNullableDouble(writer, jsonNode is null ? null : GetDouble(jsonNode)); break;
             case SchemaType.NullableDecimal: NativeSerializer.WriteNullableDecimal(writer, jsonNode?.GetValue<decimal>()); break;
             case SchemaType.WholeNumber: WholeNumberSerializer.Write(writer, jsonNode?.GetValue<ulong>()); break;
             case SchemaType.SignedWholeNumber: WholeNumberSerializer.WriteSigned(writer, jsonNode?.GetValue<long>()); break;
@@ -100,6 +101,20 @@ internal static class JsonToBonSerializer
         {
             Serialize(writer, element, schema.SchemaArguments[0]);
         }
+    }
+
+    /// <summary>
+    /// Reads a floating point number. Besides JSON numbers, the strings "NaN", "Infinity" and "-Infinity" are accepted
+    /// because that is how <see cref="BonToJsonDeserializer"/> represents values that JSON numbers cannot represent.
+    /// </summary>
+    private static double GetDouble(JsonNode jsonNode)
+    {
+        if (jsonNode is JsonValue value && value.TryGetValue<string>(out var text))
+        {
+            return double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+        }
+
+        return jsonNode.GetValue<double>();
     }
 
     private static JsonArray ExpectArray(JsonNode? jsonNode, int count) => ExpectCount(ExpectNotNull(jsonNode).AsArray(), count);

@@ -19,6 +19,16 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
     [Fact] public void TestDouble() => Run(Double);
     [Fact] public void TestDecimal() => Run(Decimal);
 
+    // JSON numbers cannot represent NaN or infinity, so these are written as strings.
+    [Fact] public void TestDoubleNaN() => Run(double.NaN, "\"NaN\"");
+    [Fact] public void TestDoublePositiveInfinity() => Run(double.PositiveInfinity, "\"Infinity\"");
+    [Fact] public void TestDoubleNegativeInfinity() => Run(double.NegativeInfinity, "\"-Infinity\"");
+    [Fact] public void TestFloatNaN() => Run(float.NaN, "\"NaN\"");
+    [Fact] public void TestFloatPositiveInfinity() => Run(float.PositiveInfinity, "\"Infinity\"");
+    [Fact] public void TestNullableDoubleNaN() => Run((double?)double.NaN, "\"NaN\"");
+    [Fact] public void TestNullableDoubleNegativeInfinity() => Run((double?)double.NegativeInfinity, "\"-Infinity\"");
+    [Fact] public void TestNullableFloatNaN() => Run((float?)float.NaN, "\"NaN\"");
+
     [Fact] public void TestNullableString() => Run(NullableString);
     [Fact] public void TestNullableBool() => Run(NullableBool, "1");
     [Fact] public void TestNullableByte() => Run(NullableByte);
