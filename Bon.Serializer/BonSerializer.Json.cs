@@ -25,7 +25,8 @@ partial class BonSerializer
 
     /// <summary>
     /// Deserializes a value from a stream and then converts the value to a JSON string.
-    /// Loads new schemas from the storage if unknown schema IDs are encountered.
+    /// If unknown schema IDs are encountered then an exception is thrown. Call <see cref="LoadLatestLayoutsAsync"/> first
+    /// to make sure that layouts that were added to the storage by other serializers are known.
     /// </summary>
     public string BonToJson(byte[] bytes)
     {
