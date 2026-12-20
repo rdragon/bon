@@ -6,7 +6,7 @@ This page describes the internals of the deserializer, for people who work on Bo
 
 A deserializer is a delegate of type `Read<T>`. It reads binary data written with a **source schema** and returns a value of a **target type** `T`. The source schema comes from the header of the message. The target type is the type you pass to `Deserialize<T>`.
 
-`DeserializerStore` keeps a `ConcurrentDictionary` with one deserializer per `(source schema, target type)` pair. `GetDeserializer` looks up the pair. If it is missing, a new deserializer is created and added. Each deserializer is created once and then reused.
+`DeserializerStore` keeps a `ConcurrentDictionary` with one deserializer per `(source schema, target type)` pair. `GetDeserializer` looks up the pair. If it is missing, a new deserializer is created and added, and from then on it is reused. (When two threads race, `GetOrAdd` can create a deserializer twice, but only one is kept. This is harmless.)
 
 The dictionary starts with:
 
@@ -20,12 +20,12 @@ The dictionary starts with:
 1. **`WeakTypeHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is read as a tuple `(TKey, TValue)` and then converted.
 2. **`WeakDeserializer`**: handles target types that have no schema type of their own. It gets a deserializer for a related type from the same source schema and converts its output. For example, a `Guid` target uses a deserializer for `byte[]?`, a `bool` target uses one for `byte`, and a `DateTime` target uses one for `long`. The source generator adds a conversion for each enum, which reads the underlying integer type.
 3. **`NativeDeserializer`**: the source schema is native (a number or a string) and the target type is native too. Any native can be converted to any other native. It takes the default reader for the source schema type, widens its output to a **bridge type** (`string`, `long?`, `ulong?`, `double?` or `decimal?`), converts between bridge types if needed, and narrows the result to the target type. This limits the number of conversions that need to be written by hand.
-4. **`CollectionDeserializer`**: the source schema is an array and the target type is an array, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>` or `IReadOnlyCollection<T>`. It gets a deserializer for the pair `(source element schema, target element type)` and calls it once per element. `byte[]` from an array of bytes is read in one go.
-5. **`DictionaryDeserializer`**: the source schema is an array of two-element tuples (that is how a dictionary is written) and the target type has two generic arguments.
+4. **`CollectionDeserializer`**: the source schema is an array and the target type is an array, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>` or `IReadOnlyCollection<T>`. It gets a deserializer for the pair `(source element schema, target element type)` and calls it once per element. Arrays, `IEnumerable<T>`, `IReadOnlyList<T>` and `IReadOnlyCollection<T>` get an array. `List<T>`, `IList<T>` and `ICollection<T>` get a `List<T>`. `byte[]` from an array of bytes is read in one go.
+5. **`DictionaryDeserializer`**: the source schema is an array of two-element tuples (that is how a dictionary is written), the target type has two generic arguments `TKey` and `TValue`, and `Dictionary<TKey, TValue>` is assignable to the target type. So `Dictionary<,>` and `IDictionary<,>` work, but a target like `SortedDictionary<,>` falls through to the skipper and becomes `default`. If a key is read as `null` (for example because the key type changed into an incompatible one), a `DeserializationFailedException` is thrown.
 6. **`Tuple2Deserializer`** and **`Tuple3Deserializer`**: tuples, element by element.
 7. **`RecordDeserializer`**: classes and structs. See [below](#records).
 8. **`UnionDeserializer`**: interfaces and abstract classes. See [below](#unions).
-9. If none of these apply, the store returns a deserializer that skips the data and returns `default`. This is why reading never fails because of a mismatch between the message and the target type.
+9. If none of these apply, the store returns a deserializer that skips the data and returns `default`. This is why a mismatch between the message and the target type almost never makes reading fail. The exception is a dictionary key that ends up `null` (see step 5).
 
 Most of these use reflection once, to call a generic method with the element or member types. The delegates they return do not use reflection.
 

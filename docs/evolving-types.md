@@ -6,7 +6,7 @@ The principles:
 
 - Members are matched by **ID**, not by name.
 - Types are matched by their **structure**, not by their name. A message written as `Person` can be read as `Customer` if the member IDs and types line up.
-- Reading never fails because of a difference between the message and your type. Whatever cannot be mapped is dropped, and whatever is missing becomes `default`.
+- Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and whatever is missing becomes `default`. The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`.
 - This relies on the [schema file](schema-file.md), which remembers the old structures. Never lose it.
 
 ## Changes to classes and structs
