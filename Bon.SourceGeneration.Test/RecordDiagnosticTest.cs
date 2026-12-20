@@ -220,10 +220,8 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         public sealed class A { [BonMember(1)] public required int X { get; set; } }
         """);
 
-    // BON3963
-    // This diagnostic is meant for a public or internal member that has neither a BonMember nor a BonIgnore attribute.
-    // However, members without a BonMember attribute are currently always ignored ("ignore by default"), so the diagnostic
-    // is unreachable. These tests document the actual behavior. If BON3963 is ever enabled, they need to change.
+    // Members without a BonMember attribute are ignored, as documented in the README. There is no diagnostic for a public or
+    // internal member that has neither a BonMember nor a BonIgnore attribute. (The unreachable BON3963 was removed.)
 
     [Fact]
     public void PublicPropertyWithoutAttributeIsIgnoredByDefault()

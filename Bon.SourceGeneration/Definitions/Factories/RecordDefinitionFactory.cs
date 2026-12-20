@@ -214,26 +214,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     symbol);
             }
 
-            if (value.HasValue || shouldIgnore)
-            {
-                return value;
-            }
-
-            // An auto-generated property in record types.
-            if (symbol.Name == "EqualityContract")
-            {
-                return null;
-            }
-
-            if (!symbol.IsAccessible())
-            {
-                return null;
-            }
-
-            throw new SourceGenerationException(
-                $"Public or internal member '{symbol}' must have a BonMember or BonIgnore attribute.",
-                3963,
-                symbol);
+            // A member without a BonMember attribute is ignored. That includes the EqualityContract property of record types.
+            return value;
         }
 
         /// <summary>
