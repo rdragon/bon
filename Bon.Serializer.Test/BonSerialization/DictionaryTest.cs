@@ -100,6 +100,22 @@ public sealed class DictionaryTest : BonSerializerTestBase
 
         Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfNullableDecimalKeys>(bytes));
     }
+
+    [Fact]
+    public void NullKeyOfSpelledOutNullableDecimalInGeneratedDeserializerFails()
+    {
+        var value = new WithDictionaryOfSpelledOutNullableDecimalKeys(new Dictionary<Nullable<decimal>, string> { [1.5m] = "a" });
+        var jsonObject = JsonNode.Parse(BonSerializer.BonToJson(Serialize(value).Bytes))!.AsObject();
+        jsonObject["body"]![0]![0]![0] = null; // The key of the only entry.
+        var bytes = BonSerializer.JsonToBon(jsonObject.ToJsonString());
+
+        Assert.Throws<DeserializationFailedException>(
+            () => BonSerializer.Deserialize<WithDictionaryOfSpelledOutNullableDecimalKeys>(bytes));
+    }
+
+    [Fact]
+    public void DictionaryOfSpelledOutNullableDecimalKeysRoundTrip() =>
+        RoundTripSlow(new Dictionary<Nullable<decimal>, string> { [1.5m] = "a" });
 #pragma warning restore CS8714
 
     [Fact]
@@ -129,6 +145,11 @@ public sealed record class WithDictionaryOfNullableGuidKeys([property: BonMember
 
 [BonObject]
 public sealed record class WithDictionaryOfNullableDecimalKeys([property: BonMember(1)] Dictionary<decimal?, string> Dictionary);
+
+// Spelled out on purpose: the source generator must treat Nullable<decimal> the same as decimal?.
+[BonObject]
+public sealed record class WithDictionaryOfSpelledOutNullableDecimalKeys(
+    [property: BonMember(1)] Dictionary<Nullable<decimal>, string> Dictionary);
 #pragma warning restore CS8714
 
 [BonObject]

@@ -144,6 +144,8 @@ public sealed class RoundTripTest : BonSerializerTestBase
     [Fact] public void DefaultWithDecimalRoundTrip() => RoundTripFast(DefaultWithDecimal);
     [Fact] public void WithNullableDecimalRoundTrip() => RoundTripFast(WithNullableDecimal);
     [Fact] public void DefaultWithNullableDecimalRoundTrip() => RoundTripFast(DefaultWithNullableDecimal);
+    [Fact] public void WithSpelledOutNullableDecimalRoundTrip() => RoundTripFast(new WithSpelledOutNullableDecimal(NullableDecimal));
+    [Fact] public void DefaultWithSpelledOutNullableDecimalRoundTrip() => RoundTripFast(new WithSpelledOutNullableDecimal(null));
     [Fact] public void WithGuidRoundTrip() => RoundTripFast(WithGuid);
     [Fact] public void DefaultWithGuidRoundTrip() => RoundTripFast(DefaultWithGuid);
     [Fact] public void WithNullableGuidRoundTrip() => RoundTripFast(WithNullableGuid);
@@ -254,3 +256,7 @@ public sealed class RoundTripTest : BonSerializerTestBase
     [Fact] public void Node2RoundTrip() => RoundTripFast(Node2);
     [Fact] public void Node3RoundTrip() => RoundTripFast(Node3);
 }
+
+// Spelled out on purpose: the source generator must treat Nullable<decimal> the same as decimal?.
+[BonObject]
+public sealed record class WithSpelledOutNullableDecimal([property: BonMember(1)] Nullable<decimal> Decimal);
