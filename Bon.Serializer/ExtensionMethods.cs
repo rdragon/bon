@@ -143,7 +143,15 @@ internal static class ExtensionMethods
     // The reason for using extension methods is that you can then use the null-conditional operator "?.".
 
     public static ulong? ToNullableULong(this char value) => value;
-    public static long ToLong(this DateTime value) => value.ToUniversalTime().Ticks;
+    /// <summary>
+    /// Returns the UTC ticks of the value.
+    /// A <see cref="DateTimeKind.Local"/> value is converted to UTC.
+    /// A <see cref="DateTimeKind.Unspecified"/> value is taken to already be UTC, so that the result does not depend on the
+    /// time zone of the machine. (<see cref="DateTime.ToUniversalTime"/> would treat it as local time.)
+    /// The kind is not stored, so deserializing always results in a <see cref="DateTimeKind.Utc"/> value.
+    /// </summary>
+    public static long ToLong(this DateTime value) =>
+        value.Kind == DateTimeKind.Local ? value.ToUniversalTime().Ticks : value.Ticks;
     public static long ToLong(this DateTimeOffset value) => value.UtcTicks;
     public static long ToLong(this TimeSpan value) => value.Ticks;
     public static int ToInt(this DateOnly value) => value.DayNumber;
