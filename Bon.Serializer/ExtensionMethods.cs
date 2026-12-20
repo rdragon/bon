@@ -39,8 +39,6 @@ internal static class ExtensionMethods
     public static bool IsNullableValueType(this Type type) =>
         type.TryGetGenericTypeDefinition() == typeof(Nullable<>);
 
-    public static bool IsNullable(this Type type) => !type.IsValueType || IsNullable(type);
-
     public static Type? TryGetGenericTypeDefinition(this Type type) =>
         type.IsGenericType ? type.GetGenericTypeDefinition() : null;
 
