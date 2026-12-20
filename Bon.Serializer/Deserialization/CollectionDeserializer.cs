@@ -122,7 +122,7 @@ internal sealed class CollectionDeserializer(
             return null;
         }
 
-        return reader.ReadBytes(count);
+        return NativeReader.ReadBytes(reader, count);
     }
 
     public enum CollectionKind { Array, List }

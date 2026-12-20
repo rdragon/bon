@@ -154,7 +154,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.ReadCollectionType == ReadCollectionType.Array && definition.ElementDefinition.Type == "byte")
             {
-                method.Add("return input.Reader.ReadBytes(count);");
+                method.Add("return NativeReader.ReadBytes(input.Reader, count);");
                 AddMethod(method);
 
                 return;
