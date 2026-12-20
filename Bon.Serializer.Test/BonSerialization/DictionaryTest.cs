@@ -89,6 +89,17 @@ public sealed class DictionaryTest : BonSerializerTestBase
 
         Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfNullableGuidKeys>(bytes));
     }
+
+    [Fact]
+    public void NullKeyOfNullableDecimalInGeneratedDeserializerFails()
+    {
+        var value = new WithDictionaryOfNullableDecimalKeys(new Dictionary<decimal?, string> { [1.5m] = "a" });
+        var jsonObject = JsonNode.Parse(BonSerializer.BonToJson(Serialize(value).Bytes))!.AsObject();
+        jsonObject["body"]![0]![0]![0] = null; // The key of the only entry.
+        var bytes = BonSerializer.JsonToBon(jsonObject.ToJsonString());
+
+        Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfNullableDecimalKeys>(bytes));
+    }
 #pragma warning restore CS8714
 
     [Fact]
@@ -115,6 +126,9 @@ public sealed class DictionaryTest : BonSerializerTestBase
 #pragma warning disable CS8714
 [BonObject]
 public sealed record class WithDictionaryOfNullableGuidKeys([property: BonMember(1)] Dictionary<Guid?, string> Dictionary);
+
+[BonObject]
+public sealed record class WithDictionaryOfNullableDecimalKeys([property: BonMember(1)] Dictionary<decimal?, string> Dictionary);
 #pragma warning restore CS8714
 
 [BonObject]
