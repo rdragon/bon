@@ -81,8 +81,14 @@ internal sealed class LayoutStore
 
     public int Count => _count;
 
+    /// <summary>
+    /// Removes all layouts from the store.
+    /// The count is reset before the slots are cleared, so that a concurrent reader never finds a null layout below the count.
+    /// </summary>
     public void Clear()
     {
+        var count = _count;
         _count = 0;
+        Array.Clear(_layouts, 0, count);
     }
 }
