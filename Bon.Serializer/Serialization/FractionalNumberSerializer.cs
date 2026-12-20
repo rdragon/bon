@@ -12,7 +12,7 @@
             {
                 writer.Write(NativeWriter.NULL);
             }
-            else if (number == 0)
+            else if (BitConverter.DoubleToInt64Bits(number) == 0) // Positive zero only, negative zero keeps its sign.
             {
                 writer.Write(ZERO);
             }
@@ -29,7 +29,7 @@
             {
                 writer.Write(NativeWriter.NULL);
             }
-            else if (number == 0)
+            else if (BitConverter.SingleToInt32Bits(number) == 0) // Positive zero only, negative zero keeps its sign.
             {
                 writer.Write(ZERO);
             }

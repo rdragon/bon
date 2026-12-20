@@ -81,6 +81,54 @@ public class NativeSerializerTest
     [MemberData(nameof(NumbersNullable))]
     public void SerializeNullableDouble(long? value) => RoundTrip(value, NativeSerializer.WriteNullableDouble, NativeSerializer.ReadNullableDouble);
 
+    // Assert.Equal considers -0.0 and 0.0 equal, so the sign is checked via the bits.
+
+    [Fact]
+    public void SerializeNegativeZeroNullableDouble()
+    {
+        var actual = WriteAndRead(-0.0, NativeSerializer.WriteNullableDouble, NativeSerializer.ReadNullableDouble, expectedLength: 9);
+        Assert.Equal(BitConverter.DoubleToInt64Bits(-0.0), BitConverter.DoubleToInt64Bits(actual!.Value));
+    }
+
+    [Fact]
+    public void SerializePositiveZeroNullableDouble()
+    {
+        var actual = WriteAndRead(0.0, NativeSerializer.WriteNullableDouble, NativeSerializer.ReadNullableDouble, expectedLength: 1);
+        Assert.Equal(0L, BitConverter.DoubleToInt64Bits(actual!.Value));
+    }
+
+    [Fact]
+    public void SerializeNegativeZeroNullableFloat()
+    {
+        var actual = WriteAndRead(-0.0f, NativeSerializer.WriteNullableFloat, NativeSerializer.ReadNullableFloat, expectedLength: 5);
+        Assert.Equal(BitConverter.SingleToInt32Bits(-0.0f), BitConverter.SingleToInt32Bits(actual!.Value));
+    }
+
+    [Fact]
+    public void SerializePositiveZeroNullableFloat()
+    {
+        var actual = WriteAndRead(0.0f, NativeSerializer.WriteNullableFloat, NativeSerializer.ReadNullableFloat, expectedLength: 1);
+        Assert.Equal(0, BitConverter.SingleToInt32Bits(actual!.Value));
+    }
+
+    [Fact]
+    public async Task NegativeZeroSurvivesNullableDoubleRoundTripThroughSerializer()
+    {
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FakeBlob());
+        var actual = serializer.Deserialize<double?>(serializer.Serialize<double?>(-0.0));
+        Assert.True(double.IsNegative(actual!.Value));
+    }
+
+    private static T WriteAndRead<T>(T value, Action<BinaryWriter, T> writer, Func<BinaryReader, T> reader, int expectedLength)
+    {
+        var stream = new MemoryStream();
+        writer(new BinaryWriter(stream), value);
+        Assert.Equal(expectedLength, stream.Length);
+        stream.Position = 0;
+
+        return reader(new BinaryReader(stream));
+    }
+
     [Theory]
     [MemberData(nameof(NumbersNullable))]
     public void SerializeDecimal(long? value) => RoundTrip(value, NativeSerializer.WriteNullableDecimal, NativeSerializer.ReadNullableDecimal);
