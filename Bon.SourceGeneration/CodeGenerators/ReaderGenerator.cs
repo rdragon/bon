@@ -200,8 +200,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             method.Add($"var key = {Read(definition.KeyDefinition)};");
             method.Add($"var value = {Read(definition.ValueDefinition)};");
 
-            // Not every nullable value type (e.g. Guid?) is marked as nullable by its definition, so also check the type name.
-            if (definition.KeyDefinition.IsReferenceType || definition.KeyDefinition.Type.EndsWith("?"))
+            if (definition.KeyDefinition.IsNullable)
             {
                 method.Add("if (key == null) throw new DeserializationFailedException(\"A dictionary key is null.\");");
             }

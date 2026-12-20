@@ -19,9 +19,18 @@ namespace Bon.SourceGeneration.Definitions
 
         public bool IsValueType { get; }
 
-        protected Definition(string type, SchemaType schemaType, bool isValueType)
+        protected Definition(string type, SchemaType schemaType, bool isValueType) :
+            this(type, schemaType, isValueType, schemaType.IsNullable())
         {
-            var isNullable = schemaType.IsNullable();
+        }
+
+        /// <param name="isNullable">
+        /// Whether the C# type is a nullable value type or a reference type.
+        /// Most definitions can derive this from their schema type, but not all (e.g. decimal? and Guid? share their schema type with
+        /// decimal and Guid).
+        /// </param>
+        protected Definition(string type, SchemaType schemaType, bool isValueType, bool isNullable)
+        {
             Type = type;
             SchemaType = schemaType;
             IsNullable = isNullable;

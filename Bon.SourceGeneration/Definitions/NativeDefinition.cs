@@ -16,7 +16,7 @@ namespace Bon.SourceGeneration.Definitions
         public string SchemaIdentifier { get; }
 
         private NativeDefinition(string type, SchemaType schemaType, bool isValueType, string schemaIdentifier) :
-            base(type, schemaType, isValueType)
+            base(type, schemaType, isValueType, !isValueType || type.EndsWith("?"))
         {
             TypeAlphanumeric = GetTypeAlphanumeric(type);
             SchemaIdentifier = schemaIdentifier;
