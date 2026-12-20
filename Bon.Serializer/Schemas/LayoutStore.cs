@@ -73,4 +73,19 @@ internal sealed class LayoutStore
     {
         _count = 0;
     }
+
+    /// <summary>
+    /// Removes the layouts that were added after the store contained <paramref name="count"/> layouts.
+    /// Used to undo a partially completed load from the storage.
+    /// </summary>
+    public void Truncate(int count)
+    {
+        if (count < 0 || count > _count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+
+        Array.Clear(_layouts, count, _count - count);
+        _count = count;
+    }
 }
