@@ -34,7 +34,11 @@ internal sealed class LayoutStore
     /// </summary>
     public Layout AddLayout(Layout layout)
     {
-        Trace.Assert(layout.Id == _count + 1, "Unexpected layout ID");
+        if (layout.Id != _count + 1)
+        {
+            throw new InvalidOperationException($"Unexpected layout ID {layout.Id}, expected {_count + 1}.");
+        }
+
         ResizeArray();
         _layouts[layout.Id - 1] = layout;
         _count++;

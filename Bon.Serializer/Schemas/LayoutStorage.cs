@@ -68,7 +68,12 @@ internal sealed class LayoutStorage(IBlob blob, LayoutStore layoutStore)
     {
         var stream = new MemoryStream();
         var entityTag = await blob.LoadToAsync(stream).ConfigureAwait(false);
-        Trace.Assert(stream.Length >= _bytesRead, "Blob has decreased in size");
+
+        if (stream.Length < _bytesRead)
+        {
+            throw new InvalidOperationException("Blob has decreased in size.");
+        }
+
         stream.Position = _bytesRead;
         var reader = new BinaryReader(stream);
         var layoutReader = new LayoutReader(layoutStore, reader, true);

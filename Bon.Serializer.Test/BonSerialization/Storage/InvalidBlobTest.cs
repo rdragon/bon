@@ -24,10 +24,17 @@ public class InvalidBlobTest : BonSerializerTestBase
         MemberCount,
         .. GetCompactIntBytes(-1)], "Member ID out of range");
 
+    [Fact]
+    public void UnexpectedLayoutId() => Run([
+        Timestamp,
+        2,
+        MemberCount], "Unexpected layout ID");
+
     private static void Run(byte[] bytes, string expectedSubstring)
     {
         var blob = new FakeBlob { Bytes = bytes };
         var exception = Assert.ThrowsAny<Exception>(() => BonSerializer.CreateAsync(new TestBonSerializerContext(), blob).Result);
-        Assert.Contains(expectedSubstring, exception.Message);
+        var inner = Assert.IsType<DeserializationFailedException>(exception.InnerException ?? exception);
+        Assert.Contains(expectedSubstring, inner.Message);
     }
 }

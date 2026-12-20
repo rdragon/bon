@@ -48,7 +48,11 @@ internal sealed class LayoutWriter(BinaryWriter writer)
 
     private void WriteInt(int value, string? message, int min = int.MinValue, int max = int.MaxValue)
     {
-        Trace.Assert(min <= value && value <= max, message);
+        if (value < min || value > max)
+        {
+            throw new InvalidOperationException(message ?? $"Value {value} out of range.");
+        }
+
         IntSerializer.Write(writer, value);
     }
 

@@ -102,7 +102,12 @@ internal sealed class SchemaLoader(
             return;
         }
 
-        Trace.Assert(schema.LayoutId < 0, "Expecting a negative Layout ID"); // See bookmark 458282233.
+        // See bookmark 458282233.
+        if (schema.LayoutId >= 0)
+        {
+            throw new InvalidOperationException("Expecting a negative Layout ID.");
+        }
+
         var layoutId = GetOrCreateLayout(schema);
         _schemasToUpdate.Add((schema, layoutId));
     }

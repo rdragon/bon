@@ -22,6 +22,12 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
     {
         WholeNumberSerializer.Read(reader);
         var id = ReadLayoutId();
+
+        if (id != layoutStore.Count + 1)
+        {
+            throw new DeserializationFailedException($"Unexpected layout ID {id}, expected {layoutStore.Count + 1}.");
+        }
+
         var members = ReadMembers();
         var layout = new Layout(id, members);
         layoutStore.AddLayout(layout);
@@ -119,11 +125,25 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
     private int ReadInt(string? message, int min = int.MinValue, int max = int.MaxValue)
     {
         var value = IntSerializer.Read(reader) ?? 0;
-        Trace.Assert(min <= value && value <= max, message);
+        if (value < min || value > max)
+        {
+            throw new DeserializationFailedException(message ?? $"Value {value} out of range.");
+        }
+
         return value;
     }
 
-    private SchemaType ReadSchemaType() => (SchemaType)reader.ReadByte();
+    private SchemaType ReadSchemaType()
+    {
+        var schemaType = (SchemaType)reader.ReadByte();
+
+        if (!Enum.IsDefined(schemaType))
+        {
+            throw new DeserializationFailedException($"Unknown schema type {(byte)schemaType}.");
+        }
+
+        return schemaType;
+    }
 
     private static int GetSchemaArgumentsCount(SchemaType schemaType)
     {
