@@ -34,7 +34,7 @@ internal sealed class FullSchemaPrinter
 
     public string Print(IEnumerable<KeyValuePair<Type, Schema>> schemas)
     {
-        var table = schemas.Select(pair => (Type: pair.Key.ToString(), Schema: GetTypeOfSchema(pair.Value))).ToArray();
+        var table = schemas.Select(pair => (Type: pair.Key.ToCSharpName(), Schema: GetTypeOfSchema(pair.Value))).ToArray();
         if (table.Length == 0)
         {
             return "";

@@ -213,6 +213,19 @@ public sealed class PrintTest : BonSerializerTestBase
     }
 
     [Fact]
+    public void PrintsTypesOfKnownSchemasInCSharpSyntax()
+    {
+        BonSerializer.Serialize(new WithList([Dog]));
+        BonSerializer.Serialize<List<Dog>>([Dog]);
+
+        var text = Normalize(BonSerializer.PrintKnownSchemas());
+
+        Assert.Contains("System.Collections.Generic.List<Bon.Serializer.Test.BonObjects.Dog>", text);
+        Assert.DoesNotContain("`", text);
+        Assert.DoesNotContain("[Bon.", text);
+    }
+
+    [Fact]
     public void FiltersKnownSchemas()
     {
         var text = Normalize(BonSerializer.PrintKnownSchemas(schema => schema.IsUnion));

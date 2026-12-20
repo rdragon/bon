@@ -42,6 +42,90 @@ internal static class ExtensionMethods
     public static Type? TryGetGenericTypeDefinition(this Type type) =>
         type.IsGenericType ? type.GetGenericTypeDefinition() : null;
 
+    private static readonly Dictionary<Type, string> _csharpKeywords = new()
+    {
+        [typeof(void)] = "void",
+        [typeof(bool)] = "bool",
+        [typeof(byte)] = "byte",
+        [typeof(sbyte)] = "sbyte",
+        [typeof(short)] = "short",
+        [typeof(ushort)] = "ushort",
+        [typeof(int)] = "int",
+        [typeof(uint)] = "uint",
+        [typeof(long)] = "long",
+        [typeof(ulong)] = "ulong",
+        [typeof(float)] = "float",
+        [typeof(double)] = "double",
+        [typeof(decimal)] = "decimal",
+        [typeof(char)] = "char",
+        [typeof(string)] = "string",
+        [typeof(object)] = "object",
+    };
+
+    /// <summary>
+    /// Returns the name of the type as it would be written in C# code, for example
+    /// <c>System.Collections.Generic.List&lt;string&gt;</c>, <c>Namespace.Outer.Inner</c>, <c>int?</c> or <c>(int, string)[]</c>.
+    /// </summary>
+    public static string ToCSharpName(this Type type)
+    {
+        if (type.IsArray)
+        {
+            return type.GetElementType()!.ToCSharpName() + "[" + new string(',', type.GetArrayRank() - 1) + "]";
+        }
+
+        if (type.IsGenericParameter)
+        {
+            return type.Name;
+        }
+
+        if (_csharpKeywords.TryGetValue(type, out var keyword))
+        {
+            return keyword;
+        }
+
+        if (type.IsNullableValueType())
+        {
+            return type.GetGenericArguments()[0].ToCSharpName() + "?";
+        }
+
+        if (type.IsValueTupleWithTwoToSevenItems())
+        {
+            return "(" + string.Join(", ", type.GetGenericArguments().Select(ToCSharpName)) + ")";
+        }
+
+        return GetNameOfClassOrStruct(type, type.IsGenericType ? type.GetGenericArguments() : []);
+    }
+
+    private static bool IsValueTupleWithTwoToSevenItems(this Type type) =>
+        type.IsGenericType &&
+        type.Namespace == "System" &&
+        type.Name.StartsWith("ValueTuple`", StringComparison.Ordinal) &&
+        type.GetGenericArguments().Length is >= 2 and <= 7;
+
+    /// <param name="arguments">
+    /// All generic arguments of the type, including those of the types it is nested in.
+    /// </param>
+    private static string GetNameOfClassOrStruct(Type type, Type[] arguments)
+    {
+        var declaringType = type.DeclaringType;
+        var prefix = declaringType is { } ? GetNameOfClassOrStruct(declaringType, arguments) + "." : type.Namespace is { } ? type.Namespace + "." : "";
+        var name = type.Name;
+        var backtick = name.IndexOf('`');
+
+        if (backtick >= 0)
+        {
+            name = name[..backtick];
+        }
+
+        var firstOwnArgument = declaringType is { IsGenericType: true } ? declaringType.GetGenericArguments().Length : 0;
+        var ownArgumentCount = type.IsGenericType ? type.GetGenericArguments().Length - firstOwnArgument : 0;
+        var suffix = ownArgumentCount > 0
+            ? "<" + string.Join(", ", arguments.Skip(firstOwnArgument).Take(ownArgumentCount).Select(ToCSharpName)) + ">"
+            : "";
+
+        return prefix + name + suffix;
+    }
+
     public static (Type KeyType, Type ValueType)? TryGetTypeArgumentsOfDictionary(this Type type)
     {
         if (!type.IsGenericType)

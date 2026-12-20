@@ -31,4 +31,39 @@ public sealed class ExtensionMethodsTest
     {
         Assert.Equal(expectedKeyType, type.TryGetTypeArgumentsOfDictionary()?.KeyType);
     }
+
+    [Theory]
+    [InlineData(typeof(int), "int")]
+    [InlineData(typeof(string), "string")]
+    [InlineData(typeof(int?), "int?")]
+    [InlineData(typeof(int[]), "int[]")]
+    [InlineData(typeof(int[,]), "int[,]")]
+    [InlineData(typeof(int[][]), "int[][]")]
+    [InlineData(typeof(Dog), "Bon.Serializer.Test.BonObjects.Dog")]
+    [InlineData(typeof(List<string>), "System.Collections.Generic.List<string>")]
+    [InlineData(typeof(Dictionary<int, List<Dog?>>), "System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<Bon.Serializer.Test.BonObjects.Dog>>")]
+    [InlineData(typeof((int, string)), "(int, string)")]
+    [InlineData(typeof((int, string, bool)?), "(int, string, bool)?")]
+    [InlineData(typeof((int, string)[]), "(int, string)[]")]
+    [InlineData(typeof(Outer), "Bon.Serializer.Test.ExtensionMethodsTest.Outer")]
+    [InlineData(typeof(Outer.Inner), "Bon.Serializer.Test.ExtensionMethodsTest.Outer.Inner")]
+    [InlineData(typeof(GenericOuter<int>.Inner), "Bon.Serializer.Test.ExtensionMethodsTest.GenericOuter<int>.Inner")]
+    [InlineData(typeof(GenericOuter<int>.GenericInner<string>), "Bon.Serializer.Test.ExtensionMethodsTest.GenericOuter<int>.GenericInner<string>")]
+    [InlineData(typeof(List<>), "System.Collections.Generic.List<T>")]
+    public void ToCSharpName(Type type, string expectedName)
+    {
+        Assert.Equal(expectedName, type.ToCSharpName());
+    }
+
+    private sealed class Outer
+    {
+        public sealed class Inner;
+    }
+
+    private sealed class GenericOuter<T>
+    {
+        public sealed class Inner;
+
+        public sealed class GenericInner<TOther>;
+    }
 }
