@@ -150,7 +150,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             var method = StartReadMethod(id, definition);
 
-            method.Add($"if (IntSerializer.Read(input.Reader) is not int count) return null;");
+            method.Add($"if (IntSerializer.ReadCount(input.Reader) is not int count) return null;");
 
             if (definition.ReadCollectionType == ReadCollectionType.Array && definition.ElementDefinition.Type == "byte")
             {
@@ -191,7 +191,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var method = StartReadMethod(id, definition);
 
-            method.Add($"if (IntSerializer.Read(input.Reader) is not int count) return null;");
+            method.Add($"if (IntSerializer.ReadCount(input.Reader) is not int count) return null;");
 
             method.Add($"var dictionary = {definition.GetConstructor("count")};");
             method.Add("for (var i = 0; i < count; i++)");

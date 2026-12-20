@@ -86,7 +86,7 @@ internal static class BonToJsonDeserializer
     {
         // See bookmark 791351735 for all places where an array is serialized/deserialized.
 
-        if (IntSerializer.Read(reader) is not int count)
+        if (IntSerializer.ReadCount(reader) is not int count)
         {
             return null;
         }

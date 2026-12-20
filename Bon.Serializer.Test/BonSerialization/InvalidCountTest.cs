@@ -1,0 +1,69 @@
+namespace Bon.Serializer.Test.BonSerialization;
+
+/// <summary>
+/// An element count that is larger than the number of remaining bytes (or negative) is rejected before anything is allocated.
+/// A too large count fails with an <see cref="EndOfStreamException"/>, like any other truncated data. A negative count fails
+/// with a <see cref="DeserializationFailedException"/>.
+/// </summary>
+public sealed class InvalidCountTest : BonSerializerTestBase
+{
+    private const int HugeCount = 1_000_000_000;
+
+    [Fact] public void ArrayTooLarge() => Fails<int[]>(Serialize(System.Array.Empty<int>()), HugeCount);
+    [Fact] public void ListTooLarge() => Fails<List<int>>(Serialize(System.Array.Empty<int>()), HugeCount);
+    [Fact] public void ByteArrayTooLarge() => Fails<byte[]>(Serialize(System.Array.Empty<byte>()), HugeCount);
+    [Fact] public void DictionaryTooLarge() => Fails<Dictionary<int, int>>(Serialize(new Dictionary<int, int>()), HugeCount);
+    [Fact] public void GuidTooLarge() => Fails<Guid>(Serialize(System.Array.Empty<byte>()), HugeCount);
+
+    [Fact] public void NegativeArrayCount() => FailsNegative<int[]>(Serialize(System.Array.Empty<int>()));
+    [Fact] public void NegativeDictionaryCount() => FailsNegative<Dictionary<int, int>>(Serialize(new Dictionary<int, int>()));
+
+    [Fact] public void CountOneByteTooLarge() => Fails<int[]>(Serialize(System.Array.Empty<int>()), 1);
+
+    [Fact]
+    public void CountThatFitsIsAccepted()
+    {
+        var bytes = WithCount(Serialize(System.Array.Empty<byte>()), 2).Concat(new byte[] { 7, 8 }).ToArray();
+
+        Assert.Equal(new byte[] { 7, 8 }, BonSerializer.Deserialize<byte[]>(bytes));
+    }
+
+    [Fact]
+    public void GeneratedReaderRejectsHugeCount()
+    {
+        var bytes = WithCount(Serialize(DefaultWithArray), HugeCount);
+
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<WithArray>(bytes));
+    }
+
+    [Fact]
+    public void SkipperRejectsHugeCount()
+    {
+        // The array is skipped because EmptyClass has no members. The message schema differs, so the skipper is used.
+        var bytes = WithCount(Serialize(DefaultWithArray), HugeCount);
+
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<EmptyClass>(bytes));
+    }
+
+    [Fact]
+    public void BonToJsonRejectsHugeCount()
+    {
+        var bytes = WithCount(Serialize(System.Array.Empty<int>()), HugeCount);
+
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.BonToJson(bytes));
+    }
+
+    private byte[] Serialize<T>(T value) => BonSerializer.Serialize(value);
+
+    private void FailsNegative<T>(byte[] bytesWithEmptyCollection) =>
+        Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<T>(WithCount(bytesWithEmptyCollection, -1)));
+
+    private void Fails<T>(byte[] bytesWithEmptyCollection, int count) =>
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<T>(WithCount(bytesWithEmptyCollection, count)));
+
+    /// <summary>
+    /// Replaces the final byte, which is the element count 0 of an empty collection, by the provided count.
+    /// </summary>
+    private byte[] WithCount(byte[] bytesWithEmptyCollection, int count) =>
+        [.. bytesWithEmptyCollection[..^1], .. GetCompactIntBytes(count)];
+}

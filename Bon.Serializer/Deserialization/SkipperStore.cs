@@ -26,7 +26,7 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
 
         return (BonInput input) =>
         {
-            if (IntSerializer.Read(input.Reader) is not int count)
+            if (IntSerializer.ReadCount(input.Reader) is not int count)
             {
                 return;
             }

@@ -70,7 +70,7 @@ internal sealed class CollectionDeserializer(
 
         return (BonInput input) =>
         {
-            if (IntSerializer.Read(input.Reader) is not int count)
+            if (IntSerializer.ReadCount(input.Reader) is not int count)
             {
                 return null;
             }
@@ -97,7 +97,7 @@ internal sealed class CollectionDeserializer(
 
         return (BonInput input) =>
         {
-            if (IntSerializer.Read(input.Reader) is not int count)
+            if (IntSerializer.ReadCount(input.Reader) is not int count)
             {
                 return null;
             }
@@ -117,7 +117,7 @@ internal sealed class CollectionDeserializer(
 
     public static byte[]? ReadByteArray(BinaryReader reader)
     {
-        if (IntSerializer.Read(reader) is not int count)
+        if (IntSerializer.ReadCount(reader) is not int count)
         {
             return null;
         }
