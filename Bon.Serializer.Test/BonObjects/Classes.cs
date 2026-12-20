@@ -80,6 +80,9 @@
 [BonObject] public sealed record class Turtle([property: BonMember(1)] int Age, [property: BonMember(2)] Turtle? Parent);
 [BonObject] public sealed record class Tortoise([property: BonMember(1)] string Age, [property: BonMember(2)] Tortoise? Parent);
 
+// Members whose names differ only by case.
+[BonObject] public sealed record class WithCaseClashingNames([property: BonMember(1)] int Id, [property: BonMember(2)] int id);
+
 // A type for which the parameterless constructor needs to be selected.
 [BonObject]
 public sealed record class TwoInts

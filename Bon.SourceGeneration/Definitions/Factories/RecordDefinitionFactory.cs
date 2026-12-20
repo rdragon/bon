@@ -242,7 +242,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
         private bool SetConstructorIndices(INamedTypeSymbol symbol, IReadOnlyList<Member> members, AttributeData bonObjectAttribute)
         {
             var hasEmptyConstructor = false;
-            var dictionary = members.ToDictionary(member => member.Name, StringComparer.OrdinalIgnoreCase);
+            var dictionary = members.ToDictionary(member => member.Name);
 
             foreach (var parameters in symbol.InstanceConstructors
                 .Where(constructor => constructor.IsAccessible())
@@ -262,7 +262,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 {
                     var parameter = parameters[i];
 
-                    if (!dictionary.TryGetValue(parameter.Name, out var member))
+                    if (!TryFindMember(members, dictionary, parameter.Name, out var member))
                     {
                         break;
                     }
@@ -301,6 +301,43 @@ namespace Bon.SourceGeneration.Definitions.Factories
             SetConstructorIndicesForFactoryMethod(members, symbol);
 
             return false;
+        }
+
+        /// <summary>
+        /// Finds the member that corresponds to a constructor parameter.
+        /// An exact (case-sensitive) name match is preferred. Otherwise a case-insensitive match is used, but only when
+        /// it is unambiguous. This way members whose names differ only by case (e.g. "Id" and "id") are supported.
+        /// </summary>
+        private static bool TryFindMember(
+            IReadOnlyList<Member> members,
+            Dictionary<string, Member> membersByName,
+            string parameterName,
+            out Member member)
+        {
+            if (membersByName.TryGetValue(parameterName, out member))
+            {
+                return true;
+            }
+
+            member = null;
+
+            foreach (var candidate in members)
+            {
+                if (!string.Equals(candidate.Name, parameterName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (member != null)
+                {
+                    member = null;
+                    return false;
+                }
+
+                member = candidate;
+            }
+
+            return member != null;
         }
 
         private static void SetConstructorIndicesForFactoryMethod(IReadOnlyList<Member> members, ISymbol symbol)
