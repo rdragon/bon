@@ -107,6 +107,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 | [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md) | Which changes are safe, conversion rules |
 | [Troubleshooting](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md) | Compiler errors, exceptions, inspecting messages, converting to JSON |
 | [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md) | The byte-level specification |
+| [How deserialization works](https://github.com/rdragon/bon/blob/main/docs/deserialization-internals.md) | Internals for contributors: how deserializers are created and cached |
 
 ## Limitations
 
