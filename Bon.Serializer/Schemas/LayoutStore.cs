@@ -53,7 +53,7 @@ internal sealed class LayoutStore
 
     public bool TryGetLayout(int layoutId, [MaybeNullWhen(false)] out Layout layout)
     {
-        var result = layoutId - 1 < _count;
+        var result = layoutId >= 1 && layoutId - 1 < _count;
         layout = result ? _layouts[layoutId - 1] : default;
         return result;
     }

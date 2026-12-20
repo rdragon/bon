@@ -159,7 +159,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
         {
             var attributes = symbol.GetAttributes();
             int? value = null;
-            var shouldIgnore = true; // For now, ignore by default, to get rid of all those BonIgnore attributes.
+            var hasBonIgnore = false;
 
             foreach (var attribute in attributes)
             {
@@ -169,15 +169,18 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 {
                     var typedConstant = attribute.ConstructorArguments[0];
                     value = (int)typedConstant.Value;
-                    shouldIgnore = false;
                 }
                 else if (name == "BonIgnoreAttribute")
                 {
-                    shouldIgnore = true;
+                    hasBonIgnore = true;
                 }
             }
 
-            if (value.HasValue && shouldIgnore)
+            // For now, ignore by default, to get rid of all those BonIgnore attributes.
+            var shouldIgnore = !value.HasValue;
+
+            // The order of the attributes on the member does not matter.
+            if (value.HasValue && hasBonIgnore)
             {
                 throw new SourceGenerationException(
                     $"Member '{symbol}' cannot have both a BonMember attribute and a BonIgnore attribute.",

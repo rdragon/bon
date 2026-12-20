@@ -58,6 +58,19 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
 
     [Fact] public void TestDictionary() => Run(Dictionary, $"[[{Int},{DogJson}]]");
 
+    [Theory]
+    [InlineData("{\"SchemaType\":\"Record\"}")]
+    [InlineData("{\"SchemaType\":\"Record\",\"LayoutId\":0}")]
+    [InlineData("{\"SchemaType\":\"Record\",\"LayoutId\":-3}")]
+    [InlineData("{\"SchemaType\":\"Record\",\"LayoutId\":9999}")]
+    public void TestJsonToBonWithInvalidLayoutId(string schemaJson)
+    {
+        var json = $"{{\"schema\":{schemaJson},\"body\":[]}}";
+
+        var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.JsonToBon(json));
+        Assert.StartsWith("No layout with ID", exception.Message);
+    }
+
     private void Run<T>(T value)
     {
         var expectedJson = JsonSerializer.Serialize(value);
