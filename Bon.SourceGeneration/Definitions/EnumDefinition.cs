@@ -8,7 +8,7 @@
         public NativeDefinition UnderlyingDefinition { get; }
 
         public EnumDefinition(string type, NativeDefinition underlyingDefinition) :
-            base(type, underlyingDefinition.SchemaType, true)
+            base(type, underlyingDefinition.SchemaType, true, underlyingDefinition.IsNullable)
         {
             UnderlyingDefinition = underlyingDefinition;
         }

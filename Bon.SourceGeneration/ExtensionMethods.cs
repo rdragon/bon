@@ -147,7 +147,8 @@ namespace Bon.SourceGeneration
             // SchemaType.NullableDecimal is intentionally missing: the runtime (SchemaType.GetSchemaFlags) does treat it as
             // nullable, but both decimal and decimal? use this schema type. Here nullability describes the C# type of a
             // definition, and decimal is not nullable. Native definitions do not use this method for that reason: they derive
-            // their nullability from their type name (see NativeDefinition).
+            // their nullability from their type name (see NativeDefinition), and enum definitions take it from their underlying
+            // native definition.
             return
                 schemaType == SchemaType.WholeNumber ||
                 schemaType == SchemaType.SignedWholeNumber ||
