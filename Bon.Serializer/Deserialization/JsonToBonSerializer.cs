@@ -11,6 +11,7 @@ internal static class JsonToBonSerializer
             case { IsNative: true }: SerializeNative(writer, jsonNode, schema); break;
             case { IsUnion: true }: SerializeUnion(writer, jsonNode, schema); break;
             case { IsArray: true }: SerializeArray(writer, jsonNode, schema); break;
+            case { IsDictionary: true }: SerializeDictionary(writer, jsonNode, schema); break;
             default: SerializeRecordLike(writer, jsonNode, schema.IsNullable, schema); break;
         }
     }
@@ -99,6 +100,28 @@ internal static class JsonToBonSerializer
         foreach (var element in array)
         {
             Serialize(writer, element, schema.SchemaArguments[0]);
+        }
+    }
+
+    private static void SerializeDictionary(BinaryWriter writer, JsonNode? jsonNode, Schema schema)
+    {
+        // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
+
+        if (jsonNode is null)
+        {
+            IntSerializer.WriteNull(writer);
+
+            return;
+        }
+
+        var array = ExpectNotNull(jsonNode).AsArray();
+        IntSerializer.Write(writer, array.Count);
+
+        foreach (var entry in array)
+        {
+            var parts = ExpectArray(entry, 2);
+            Serialize(writer, parts[0], schema.SchemaArguments[0]);
+            Serialize(writer, parts[1], schema.SchemaArguments[1]);
         }
     }
 

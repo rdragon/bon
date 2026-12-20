@@ -11,6 +11,7 @@ internal static class BonToJsonDeserializer
             { IsNative: true } => DeserializeNative(reader, schema),
             { IsUnion: true } => DeserializeUnion(reader, schema),
             { IsArray: true } => DeserializeArray(reader, schema),
+            { IsDictionary: true } => DeserializeDictionary(reader, schema),
             _ => DeserializeRecordLike(reader, schema),
         };
     }
@@ -85,6 +86,27 @@ internal static class BonToJsonDeserializer
         for (var i = 0; i < count; i++)
         {
             array.Add(Deserialize(reader, schema.SchemaArguments[0]));
+        }
+
+        return array;
+    }
+
+    private static JsonArray? DeserializeDictionary(BinaryReader reader, Schema schema)
+    {
+        // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
+
+        if (IntSerializer.Read(reader) is not int count)
+        {
+            return null;
+        }
+
+        var array = new JsonArray();
+
+        for (var i = 0; i < count; i++)
+        {
+            var key = Deserialize(reader, schema.SchemaArguments[0]);
+            var value = Deserialize(reader, schema.SchemaArguments[1]);
+            array.Add(new JsonArray(key, value));
         }
 
         return array;
