@@ -89,7 +89,15 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             _codeGenerator.AppendClassBody(
                 "skipRest?.Invoke(input);",
-                $"return {definition.GetLongConstructorName(_codeGenerator)}({argText});",
+                $"var result = {definition.GetLongConstructorName(_codeGenerator)}({argText});");
+
+            if (definition.HasOnDeserialized)
+            {
+                _codeGenerator.AppendClassBody("result.OnDeserialized();");
+            }
+
+            _codeGenerator.AppendClassBody(
+                "return result;",
                 "};",
                 "}");
 
