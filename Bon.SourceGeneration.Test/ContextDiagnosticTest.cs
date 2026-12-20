@@ -1,0 +1,63 @@
+namespace Bon.SourceGeneration.Test;
+
+public sealed class ContextDiagnosticTest : DiagnosticTestBase
+{
+    [Fact]
+    public void ContextThatIsNotPartialIsRejected()
+    {
+        var result = GeneratorRunner.Run("[BonSerializerContext] public class Context : IBonSerializerContext { }");
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("BON9622", diagnostic.Id);
+        Assert.Contains("The class 'TestNamespace.Context' must be a partial class.", diagnostic.GetMessage());
+        Assert.Empty(result.GeneratedSources);
+    }
+
+    [Fact]
+    public void ContextGeneratesCodeInItsNamespace()
+    {
+        var result = RequireSuccess("[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } }");
+
+        var code = Assert.Single(result.GeneratedSources).Value;
+        Assert.Contains("namespace TestNamespace", code);
+        Assert.Contains("partial class Context", code);
+    }
+
+    [Fact]
+    public void ObjectsWithoutContextGenerateNothing()
+    {
+        var result = GeneratorRunner.Run("[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } }");
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Empty(result.GeneratedSources);
+    }
+
+    [Fact]
+    public void EachErrorIsReportedOnce()
+    {
+        var result = GeneratorRunner.Run("""
+            [BonObject] public sealed class A { [BonMember(-1)] public int X { get; set; } }
+            [BonObject] public interface IB { }
+            [BonSerializerContext] public class Context : IBonSerializerContext { }
+            """);
+
+        Assert.Equal(["BON5347", "BON8876", "BON9622"], result.Diagnostics.Select(d => d.Id).Order());
+    }
+
+    [Fact]
+    public void DiagnosticPointsToTheOffendingSymbol()
+    {
+        var result = GeneratorRunner.Run("""
+            [BonObject]
+            public sealed class A
+            {
+                [BonMember(1)] public int X { get; set; }
+                [BonMember(-1)] public int Negative { get; set; }
+            }
+            """ + "\n" + Context);
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.NotNull(diagnostic.Location.SourceTree);
+        Assert.Contains("Negative", diagnostic.Location.SourceTree.ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
+    }
+}
