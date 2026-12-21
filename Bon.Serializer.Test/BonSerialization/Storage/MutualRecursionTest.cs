@@ -13,11 +13,12 @@ public sealed class MutualRecursionTest
         var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
         var bytes = blob.Bytes;
 
+        Assert.True(first.FoundNewLayouts);
+
         for (int i = 0; i < 3; i++)
         {
             var next = await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
 
-            Assert.True(first.FoundNewLayouts);
             Assert.False(next.FoundNewLayouts);
             Assert.Equal(first.LayoutCount, next.LayoutCount);
             Assert.Equal(bytes, blob.Bytes);

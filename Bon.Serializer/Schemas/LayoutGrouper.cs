@@ -35,6 +35,7 @@ internal sealed class LayoutGrouper
     /// Returns for every node its group. Nodes with the same group number belong to the same group.
     /// The numbers have no meaning outside of one call.
     /// </summary>
+    /// <exception cref="DeserializationFailedException">A member refers to a layout ID that was not added.</exception>
     public Dictionary<int, int> Run()
     {
         var groups = _nodes.Keys.ToDictionary(id => id, _ => 0);
@@ -95,8 +96,13 @@ internal sealed class LayoutGrouper
 
         if (schema.IsCustom)
         {
-            // A layout that is not known can only be referred to by a corrupt storage. It is only equal to itself.
-            WriteInt(writer, groups.TryGetValue(schema.LayoutId, out var layoutGroup) ? layoutGroup : -1 - schema.LayoutId);
+            // A layout that is not known can only be referred to by a corrupt storage.
+            if (!groups.TryGetValue(schema.LayoutId, out var layoutGroup))
+            {
+                throw new DeserializationFailedException($"Unknown layout ID {schema.LayoutId}.");
+            }
+
+            WriteInt(writer, layoutGroup);
             return;
         }
 

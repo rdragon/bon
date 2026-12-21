@@ -197,14 +197,10 @@ public sealed class LayoutGrouperTest
     }
 
     [Fact]
-    public void ALayoutThatIsNotKnownDoesNotFail()
+    public void ALayoutThatIsNotKnownFails()
     {
-        var groups = Run(
-            (1, [Member(1, Ref(99))]),
-            (2, [Member(1, Ref(98))]),
-            (3, [Member(1, Ref(99))]));
+        var exception = Assert.Throws<DeserializationFailedException>(() => Run((1, [Member(1, Ref(99))])));
 
-        Assert.Equal(groups[1], groups[3]);
-        Assert.NotEqual(groups[1], groups[2]);
+        Assert.Equal("Unknown layout ID 99.", exception.Message);
     }
 }

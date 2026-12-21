@@ -53,6 +53,7 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | n bytes were not read. | The `byte[]` contains more than one message, or trailing data. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The schema file is corrupt. |
+| `DeserializationFailedException` | Unknown layout ID n. | The schema file is corrupt: a layout refers to a layout that is not in the file. |
 | `DeserializationFailedException` | Invalid element count. | The data is corrupt. |
 | `EndOfStreamException` | | The message is truncated, or a collection claims more elements than there are bytes left. |
 

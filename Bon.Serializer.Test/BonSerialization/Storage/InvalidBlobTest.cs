@@ -30,6 +30,15 @@ public class InvalidBlobTest : BonSerializerTestBase
         2,
         MemberCount], "Unexpected layout ID");
 
+    [Fact]
+    public void UnknownLayoutId() => Run([
+        Timestamp,
+        LayoutId,
+        MemberCount,
+        1, // Member ID
+        (byte)SchemaType.NullableRecord,
+        99], "Unknown layout ID 99");
+
     private static void Run(byte[] bytes, string expectedSubstring)
     {
         var blob = new FakeBlob { Bytes = bytes };
