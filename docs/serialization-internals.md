@@ -92,7 +92,7 @@ How it fits together:
 - **Names.** `Write` or `WriteNullable`, followed by a number. The number is an ID that the generator hands out per type. The reader generator uses the same IDs, so `Write1` and `Read1` belong together.
 - **Members are written in order of ascending ID.** Each member is written by the native method for its type, or by a call to the generated method of its type. The format has no separators, so this is all there is to a record.
 - **No special handling of recursion.** The generated methods call each other directly by name, so a type that contains itself just works. The deserializer needs factories for this, the serializer does not.
-- **What gets a method.** Every class, struct, interface and enum with `[BonObject]`, plus enums that are used as a member type. Arrays, dictionaries and tuples get a method when they are the type of a member (or of an element of one). A `List<int>` that does not occur in any `[BonObject]` type has no generated writer and falls back to a [runtime writer](#runtime-writers).
+- **What gets a method.** Every class, struct, interface and enum with `[BonObject]`, plus enums that are used as a member type. A generic `[BonObject]` type gets a method for every combination of type arguments that occurs, such as `Box<int>` and `Box<string>`. Arrays, dictionaries and tuples get a method when they are the type of a member (or of an element of one). A `List<int>` that does not occur in any `[BonObject]` type has no generated writer and falls back to a [runtime writer](#runtime-writers).
 - **What is registered in the store.** Everything, except for the non-nullable version of a reference type. A class is registered as its nullable writer (`typeof(Person)` is the same type as `Person?` at runtime), and `Write1` is only called by `WriteNullable1` and by other generated code. A struct is registered twice, for `Point` and for `Point?`, because these are different types.
 
 What each kind of type generates:
@@ -108,7 +108,7 @@ What each kind of type generates:
 
 Some less obvious points:
 
-- Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements. A `byte[]` is written with a single `writer.Write(bytes)`.
+- Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements. A `byte[]` is written with a single `writer.Write(bytes)` instead of the loop. So are `ICollection<byte>`, `IReadOnlyCollection<byte>` and `IEnumerable<byte>`, because they are copied to an array first. `List<byte>`, `IList<byte>` and `IReadOnlyList<byte>` use the loop.
 - A dictionary is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the dictionary), an `InvalidOperationException` ("Dictionary was modified.") is thrown. By then part of the message has already been written to the stream.
 - A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
 
