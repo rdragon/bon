@@ -28,6 +28,16 @@ public sealed class InvalidCountTest : BonSerializerTestBase
         Assert.Equal(new byte[] { 7, 8 }, BonSerializer.Deserialize<byte[]>(bytes));
     }
 
+    // A type without members is still written as one byte (see format.md), so the count check does not reject collections of them.
+
+    [Fact]
+    public void ArrayOfEmptyStructsIsAccepted() =>
+        Assert.Equal(3, BonSerializer.Deserialize<EmptyStruct[]>(Serialize(new EmptyStruct[3]))!.Length);
+
+    [Fact]
+    public void ListOfEmptyClassesIsAccepted() =>
+        Assert.Equal(3, BonSerializer.Deserialize<List<EmptyClass>>(Serialize(new List<EmptyClass> { EmptyClass, EmptyClass, EmptyClass }))!.Count);
+
     [Fact]
     public void GeneratedReaderRejectsHugeCount()
     {
