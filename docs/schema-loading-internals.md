@@ -1,13 +1,13 @@
 # How schemas and layouts are loaded
 
-This page describes how a serializer gets its schemas and layouts, for people who work on Bon itself. You do not need it to use Bon. The code is in [`Bon.Serializer/Schemas`](../Bon.Serializer/Schemas). For what the schema file is from a user's point of view, see [the schema file](schema-file.md). For the bytes, see [the BON format](format.md#the-schema-file).
+This page describes how a serializer gets its schemas and layouts, for people who work on Bon itself. You do not need it to use Bon. The code is in [`Bon.Serializer/Schemas`](../Bon.Serializer/Schemas). For what the layout file is from a user's point of view, see [the layout file](layout-file.md). For the bytes, see [the BON format](format.md#the-layout-file).
 
 Everything on this page happens inside `BonSerializer.CreateAsync`, before the first value is serialized. [`SchemaLoader`](../Bon.Serializer/Schemas/SchemaLoader.cs) does the work.
 
 ## Schemas, layouts and the stores
 
 - A **`Schema`** says how the bytes of a value are written: a schema type, schema arguments (for arrays and tuples) and, for records and unions, a layout ID and the members. A record or union schema is called a **custom schema**. Native schemas (`Schema.Int` and so on) are shared singletons.
-- A **`Layout`** is what is saved in the schema file: an ID and a list of `SchemaMember` (member ID and schema). It has no schema type and no schema arguments. The schema type is already in the message header, and only custom schemas have a layout.
+- A **`Layout`** is what is saved in the layout file: an ID and a list of `SchemaMember` (member ID and schema). It has no schema type and no schema arguments. The schema type is already in the message header, and only custom schemas have a layout.
 - Arrays and tuples have no layout. There are too many possible combinations, and at the moment the layouts are created we do not know which ones will be used. They are built from the schemas of their elements when they are first needed.
 - Schemas that refer to the same layout ID have the same members. Two schemas are equal (see [`SchemaComparer`](../Bon.Serializer/Deserialization/SchemaComparer.cs)) if they have the same schema type and the same layout ID, or, for arrays and tuples, equal schema arguments. Because custom schemas are compared by layout ID, comparing never has to look at members and never has to deal with recursion. The deserializer store uses this comparer to find the deserializer for a schema, see [how deserialization works](deserialization-internals.md#deserializers-and-the-store).
 
@@ -50,7 +50,7 @@ the schemas of `Person` and `IAnimal` are:
 | `Person` (`NullableRecord`) | 1 | `1: Int`, `2: String`, `3: Array` of `Int` |
 | `IAnimal` (`Union`) | 4 | `1: Record` with the layout of `Cat` (2), `2: Record` with the layout of `Dog` (3) |
 
-The members of layout 1 are what is saved in the schema file. The members of a schema that refers to layout 1 are always these three, which is why two schemas with the same layout ID never need their members compared. The schema of `Cat`, in turn, has its own layout (2) with its own members.
+The members of layout 1 are what is saved in the layout file. The members of a schema that refers to layout 1 are always these three, which is why two schemas with the same layout ID never need their members compared. The schema of `Cat`, in turn, has its own layout (2) with its own members.
 
 ### The stores
 
@@ -83,7 +83,7 @@ After this, `CreateAsync` registers the native writers and readers and the gener
 - The layouts that are read are not added to the `LayoutStore` until all of them have been read. A blob that turns out to be corrupt leaves the store untouched, and other threads never see layouts that are later discarded.
 - The IDs must be 1, 2, 3, ... in order. The timestamp of a batch is read and ignored.
 
-Reading is incremental. `LayoutStorage` remembers how many bytes it has read, and on a later call (`LoadLatestLayoutsAsync`) it still downloads the whole blob, but it only reads the part after that position. It throws if the blob has become smaller. This works because the schema file is append-only.
+Reading is incremental. `LayoutStorage` remembers how many bytes it has read, and on a later call (`LoadLatestLayoutsAsync`) it still downloads the whole blob, but it only reads the part after that position. It throws if the blob has become smaller. This works because the layout file is append-only.
 
 ### Schemas from the source generator
 

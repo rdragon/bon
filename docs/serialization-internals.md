@@ -17,7 +17,7 @@ Some details:
 - The writer is chosen by the static type `T`, never by `value.GetType()`. The only place where the runtime type matters is a [union](#unions), where the writer looks at the actual type to choose the implementation.
 - Nothing is buffered or inspected before writing. The value is walked once, and every byte goes to the stream right away.
 - The `byte[]` overload of `Serialize` is the stream overload with a `MemoryStream`.
-- The schema of `T` is found in `SchemaStore.GetOrAddSchema`. The schemas of `[BonObject]` types (and their layout IDs) are registered when the serializer is created, from the generated `LoadSchemas` method. Schemas of arrays, dictionaries and tuples are built from the schemas of their elements the first time they are needed. A dictionary gets the schema of an array of two-element tuples, which is how it is written. If no schema can be found, an `InvalidOperationException` suggests a missing `[BonObject]`. See [the schema file](schema-file.md) for how layout IDs come to exist.
+- The schema of `T` is found in `SchemaStore.GetOrAddSchema`. The schemas of `[BonObject]` types (and their layout IDs) are registered when the serializer is created, from the generated `LoadSchemas` method. Schemas of arrays, dictionaries and tuples are built from the schemas of their elements the first time they are needed. A dictionary gets the schema of an array of two-element tuples, which is how it is written. If no schema can be found, an `InvalidOperationException` suggests a missing `[BonObject]`. See [the layout file](layout-file.md) for how layout IDs come to exist.
 
 ### Top-level numbers
 

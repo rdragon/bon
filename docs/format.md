@@ -23,7 +23,7 @@ schema = schema_type + [schema_arguments] + [layout_id]
 | --- | --- |
 | `schema_type` | One byte, see the table below. |
 | `schema_arguments` | Only for `Array` (1 schema), `Tuple2` / `NullableTuple2` (2 schemas) and `Tuple3` / `NullableTuple3` (3 schemas). |
-| `layout_id` | Only for `Record`, `NullableRecord` and `Union`. A [variable-width integer](#variable-width-integers) with the ID of a layout in the [schema file](schema-file.md). The layout lists the members of the type and their schemas. |
+| `layout_id` | Only for `Record`, `NullableRecord` and `Union`. A [variable-width integer](#variable-width-integers) with the ID of a layout in the [layout file](layout-file.md). The layout lists the members of the type and their schemas. |
 
 Examples (a `Person` class with one `int` member `Age` has layout 1):
 
@@ -158,9 +158,9 @@ A `string` is written as `FF` for `null`, otherwise as `FE` followed by the leng
 
 The nullable variants use the signed variable-width integer.
 
-## The schema file
+## The layout file
 
-The header only contains layout IDs. The *layouts* that these IDs refer to are stored in the schema file, see [the schema file](schema-file.md) for how it is used. Its format is an append-only sequence of entries:
+The header only contains layout IDs. The *layouts* that these IDs refer to are stored in the layout file, see [the layout file](layout-file.md) for how it is used. Its format is an append-only sequence of entries:
 
 ```
 entry  = timestamp + layout_id + member_count + member*
@@ -175,7 +175,7 @@ member = member_id + schema
 
 Two types with the same structure (the same member IDs with the same types) share a layout. Names are never stored.
 
-The schema file of the quick start is 13 bytes long:
+The layout file of the quick start is 13 bytes long:
 
 ```
 F0 82E6772A725EDF08   timestamp (9 bytes)

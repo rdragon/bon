@@ -46,14 +46,14 @@ The source generator reports problems with your types as compiler errors with an
 | --- | --- | --- |
 | `InvalidOperationException` | No writer for `X` could be constructed. Perhaps this type is missing a `[BonObject]` attribute? | You serialized a type that Bon does not know. It lacks `[BonObject]`, it is not part of the context's project, it is `object`, or it is a generic type that does not occur in a `[BonObject]` type in a closed form. |
 | `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` does not have `[BonSerializerContext]`, or the generator did not run. |
-| `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [schema file](schema-file.md). |
+| `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [layout file](layout-file.md). |
 | `InvalidOperationException` | This blob is read only. | A `FileSystemBlob` with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
-| `InvalidOperationException` | Blob has decreased in size. | The schema file was replaced by a smaller one. Restore the latest version. |
-| `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the schema file lost the race against other writers. Retry. |
+| `InvalidOperationException` | Blob has decreased in size. | The layout file was replaced by a smaller one. Restore the latest version. |
+| `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the layout file lost the race against other writers. Retry. |
 | `DeserializationFailedException` | n bytes were not read. | The `byte[]` contains more than one message, or trailing data. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
-| `DeserializationFailedException` | Unexpected layout ID n, expected m. | The schema file is corrupt. |
-| `DeserializationFailedException` | Unknown layout ID n. | The schema file is corrupt: a layout refers to a layout that is not in the file. |
+| `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
+| `DeserializationFailedException` | Unknown layout ID n. | The layout file is corrupt: a layout refers to a layout that is not in the file. |
 | `DeserializationFailedException` | Invalid element count. | The data is corrupt. |
 | `EndOfStreamException` | | The message is truncated, or a collection claims more elements than there are bytes left. |
 
@@ -112,6 +112,6 @@ Console.WriteLine(serializer.PrintSchema(bytes));
 
 - `serializer.PrintKnownLayouts()` prints all layouts that the serializer has loaded.
 - `serializer.PrintKnownSchemas()` prints the schemas that the serializer has built for your types. It accepts an optional filter.
-- `BonSerializer.PrintLayouts(byte[] blob)` prints the contents of a schema file without needing a serializer.
+- `BonSerializer.PrintLayouts(byte[] blob)` prints the contents of a layout file without needing a serializer.
 
 The hexadecimal output of `PrintHeader` and `PrintBody` can be decoded with [the BON format](format.md).

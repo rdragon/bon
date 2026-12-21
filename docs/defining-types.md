@@ -26,7 +26,7 @@ partial class BonSerializerContext : IBonSerializerContext { }
 
 - The class must be `partial`, and it must be in a **namespace** (a class in the global namespace produces invalid generated code).
 - Use **one context per project**. It contains every type with `[BonObject]` in the project. The generated file is named after the class, so two contexts with the same name in one project do not work.
-- You pass an instance to `BonSerializer.CreateAsync`, see [the schema file](schema-file.md).
+- You pass an instance to `BonSerializer.CreateAsync`, see [the layout file](layout-file.md).
 - `[BonDebugOutput("some/directory")]` on the context class writes a copy of the generated code to that directory. Useful when the IDE shows stale generated code.
 
 ## `[BonObject]`
@@ -53,7 +53,7 @@ class Customer
 
 The `id` is the identity of the member, the way the name is in JSON.
 
-- IDs must be unique within the type and not negative. You can choose any numbers; small numbers are not cheaper in the message body (IDs are only stored in the [schema file](schema-file.md)), but they are slightly cheaper in the schema file.
+- IDs must be unique within the type and not negative. You can choose any numbers; small numbers are not cheaper in the message body (IDs are only stored in the [layout file](layout-file.md)), but they are slightly cheaper in the layout file.
 - The ID is what links data to members. **Renaming a member is free, but changing its ID is the same as deleting the member and adding a new one**, which loses the data. See [Evolving your types](evolving-types.md).
 - A member that uses the `required` keyword is allowed, but `required` has no effect on deserialization. On a member without `[BonMember]` it is a compile error.
 

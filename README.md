@@ -42,17 +42,17 @@ A fast and compact binary serializer for C#.
    Console.WriteLine(person?.Age); // 42
    ```
 
-   Create the serializer once and reuse it. It is the only part that is asynchronous, because it loads the schema file.
+   Create the serializer once and reuse it. It is the only part that is asynchronous, because it loads the layout file.
 
-This example is available as the [Bon.Example](https://github.com/rdragon/bon/tree/main/Bon.Example) project. After running it you will find a small file named `layouts` in the working directory. That is the schema file, explained next.
+This example is available as the [Bon.Example](https://github.com/rdragon/bon/tree/main/Bon.Example) project. After running it you will find a small file named `layouts` in the working directory. That is the layout file, explained next.
 
 ## How it works
 
 A message consists of a **header** and a **body**. The body contains the raw values. The header is a few bytes long (2 bytes for `Person`) and says how to read the body.
 
-To keep the header small, Bon does not store the structure of your types in the message. It stores it once, in the **schema file** (the `layouts` file above), and the header only refers to it by number. Every time you start a serializer, Bon compares your types to the contents of the file and appends the structures that are new. The file only grows. Types are identified by their member IDs and member types, never by their names.
+To keep the header small, Bon does not store the structure of your types in the message. It stores it once, in the **layout file** (the `layouts` file above), and the header only refers to it by number. Every time you start a serializer, Bon compares your types to the contents of the file and appends the structures that are new. The file only grows. Types are identified by their member IDs and member types, never by their names.
 
-This has one major consequence: **the schema file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemBlob` stores it in a file on disk, `AzureBlob` in Azure Blob Storage, and you can implement `IBlob` for something else. See [The schema file](https://github.com/rdragon/bon/blob/main/docs/schema-file.md).
+This has one major consequence: **the layout file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemBlob` stores it in a file on disk, `AzureBlob` in Azure Blob Storage, and you can implement `IBlob` for something else. See [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md).
 
 Typical sizes of values in the body (more in [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md)):
 
@@ -103,7 +103,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 | Page | Contents |
 | --- | --- |
 | [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/defining-types.md) | The attributes, how instances are created, interfaces, enums, supported types |
-| [The schema file](https://github.com/rdragon/bon/blob/main/docs/schema-file.md) | What it is, where to store it, concurrency, running several applications or versions |
+| [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md) | What it is, where to store it, concurrency, running several applications or versions |
 | [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md) | Which changes are safe, conversion rules |
 | [Troubleshooting](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md) | Compiler errors, exceptions, inspecting messages, converting to JSON |
 | [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md) | The byte-level specification |
@@ -113,9 +113,9 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 
 ## Limitations
 
-- **A schema file is required** to read your own types, see above.
+- **A layout file is required** to read your own types, see above.
 - **No custom serialization.** The only way to control serialization is with attributes. You cannot add support for types that you do not own, and there is no hook into the process.
-- **All `[BonObject]` types must be in the same project** as the serializer context (or use multiple serializers, each with its own schema file).
+- **All `[BonObject]` types must be in the same project** as the serializer context (or use multiple serializers, each with its own layout file).
 - **Generic classes** are supported, but only closed types that occur in a non-generic `[BonObject]` type. If a serializable type has a member `Node<int>`, then `Node<int>` can be serialized, but `Node<long>` cannot.
 - **Not human readable.** `BonSerializer` can convert messages to JSON and back (`BonToJson`, `JsonToBon`), but the JSON has no names.
 - **C# only.** There is no other implementation of BON, so all applications that exchange messages must use this library.
