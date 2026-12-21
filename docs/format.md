@@ -34,6 +34,8 @@ Examples (a `Person` class with one `int` member `Age` has layout 1):
 | `(int, int)` | `14 09 09` | `Tuple2` of `Int`, `Int` |
 | `string` | `04` | `String` |
 
+A schema is not a C# type. It only says how the bytes of the body must be read. Many types share a schema (see the table below), and the same type can be written with different schemas, for example when [top-level numbers are shrunk](#top-level-numbers-are-shrunk) or after a member [changed its type](evolving-types.md#changing-the-type-of-a-member). The deserializer converts from the schema in the message to the type you ask for.
+
 ### Schema types
 
 | Code | Name | Used for | Body size |
@@ -169,6 +171,7 @@ member = member_id + schema
 - `layout_id`, `member_count` and `member_id` are variable-width integers. Layout IDs are consecutive and start at 1.
 - `schema` has the same format as in the message header. Custom types refer to another layout by ID, which is how recursive types are stored.
 - For a union, the members are the implementations: `member_id` is the ID from `[BonInclude]`.
+- A layout does not contain a schema type. That is already in the header (or in the `schema` of the member that refers to the layout). So a struct and its nullable variant (`Record` and `NullableRecord`) share one layout.
 
 Two types with the same structure (the same member IDs with the same types) share a layout. Names are never stored.
 
