@@ -109,4 +109,4 @@ class Layout_1(
 );
 ```
 
-See [Troubleshooting](troubleshooting.md#inspecting-messages) for the other print methods, and [the BON format](format.md#the-schema-file) for the byte layout of the file.
+See [Troubleshooting](troubleshooting.md#inspecting-messages) for the other print methods, and [the BON format](format.md#the-schema-file) for the byte layout of the file. For contributors, [how schemas and layouts are loaded](schema-loading-internals.md) describes what `CreateAsync` does in detail.

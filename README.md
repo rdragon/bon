@@ -109,6 +109,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 | [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md) | The byte-level specification |
 | [How serialization works](https://github.com/rdragon/bon/blob/main/docs/serialization-internals.md) | Internals for contributors: generated and runtime writers |
 | [How deserialization works](https://github.com/rdragon/bon/blob/main/docs/deserialization-internals.md) | Internals for contributors: how deserializers are created and cached |
+| [How schemas and layouts are loaded](https://github.com/rdragon/bon/blob/main/docs/schema-loading-internals.md) | Internals for contributors: what happens when a serializer is created, temporary layout IDs, structures |
 
 ## Limitations
 
