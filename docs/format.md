@@ -34,8 +34,6 @@ Examples (a `Person` class with one `int` member `Age` has layout 1):
 | `(int, int)` | `14 09 09` | `Tuple2` of `Int`, `Int` |
 | `string` | `04` | `String` |
 
-A schema is not a C# type. It only says how the bytes of the body must be read. Many types share a schema (see the table below), and the same type can be written with different schemas, for example when [top-level numbers are shrunk](#top-level-numbers-are-shrunk) or after a member [changed its type](evolving-types.md#changing-the-type-of-a-member). The deserializer converts from the schema in the message to the type you ask for.
-
 ### Schema types
 
 | Code | Name | Used for | Body size |
@@ -63,6 +61,8 @@ A schema is not a C# type. It only says how the bytes of the body must be read. 
 | 22 / 23 | `Tuple3` / `NullableTuple3` | `(T1, T2, T3)` / `(T1, T2, T3)?` | |
 
 Enums use the schema type of their underlying type. A nullable enum uses the nullable variant of that type.
+
+So a schema is not a C# type. It only says how the bytes of the body must be read. Many types share a schema, and the same type can be written with different schemas, for example when [top-level numbers are shrunk](#top-level-numbers-are-shrunk) or after a member [changed its type](evolving-types.md#changing-the-type-of-a-member). The deserializer converts from the schema in the message to the type you ask for.
 
 ### Top-level numbers are shrunk
 
