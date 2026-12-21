@@ -1,6 +1,6 @@
 # How deserialization works
 
-This page describes the internals of the deserializer, for people who work on Bon itself. You do not need it to use Bon. The code is in [`Bon.Serializer/Deserialization`](../Bon.Serializer/Deserialization).
+This page describes the internals of the deserializer, for people who work on Bon itself. You do not need it to use Bon. The code is in [`Bon.Serializer/Deserialization`](../Bon.Serializer/Deserialization). See [how serialization works](serialization-internals.md) for the other direction.
 
 ## Deserializers and the store
 

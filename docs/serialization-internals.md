@@ -1,0 +1,149 @@
+# How serialization works
+
+This page describes the internals of the serializer, for people who work on Bon itself. You do not need it to use Bon. The runtime code is in [`Bon.Serializer/Serialization`](../Bon.Serializer/Serialization) and the code that is generated at compile time comes from [`WriterGenerator`](../Bon.SourceGeneration/CodeGenerators/WriterGenerator.cs). The bytes that end up in the message are described in [the BON format](format.md). See [how deserialization works](deserialization-internals.md) for the other direction.
+
+Serialization is a lot simpler than deserialization. There is only one schema involved (the one of the type you serialize), so there are no conversions and no skipping. The type you pass in decides everything.
+
+## What `Serialize<T>` does
+
+`BonSerializer.Serialize<T>` writes straight to a `BinaryWriter` around the output stream. It does three things:
+
+1. It asks the `WriterStore` for the writer of `T`. This is a delegate of type `Action<BinaryWriter, T>` (wrapped in the struct `Writer<T>`).
+2. It writes the **header**: the schema of `T`, taken from the `SchemaStore`.
+3. It calls the writer, which writes the **body**.
+
+Some details:
+
+- The writer is chosen by the static type `T`, never by `value.GetType()`. The only place where the runtime type matters is a [union](#unions), where the writer looks at the actual type to choose the implementation.
+- Nothing is buffered or inspected before writing. The value is walked once, and every byte goes to the stream right away.
+- The `byte[]` overload of `Serialize` is the stream overload with a `MemoryStream`.
+- The schema of `T` is found in `SchemaStore.GetOrAddSchema`. The schemas of `[BonObject]` types (and their layout IDs) are registered when the serializer is created, from the generated `LoadSchemas` method. Schemas of arrays, dictionaries and tuples are built from the schemas of their elements the first time they are needed. A dictionary gets the schema of an array of two-element tuples, which is how it is written. If no schema can be found, an `InvalidOperationException` suggests a missing `[BonObject]`. See [the schema file](schema-file.md) for how layout IDs come to exist.
+
+### Top-level numbers
+
+A writer is a `Writer<T>(Write, SimpleWriterType)`. For the eight integer types (`byte` up to `ulong`) the second part is not `None`. If the value you serialize is one of these, `Serialize<T>` does not use the writer from the store. It uses `SimpleWriter` instead, which picks the smallest schema type that the value fits in and writes the schema type byte followed by the value. That is how `Serialize(42)` becomes `05 2A`, see [the format](format.md#top-level-numbers-are-shrunk). Nullable numbers are not shrunk.
+
+The internal option `AllowSchemaTypeOptimization` turns this off, and `IncludeHeader` leaves the header out. They exist for the unit tests.
+
+## Where writers come from
+
+`WriterStore` keeps a `ConcurrentDictionary<Type, Writer>` with one writer per type. It is filled in three ways, in this order:
+
+1. **Native writers**, by `AddNativeWriters`, when the serializer is created.
+2. **Generated writers**, registered by the generated `Run` method through `BonFacade.AddWriter`, right after that. If a type is registered twice, the last one wins.
+3. **Runtime writers**, created by `CreateWriter` the first time a type is requested that is not in the dictionary yet.
+
+Whatever the source, a writer for a given type must produce exactly the same bytes. The comments in the code refer to *bookmarks* (a number in a comment) to mark every place where the same piece of format is implemented. Search for the number when you change one of them. For example `791351735` is arrays, `662741575` dictionaries, `747115664` tuples, `831853187` records, `628227999` unions and `659516266` the native types.
+
+### Native writers
+
+`NativeSerializer` has a `Write...` method for every native type, and for its nullable form: `WriteInt` and `WriteNullableInt`, `WriteString`, `WriteGuid`, `WriteDateTime`, and so on. They are registered in `AddNativeWriters`, and the generated code calls them directly. The generator builds the method name from the type name (`"NativeSerializer.Write" + type`), so the names are not free to choose.
+
+There are two methods for each type, because a nullable value type is a different type than its non-nullable form, with a different format (see [numbers](format.md#numbers)), and because you cannot cast an `Action<BinaryWriter, int?>` to an `Action<BinaryWriter, int>`. Reference types such as `string` only need one.
+
+### Generated writers
+
+The source generator writes a static method per type, in the generated context class. This is why serializing your own types is fast: no reflection, no lookups, no type checks. A `Person` with an `int`, a `string`, a `List<int>` and an `Address` produces this (trimmed, the real names are numbers):
+
+```cs
+public static void Write1(BinaryWriter writer, Person value)
+{
+    NativeSerializer.WriteInt(writer, value.Age);
+    NativeSerializer.WriteString(writer, value.Name);
+    WriteNullable2(writer, value.Scores);
+    WriteNullable3(writer, value.Home);
+}
+
+public static void WriteNullable1(BinaryWriter writer, Person maybeValue)
+{
+    if (maybeValue is not { } value)
+    {
+        NativeSerializer.WriteByte(writer, NULL);
+        return;
+    }
+    NativeSerializer.WriteByte(writer, NOT_NULL);
+
+    Write1(writer, value);
+}
+
+public static void WriteNullable2(BinaryWriter writer, List<int> values)
+{
+    if (values is null)
+    {
+        IntSerializer.WriteNull(writer);
+        return;
+    }
+
+    var count = values.Count;
+    IntSerializer.Write(writer, count);
+    for (var i = 0; i < count; i++)
+    {
+        NativeSerializer.WriteInt(writer, values[i]);
+    }
+}
+
+// ...and Write3 and WriteNullable3 for Address.
+```
+
+And in `Run`: `bonFacade.AddWriter(typeof(Person), WriteNullable1);`
+
+How it fits together:
+
+- **Names.** `Write` or `WriteNullable`, followed by a number. The number is an ID that the generator hands out per type. The reader generator uses the same IDs, so `Write1` and `Read1` belong together.
+- **Members are written in order of ascending ID.** Each member is written by the native method for its type, or by a call to the generated method of its type. The format has no separators, so this is all there is to a record.
+- **No special handling of recursion.** The generated methods call each other directly by name, so a type that contains itself just works. The deserializer needs factories for this, the serializer does not.
+- **What gets a method.** Every class, struct, interface and enum with `[BonObject]`, plus enums that are used as a member type. Arrays, dictionaries and tuples get a method when they are the type of a member (or of an element of one). A `List<int>` that does not occur in any `[BonObject]` type has no generated writer and falls back to a [runtime writer](#runtime-writers).
+- **What is registered in the store.** Everything, except for the non-nullable version of a reference type. A class is registered as its nullable writer (`typeof(Person)` is the same type as `Person?` at runtime), and `Write1` is only called by `WriteNullable1` and by other generated code. A struct is registered twice, for `Point` and for `Point?`, because these are different types.
+
+What each kind of type generates:
+
+| Type | Methods | What is written |
+| --- | --- | --- |
+| Class, struct | `Write` and `WriteNullable` | `Write` writes the members. `WriteNullable` writes `FF` for `null`, or `FE` and then calls `Write`. |
+| Interface, abstract class | one | `FF` for `null`, otherwise the ID from `[BonInclude]` followed by the members of the implementation, see [unions](#unions). |
+| Enum | `Write` and `WriteNullable` | The underlying value, using the writer of the underlying type. |
+| Array, `List<T>`, other collections | one | `FF` for `null`, otherwise the count and the elements. |
+| Dictionary | one | `FF` for `null`, otherwise the count and for every entry the key and the value. |
+| Tuple | one per form (`(T1, T2)` and `(T1, T2)?`) | The items. The nullable form starts with `FE`, or is `FF`. |
+
+Some less obvious points:
+
+- Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements. A `byte[]` is written with a single `writer.Write(bytes)`.
+- A dictionary is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the dictionary), an `InvalidOperationException` ("Dictionary was modified.") is thrown. By then part of the message has already been written to the stream.
+- A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
+
+#### Unions
+
+The generated writer of an interface or abstract class is a `switch` over the runtime type (trimmed):
+
+```cs
+switch (value)
+{
+    case Cat obj:
+        IntSerializer.Write(writer, 1);   // the ID from [BonInclude]
+        Write4(writer, obj);              // the non-nullable writer: no FE marker
+        break;
+
+    default:
+        throw new InvalidOperationException("Cannot serialize '...' as '...' because this type has not been registered via the [BonInclude] attribute.");
+}
+```
+
+The cases are ordered by ID and the first matching one wins. The members are written by the non-nullable writer of the implementation, because the ID already serves as the null/not-null marker.
+
+### Runtime writers
+
+`WriterStore.CreateWriter` creates a writer for a type that no one registered. It only knows the built-in generic shapes. It tries them in this order:
+
+1. **`WeakTypeHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used. The converting wrapper keeps the `SimpleWriterType` of the writer it wraps.
+2. **Arrays**: a `byte[]` gets its own writer. Any other array gets an array writer for its element type.
+3. **Tuples** with two or three items, nullable or not.
+4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, written as an array.
+5. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples. The read-only version has its own copy of the code, because the read-only interface is not an `IDictionary`.
+6. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute?"). This is the error you get when you serialize a type without `[BonObject]`.
+
+The writers are created by a generic method that is called through reflection (`MakeGenericMethod`), once per type. The delegate it returns does not use reflection. An element, key, value or tuple item gets its writer from `GetWriter<T>`, so a `Person[]` uses the generated writer of `Person` for its elements. Because of this, the runtime writers never have to deal with recursion: only collections and tuples are created here, and a type cannot contain itself through those alone.
+
+If two threads request the same writer at the same time, `GetOrAdd` can create it twice, and one is thrown away. This is harmless.
+
+Like the generated code, the runtime array writer uses the collection as it is if it is an `IReadOnlyList<T>`, and copies it with `ToArray()` otherwise.
