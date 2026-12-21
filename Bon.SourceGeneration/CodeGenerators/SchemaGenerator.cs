@@ -76,11 +76,11 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             // Bookmark 458282233
             // At this moment we can't yet give the schema a "real" layout ID, as we have no way of obtaining one.
-            // However, at bookmark 557955753 we need to detect a recursive schema.
-            // This is done via the layout ID field.
-            // Therefore we generate here a temporary layout ID that can be used to detect recursion.
+            // However, the schema loader (LayoutGrouper) has to follow the members of the schemas, which can be recursive.
+            // It refers to a schema by its layout ID.
+            // Therefore we generate here a temporary layout ID that can be used to refer to the schema.
             // We generate negative values to make it clear those are not yet the real layout IDs.
-            // We base the IDs on the non-nullable version of the definition, as for detecting recursion nullability shouldn't matter.
+            // We base the IDs on the non-nullable version of the definition, as for finding the layout of a schema nullability shouldn't matter.
             return definition is ICustomDefinition ? -_codeGenerator.GetId(definition.TypeNonNullable) : 0;
         }
 

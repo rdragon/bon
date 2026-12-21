@@ -11,21 +11,22 @@ internal sealed class SchemaLoader(
      ISourceGenerationContext sourceGenerationContext)
 {
     /// <summary>
-    /// Keeps track of all known layout IDs.
+    /// The custom schemas from the source generation context.
+    /// These schemas contain "fake" layout IDs until <see cref="UpdateSchemas"/> has run.
     /// </summary>
-    private readonly Dictionary<Structure, int> _layoutIds = [];
+    private readonly List<Schema> _generatedSchemas = [];
 
     /// <summary>
     /// The layouts that need to be saved to the storage.
-    /// These are the new layouts created by the source generation context.
+    /// These are the new layouts created for the schemas of the source generation context.
     /// </summary>
     private readonly List<Layout> _layoutsToSave = [];
 
     /// <summary>
     /// The schemas that need to receive a "real" layout ID.
     /// This list eventually contains all the custom schemas from the source generation context.
-    /// The reason we postpone updating the schemas is that the layout IDs are used to spot recursive
-    /// schemas and there should not be a mix of "fake" and "real" layout IDs.
+    /// The reason we postpone updating the schemas is that the layout IDs are used by <see cref="LayoutGrouper"/>
+    /// to follow the members of the schemas, and there should not be a mix of "fake" and "real" layout IDs.
     /// </summary>
     private readonly List<(Schema Schema, int LayoutId)> _schemasToUpdate = [];
 
@@ -34,7 +35,7 @@ internal sealed class SchemaLoader(
     /// First adds the native schemas.
     /// Then loads the layouts from the storage.
     /// Then adds the schemas from the source generation context.
-    /// For each custom schema that does not have a corresponding layout, a new layout is created.
+    /// Then links each custom schema to a layout. If there is no corresponding layout, a new layout is created.
     /// Then saves these new layouts to the storage.
     /// </summary>
     /// <returns>
@@ -61,8 +62,8 @@ internal sealed class SchemaLoader(
     {
         schemaStore.AddNativeSchemas();
         await layoutStorage.LoadLayoutsAsync().ConfigureAwait(false);
-        FillLayoutIds();
         sourceGenerationContext.LoadSchemas(OnSchemaLoaded);
+        FindLayouts();
         UpdateSchemas();
 
         if (_layoutsToSave.Count == 0)
@@ -73,11 +74,47 @@ internal sealed class SchemaLoader(
         return await layoutStorage.TrySaveAsync(_layoutsToSave).ConfigureAwait(false);
     }
 
-    private void FillLayoutIds()
+    /// <summary>
+    /// Links every custom schema from the source generation context to a layout.
+    /// The schemas and the layouts from the storage are divided into groups (see <see cref="LayoutGrouper"/>).
+    /// A schema receives the layout of its group that is already in the storage. If there is more than one, the
+    /// one with the lowest ID. If there is none, a new layout is created for the group and queued for saving.
+    /// </summary>
+    private void FindLayouts()
     {
+        var grouper = new LayoutGrouper();
+
         foreach (var layout in layoutStore.Layouts)
         {
-            _layoutIds.Add(StructureFactory.Create(layout), layout.Id);
+            grouper.Add(layout.Id, layout.Members);
+        }
+
+        foreach (var schema in _generatedSchemas)
+        {
+            grouper.Add(schema.LayoutId, schema.Members);
+        }
+
+        var groups = grouper.Run();
+        var layoutIdOfGroup = new Dictionary<int, int>();
+
+        foreach (var layout in layoutStore.Layouts)
+        {
+            layoutIdOfGroup.TryAdd(groups[layout.Id], layout.Id);
+        }
+
+        foreach (var schema in _generatedSchemas)
+        {
+            var layoutGroup = groups[schema.LayoutId];
+
+            if (!layoutIdOfGroup.TryGetValue(layoutGroup, out var layoutId))
+            {
+                var layout = layoutStore.CreateLayout(schema.Members);
+                layoutId = layout.Id;
+                layoutIdOfGroup.Add(layoutGroup, layoutId);
+                _layoutsToSave.Add(layout);
+            }
+
+            _schemasToUpdate.Add((schema, layoutId));
         }
     }
 
@@ -108,28 +145,7 @@ internal sealed class SchemaLoader(
             throw new InvalidOperationException("Expecting a negative Layout ID.");
         }
 
-        var layoutId = GetOrCreateLayout(schema);
-        _schemasToUpdate.Add((schema, layoutId));
-    }
-
-    /// <summary>
-    /// Returns the ID of the layout corresponding to a custom schema.
-    /// If the layout does not exist, it is created and added to the layout store.
-    /// </summary>
-    /// <param name="schema">A schema containing "fake" layout IDs.</param>
-    private int GetOrCreateLayout(Schema schema)
-    {
-        var structure = StructureFactory.Create(schema, false);
-
-        if (_layoutIds.TryGetValue(structure, out var id))
-        {
-            return id;
-        }
-
-        var layout = layoutStore.CreateLayout(schema.Members);
-        _layoutIds[structure] = layout.Id;
-        _layoutsToSave.Add(layout);
-        return layout.Id;
+        _generatedSchemas.Add(schema);
     }
 
     private void ClearAll()
@@ -137,7 +153,7 @@ internal sealed class SchemaLoader(
         layoutStore.Clear();
         schemaStore.Clear();
         layoutStorage.Clear();
-        _layoutIds.Clear();
+        _generatedSchemas.Clear();
         _layoutsToSave.Clear();
         _schemasToUpdate.Clear();
     }
