@@ -343,7 +343,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
 
     [Fact]
     public void InheritedMembersAreAccepted() => RequireSuccess("""
-        public abstract class Root<T> { [BonMember(1)] public T Value { get; set; } = default!; }
+        public abstract class Root<T> { [BonMember(1)] public T? Value { get; set; } }
         public abstract class Middle : Root<int> { [BonMember(2)] public int Field; }
         [BonObject] public sealed class A : Middle { [BonMember(3)] public required string X { get; set; } }
         """);

@@ -34,7 +34,7 @@ namespace Bon.SourceGeneration
         public static SymbolInfo GetSymbolInfo(this ITypeSymbol symbol)
         {
             var type = GetTypeName(symbol);
-            var isNullable = symbol.IsReferenceType || symbol.NullableAnnotation == NullableAnnotation.Annotated;
+            var isNullable = symbol.IsReferenceType || symbol.IsNullableValueType();
 
             if (isNullable && symbol.IsValueType && symbol is INamedTypeSymbol named)
             {
@@ -53,6 +53,14 @@ namespace Bon.SourceGeneration
                 TypeArguments = typeArguments,
             };
         }
+
+        /// <summary>
+        /// Returns whether the type is a <see cref="Nullable{T}"/>.
+        /// The nullable annotation cannot be used for this. If a generic class has a member of type "T?" and T is an
+        /// unconstrained type parameter, then for "int" the type of the member is an annotated "int", not an "int?".
+        /// </summary>
+        private static bool IsNullableValueType(this ITypeSymbol symbol) =>
+            symbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
 
         private static ImmutableArray<ITypeSymbol> GetTypeArguments(ITypeSymbol symbol)
         {
@@ -85,7 +93,7 @@ namespace Bon.SourceGeneration
 
             if (symbol is INamedTypeSymbol named)
             {
-                if (symbol.IsValueType && symbol.NullableAnnotation == NullableAnnotation.Annotated)
+                if (symbol.IsNullableValueType())
                 {
                     return GetTypeName(named.TypeArguments[0]) + "?";
                 }
