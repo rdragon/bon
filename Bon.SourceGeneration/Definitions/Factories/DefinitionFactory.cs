@@ -59,6 +59,17 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 symbol.ContainingAssembly.GivesAccessTo(_assembly));
         }
 
+        /// <summary>
+        /// Throws if the generated code cannot access the type.
+        /// </summary>
+        public static void RequireAccessibleType(ITypeSymbol symbol)
+        {
+            if (!symbol.IsAccessibleType())
+            {
+                throw new SourceGenerationException($"Type '{symbol}' should be public or internal.", 1124, symbol);
+            }
+        }
+
         public IDefinition GetDefinition(ITypeSymbol symbol)
         {
             var symbolInfo = symbol.GetSymbolInfo();
@@ -160,6 +171,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
             {
                 return null;
             }
+
+            RequireAccessibleType(symbolInfo.Symbol);
 
             var underlyingDefinition = NativeDefinition.GetNativeDefinition(underlyingSymbol.GetTypeName());
 

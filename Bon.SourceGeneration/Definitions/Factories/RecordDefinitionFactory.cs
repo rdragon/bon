@@ -22,10 +22,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             var isNullable = symbolInfo.IsNullable;
             var hasOnDeserialized = HasOnDeserialized(symbolInfo);
 
-            if (!symbol.IsAccessibleType())
-            {
-                throw new SourceGenerationException($"Type '{symbol}' should be public or internal.", 1124, symbol);
-            }
+            DefinitionFactory.RequireAccessibleType(symbol);
 
             return new RecordDefinition(
                 symbolInfo.Type,

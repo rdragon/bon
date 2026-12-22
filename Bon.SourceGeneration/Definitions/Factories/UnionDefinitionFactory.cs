@@ -23,6 +23,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 return null;
             }
 
+            DefinitionFactory.RequireAccessibleType(symbol);
+
             var members = new List<UnionMember>();
             var unionDefinition = new UnionDefinition(symbolInfo.Type, members);
 

@@ -81,6 +81,24 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         "should be public or internal");
 
     [Fact]
+    public void EnumInsidePrivateTypeIsRejected() => RequireError(
+        1124,
+        "public class Outer { private class Middle { [BonObject] public enum E { X } } }",
+        "Type 'TestNamespace.Outer.Middle.E' should be public or internal.");
+
+    [Fact]
+    public void PrivateInterfaceIsRejected() => RequireError(
+        1124,
+        """
+        public class Outer
+        {
+            [BonObject] [BonInclude(1, typeof(A))] private interface I { }
+            [BonObject] public sealed class A : I { [BonMember(1)] public int X { get; set; } }
+        }
+        """,
+        "Type 'TestNamespace.Outer.I' should be public or internal.");
+
+    [Fact]
     public void GenericOnDeserializedIsNotCalled() => RequireSuccess(
         "[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } public void OnDeserialized<T>() { } }");
 
