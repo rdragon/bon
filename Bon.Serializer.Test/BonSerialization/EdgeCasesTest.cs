@@ -78,6 +78,8 @@ public sealed class EdgeCasesTest : BonSerializerTestBase
         Assert.Equal(turtle, BonSerializer.Deserialize<Turtle>(BonSerializer.JsonToBon(json)));
     }
 
+    [Fact] public void MultidimensionalArrayFails() => SerializationFailure(new int[1, 1]);
+
     [Fact]
     public void PrintSchemaOfNumbersPrintsTheirOwnSchema()
     {

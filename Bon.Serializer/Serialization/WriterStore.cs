@@ -95,7 +95,7 @@ internal sealed class WriterStore : IUseReflection
             return weakHelper.TransformWriter(CreateWriter(weakHelper.WireType));
         }
 
-        if (type.IsArray && type.GetElementType() is Type elementType)
+        if (type.IsSZArray && type.GetElementType() is Type elementType)
         {
             if (elementType == typeof(byte))
             {

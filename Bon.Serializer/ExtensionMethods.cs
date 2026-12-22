@@ -6,7 +6,7 @@ internal static class ExtensionMethods
 {
     public static Type? TryGetElementTypeOfArray(this Type type)
     {
-        if (type.IsArray)
+        if (type.IsSZArray)
         {
             return type.GetElementType();
         }
