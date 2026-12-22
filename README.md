@@ -119,7 +119,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 - **Generic classes** are supported, but only closed types that occur in a non-generic `[BonObject]` type or in a `[BonIncludeType]` attribute on the context. If a serializable type has a member `Node<int>`, then `Node<int>` can be serialized, but `Node<long>` cannot without `[BonIncludeType(typeof(Node<long>))]`.
 - **Not human readable.** `BonSerializer` can convert messages to JSON and back (`BonToJson`, `JsonToBon`), but the JSON has no names.
 - **C# only.** There is no other implementation of BON, so all applications that exchange messages must use this library.
-- **Target framework.** The packages target .NET 11. Versions up to and including 1.0.19 target .NET 8. The source generator emits C# 12 code.
+- **Target framework.** The packages target .NET 11. The source generator emits C# 12 code.
 
 ## Security
 

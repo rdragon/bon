@@ -27,6 +27,10 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact] public void DictionaryToStringKeys() => DeserializeSlow(Dictionary, new Dictionary<string, Dog> { [Int.ToString()] = Dog });
     [Fact] public void EmptyDictionaryToDictionary() => DeserializeSlow(new (int, Dog)[0], DefaultDictionary);
 
+    [Fact]
+    public void LastEntryWinsIfKeysBecomeTheSame() =>
+        DeserializeSlow(new Dictionary<int, int> { [300] = 1, [400] = 2 }, new Dictionary<byte, int> { [255] = 2 });
+
     [Fact] public void NullArrayToDictionary() => DeserializeSlow(RealDefaultKeyValuePairs, RealDefaultDictionary);
 
     private static KeyValuePair<int, Dog>[] RealDefaultKeyValuePairs => null!;

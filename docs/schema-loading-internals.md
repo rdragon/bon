@@ -126,7 +126,7 @@ Two nodes end up in the same group exactly when their members stay the same howe
 
 `SchemaLoader.FindLayouts` then links each generated schema to the layout of its group that is already in the blob, or, if there are several (see below), to the one with the lowest ID. If the blob has no layout in that group, one is created with the next free ID and queued for saving. The groups are computed again every time a serializer is created. They are not stored.
 
-Layouts that are in the same group can only exist in a blob that was written by a version of Bon that did not find them (earlier versions could save the layout of two mutually recursive types of the same structure again at every start-up). These duplicates are harmless. Messages that were written with the layout with the higher ID are read by the general deserializer, not by the generated reader.
+A blob can contain several layouts that are in the same group. These duplicates are harmless. Messages that were written with the layout with the higher ID are read by the general deserializer, not by the generated reader.
 
 Groups are only needed during `CreateAsync`, to connect the schemas of the generator to the layouts of the blob. They are not used when messages are read or written. For that, layout IDs are enough.
 

@@ -61,7 +61,55 @@ public sealed class StringConverterTest : BonSerializerTestBase
     [InlineData(float.MinValue)]
     [InlineData(float.MaxValue)]
     [InlineData(float.PositiveInfinity)]
-    public void FloatRoundTrip(float value) => RoundTrip(value, x => ((double)x).ToString(Culture));
+    public void FloatRoundTrip(float value) => RoundTrip(value, x => x.ToString(Culture));
+
+    [Theory]
+    [InlineData(3.7f, "3.7")]
+    [InlineData(0f, "0")]
+    [InlineData(null, null)]
+    public void NullableFloatToString(float? input, string? expected)
+    {
+        DeserializeSlow(input, expected);
+
+        if (input is { } value)
+        {
+            DeserializeSlow(value, expected);
+        }
+    }
+
+    [Theory]
+    [InlineData(3.7, "3.7")]
+    [InlineData(null, null)]
+    public void NullableDoubleToString(double? input, string? expected) => DeserializeSlow(input, expected);
+
+    [Fact]
+    public void StringToFloatRoundsOnce()
+    {
+        DeserializeSlow("1.00000005960464477540", 1.0000001f);
+        DeserializeSlow("1.00000005960464477540", (float?)1.0000001f);
+    }
+
+    [Theory]
+    [InlineData("1E+20", "100000000000000000000")]
+    [InlineData("1E-05", "0.00001")]
+    [InlineData("1.5e3", "1500")]
+    [InlineData("1,000.5", "1000.5")]
+    [InlineData(" -1.5 ", "-1.5")]
+    [InlineData("1E+30", null)]
+    [InlineData("NaN", null)]
+    [InlineData("", null)]
+    public void StringToDecimal(string input, string? expected)
+    {
+        decimal? expectedNumber = expected is null ? null : decimal.Parse(expected, Culture);
+        DeserializeSlow(input, expectedNumber);
+        DeserializeSlow(input, expectedNumber ?? 0);
+    }
+
+    [Theory]
+    [InlineData("255", 255)]
+    [InlineData("300", 0)]
+    [InlineData("-1", 0)]
+    public void StringToByte(string input, byte expected) => DeserializeSlow(input, expected);
 
     [Theory]
     [InlineData(double.NaN)]

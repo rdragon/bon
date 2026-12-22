@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Serialization
+﻿using System.Globalization;
+
+namespace Bon.Serializer.Serialization
 {
     public static class FractionalNumberSerializer
     {
@@ -47,6 +49,20 @@
                 ZERO => 0,
                 FLOAT => reader.ReadSingle(),
                 DOUBLE => reader.ReadDouble(),
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Returns the text of the number that was written, which depends on whether it was written as a float or as a double.
+        /// </summary>
+        internal static string? ReadAsString(BinaryReader reader)
+        {
+            return reader.ReadByte() switch
+            {
+                ZERO => "0",
+                FLOAT => reader.ReadSingle().ToString(CultureInfo.InvariantCulture),
+                DOUBLE => reader.ReadDouble().ToString(CultureInfo.InvariantCulture),
                 _ => null
             };
         }

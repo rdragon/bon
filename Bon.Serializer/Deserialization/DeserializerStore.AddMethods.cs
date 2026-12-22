@@ -18,7 +18,6 @@ partial class DeserializerStore
     {
         // Bookmark 659516266 (native serialization)
         // For every native schema type there should be a reader defined here.
-        // The output types should match the types at bookmark 683558879.
         AddNativeReader(Schema.String, static input => NativeSerializer.ReadString(input.Reader));
         AddNativeReader(Schema.Byte, static input => NativeSerializer.ReadByte(input.Reader));
         AddNativeReader(Schema.SByte, static input => NativeSerializer.ReadSByte(input.Reader));
@@ -39,7 +38,7 @@ partial class DeserializerStore
     private void AddNativeReader<T>(Schema sourceSchema, Read<T> reader)
     {
         _deserializers[(sourceSchema, typeof(T))] = reader;
-        _nativeMethods[sourceSchema.SchemaType] = (reader, SkipValue);
+        _nativeSkippers[sourceSchema.SchemaType] = SkipValue;
 
         void SkipValue(BonInput input) => reader(input);
     }

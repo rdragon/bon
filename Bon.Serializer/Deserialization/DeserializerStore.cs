@@ -10,7 +10,6 @@ internal sealed partial class DeserializerStore(
     private DictionaryDeserializer? _dictionaryDeserializer;
     private Tuple2Deserializer? _tuple2Deserializer;
     private Tuple3Deserializer? _tuple3Deserializer;
-    private NativeDeserializer? _nativeDeserializer;
     private WeakDeserializer? _weakDeserializer;
 
     /// <summary>
@@ -23,10 +22,9 @@ internal sealed partial class DeserializerStore(
     private readonly ConcurrentDictionary<(Schema SourceSchema, Type TargetType), Delegate> _deserializers = new();
 
     /// <summary>
-    /// Provides easy access to the default reader and skipper for each native schema type.
-    /// The reader is of type <see cref="Read{T}"/>.
+    /// Provides easy access to the skipper for each native schema type.
     /// </summary>
-    private readonly Dictionary<SchemaType, (Delegate DefaultReader, Action<BonInput> Skipper)> _nativeMethods = [];
+    private readonly Dictionary<SchemaType, Action<BonInput>> _nativeSkippers = [];
 
     /// <summary>
     /// Contains for each member of each record and union the type of the member.
@@ -43,7 +41,6 @@ internal sealed partial class DeserializerStore(
     private UnionDeserializer UnionDeserializer => _unionDeserializer ??= new UnionDeserializer(this);
     private Tuple2Deserializer Tuple2Deserializer => _tuple2Deserializer ??= new Tuple2Deserializer(this);
     private Tuple3Deserializer Tuple3Deserializer => _tuple3Deserializer ??= new Tuple3Deserializer(this);
-    private NativeDeserializer NativeDeserializer => _nativeDeserializer ??= new NativeDeserializer(this);
     private WeakDeserializer WeakDeserializer => _weakDeserializer ??= new WeakDeserializer(this);
 
     /// <summary>
@@ -131,13 +128,7 @@ internal sealed partial class DeserializerStore(
     /// <summary>
     /// Returns a method that skips the binary data formatted according to the provided schema type.
     /// </summary>
-    public Action<BonInput> GetNativeSkipper(SchemaType schemaType) => _nativeMethods[schemaType].Skipper;
-
-    /// <summary>
-    /// Returns a method that reads binary data formatted according to the provided schema type and outputs a
-    /// value of the default target type corresponding to the schema type.
-    /// </summary>
-    public Delegate GetDefaultNativeReader(SchemaType schemaType) => _nativeMethods[schemaType].DefaultReader;
+    public Action<BonInput> GetNativeSkipper(SchemaType schemaType) => _nativeSkippers[schemaType];
 
     public int DeserializerCount => _deserializers.Count;
 

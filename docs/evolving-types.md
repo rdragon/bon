@@ -49,19 +49,20 @@ When the type in the message differs from the type of the member, Bon converts t
 
 | From | To | Result |
 | --- | --- | --- |
-| Any number | Any number | A C# [unchecked cast](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions). `300` to `byte` is `44`, `3.9` to `int` is `3`. |
+| Any number | Any number | The closest value that fits. `300` to `byte` is `255`, `-1` to `uint` is `0`, `3.9` to `int` is `3`. See [below](#numbers-are-limited-to-the-range-of-the-new-type). |
 | Number | `string` | Formatted with the invariant culture: `3.7` is `"3.7"`. |
-| `string` | Number | Parsed with the invariant culture, leading and trailing white space is allowed. If it cannot be parsed the result is `0` (or `null` for nullable targets). Strings are parsed as the target kind: `"3.7"` to `double` is `3.7`, but `"3.7"` to `int` is `0`, because `3.7` is not an integer. |
+| `string` | Number | Parsed with the invariant culture, leading and trailing white space is allowed. If it cannot be parsed the result is `0` (or `null` for nullable targets). Strings are parsed as exactly the target type: `"3.7"` to `double` is `3.7`, but `"3.7"` to `int` and `"300"` to `byte` are `0`. An exponent, as in `"1E+20"`, is allowed for `float`, `double` and `decimal`. |
 | `bool` | Number | `false` is `0`, `true` is `1`. |
-| Number | `bool` | `0` is `false`, any other integer is `true`. A fraction is truncated first, so `0.9` is `false`. |
+| Number | `bool` | `0` is `false`, everything else is `true`, including `NaN`. |
 | `bool` | `string` | `"0"` or `"1"`. |
-| `string` | `bool` | Via the number in the string: `"1"` is `true`, `"0"` is `false`. `"true"` and `"false"` are not recognized and give `false`. |
+| `string` | `bool` | The string is parsed as a `double`, which is then converted: `"0"` is `false`, `"1"` and any other number is `true`. `"true"` and `"false"` are not recognized and give `false` (or `null` for nullable targets). |
 | Enum | Other enum, number | The underlying number is converted like any other number. |
 | Number or numeric `string` | enum | The number is the enum value. Enum names are not parsed: `"Tue"` gives value `0`. |
-| Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). A number that is not a valid date or time becomes `default`. |
+| Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). A number that is not a valid date or time becomes `default`. For `TimeSpan` every number of ticks is valid, so a number that is too large or too small becomes `TimeSpan.MaxValue` or `TimeSpan.MinValue`. |
 | Nullable | Non-nullable | `null` becomes `default`. |
 | Non-nullable | Nullable | The value is kept. |
 | Collection of `A` | Collection of `B` | Every element is converted with these rules. |
+| Dictionary | Dictionary | Every key and value is converted with these rules. If several keys become the same key, the last one wins. For example, `300` and `400` both become `255` as a `byte`. |
 | Tuple | Tuple | Every item is converted with these rules. |
 | Class or struct | Class or struct | Members are matched by ID, see above. A member of a type that cannot be converted becomes `default`. |
 | `List<T>`, `T[]`, `IEnumerable<T>`, ... | each other | Always compatible. |
@@ -71,9 +72,9 @@ Everything else is **incompatible** and results in `default` for that value, wit
 
 This makes conversions lenient on purpose, but it also means that you can lose data silently. Test a migration with real data before you ship it.
 
-### Numbers use unchecked casts
+### Numbers are limited to the range of the new type
 
-`int` to `byte` wraps around, and a `double` that does not fit an `int` gives an arbitrary value. Bon does not throw on overflow. If a value can really exceed the new type, widen the type instead of narrowing it.
+A number that is too large or too small becomes the largest or smallest value of the new type. Bon does not throw on overflow. Fractions are cut off when the new type is an integer. Integers and `decimal` cannot represent `NaN`, so it becomes `default`: `null` for nullable targets and `0` otherwise. A `double` that is too large for a `float` becomes infinity. If a value can really exceed the new type, widen the type instead of narrowing it.
 
 ## Interfaces and abstract classes
 

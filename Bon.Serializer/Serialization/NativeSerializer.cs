@@ -64,7 +64,7 @@ public static class NativeSerializer
     public static double ReadDouble(BinaryReader reader) => reader.ReadDouble();
     public static decimal ReadDecimal(BinaryReader reader) => NativeReader.ReadDecimal(reader) ?? default;
     public static Guid ReadGuid(BinaryReader reader) => NativeReader.ReadGuid(reader) ?? default;
-    public static char ReadChar(BinaryReader reader) => (char?)WholeNumberSerializer.Read(reader) ?? default;
+    public static char ReadChar(BinaryReader reader) => ReadNullableChar(reader) ?? default;
     public static DateTime ReadDateTime(BinaryReader reader) => reader.ReadInt64().ToDateTime();
     public static DateTimeOffset ReadDateTimeOffset(BinaryReader reader) => reader.ReadInt64().ToDateTimeOffset();
     public static TimeSpan ReadTimeSpan(BinaryReader reader) => reader.ReadInt64().ToTimeSpan();
@@ -72,22 +72,28 @@ public static class NativeSerializer
     public static TimeOnly ReadTimeOnly(BinaryReader reader) => reader.ReadInt64().ToTimeOnly();
 
     public static bool? ReadNullableBool(BinaryReader reader) => NativeReader.ReadBool(reader);
-    public static byte? ReadNullableByte(BinaryReader reader) => (byte?)WholeNumberSerializer.Read(reader);
-    public static sbyte? ReadNullableSByte(BinaryReader reader) => (sbyte?)WholeNumberSerializer.ReadSigned(reader);
-    public static short? ReadNullableShort(BinaryReader reader) => (short?)WholeNumberSerializer.ReadSigned(reader);
-    public static ushort? ReadNullableUShort(BinaryReader reader) => (ushort?)WholeNumberSerializer.Read(reader);
-    public static int? ReadNullableInt(BinaryReader reader) => (int?)WholeNumberSerializer.ReadSigned(reader);
-    public static uint? ReadNullableUInt(BinaryReader reader) => (uint?)WholeNumberSerializer.Read(reader);
+    public static byte? ReadNullableByte(BinaryReader reader) => Clamp<byte>(WholeNumberSerializer.Read(reader));
+    public static sbyte? ReadNullableSByte(BinaryReader reader) => Clamp<sbyte>(WholeNumberSerializer.ReadSigned(reader));
+    public static short? ReadNullableShort(BinaryReader reader) => Clamp<short>(WholeNumberSerializer.ReadSigned(reader));
+    public static ushort? ReadNullableUShort(BinaryReader reader) => Clamp<ushort>(WholeNumberSerializer.Read(reader));
+    public static int? ReadNullableInt(BinaryReader reader) => Clamp<int>(WholeNumberSerializer.ReadSigned(reader));
+    public static uint? ReadNullableUInt(BinaryReader reader) => Clamp<uint>(WholeNumberSerializer.Read(reader));
     public static long? ReadNullableLong(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader);
     public static ulong? ReadNullableULong(BinaryReader reader) => WholeNumberSerializer.Read(reader);
     public static float? ReadNullableFloat(BinaryReader reader) => (float?)FractionalNumberSerializer.Read(reader);
     public static double? ReadNullableDouble(BinaryReader reader) => FractionalNumberSerializer.Read(reader);
     public static decimal? ReadNullableDecimal(BinaryReader reader) => NativeReader.ReadDecimal(reader);
     public static Guid? ReadNullableGuid(BinaryReader reader) => NativeReader.ReadGuid(reader);
-    public static char? ReadNullableChar(BinaryReader reader) => (char?)WholeNumberSerializer.Read(reader);
+    public static char? ReadNullableChar(BinaryReader reader) => (char?)ReadNullableUShort(reader);
     public static DateTime? ReadNullableDateTime(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTime();
     public static DateTimeOffset? ReadNullableDateTimeOffset(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTimeOffset();
     public static TimeSpan? ReadNullableTimeSpan(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToTimeSpan();
-    public static DateOnly? ReadNullableDateOnly(BinaryReader reader) => ((int?)WholeNumberSerializer.ReadSigned(reader))?.TryToDateOnly();
+    public static DateOnly? ReadNullableDateOnly(BinaryReader reader) => ReadNullableInt(reader)?.TryToDateOnly();
     public static TimeOnly? ReadNullableTimeOnly(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToTimeOnly();
+
+    // All nullable integers share one of two schemas. The number can be too large if the member had a larger type when the message
+    // was written. It is then converted in the same way as at INativeSource: the result is the closest number that fits.
+
+    private static T? Clamp<T>(ulong? value) where T : struct, INumber<T> => value is { } number ? T.CreateSaturating(number) : null;
+    private static T? Clamp<T>(long? value) where T : struct, INumber<T> => value is { } number ? T.CreateSaturating(number) : null;
 }

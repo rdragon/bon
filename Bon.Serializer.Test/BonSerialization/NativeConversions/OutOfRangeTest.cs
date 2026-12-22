@@ -49,16 +49,16 @@ public sealed class OutOfRangeTest : BonSerializerTestBase
     {
         DeserializeSlow(value, true);
         DeserializeSlow(value, (bool?)true);
-        DeserializeSlow(value.ToString(), value > 0);
+        DeserializeSlow(value.ToString(), true);
     }
 
     [Theory]
     [InlineData(-1e20, true)]
     [InlineData(-300, true)]
     [InlineData(-1, true)]
-    [InlineData(-0.9, false)]
+    [InlineData(-0.9, true)]
     [InlineData(0, false)]
-    [InlineData(0.9, false)]
+    [InlineData(0.9, true)]
     [InlineData(256, true)]
     [InlineData(1e20, true)]
     public void DecimalAndDoubleToBool(double value, bool expected)

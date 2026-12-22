@@ -2,8 +2,8 @@
 
 /// <summary>
 /// This deserializer can transform some output types to other output types.
-/// For example, if an output of type bool is expected, this deserializer first obtains a deserializer
-/// for the output type ulong? and then transforms the output of that deserializer to a bool.
+/// For example, if an output of type DateTime is expected, this deserializer first obtains a deserializer
+/// for the output type long and then transforms the output of that deserializer to a DateTime.
 /// </summary>
 internal sealed class WeakDeserializer
 {
@@ -25,12 +25,11 @@ internal sealed class WeakDeserializer
     private void AddNativeFactories()
     {
         // Bookmark 659516266 (native serialization)
-        // All native types that cannot be found in the NativeType enum (bookmark 212882721) should be added here.
-        // They should be mapped to types that can be found in the enum.
-        // This mapping should be in sync with the mapping at bookmark 988874999.
-        AddBoolFactory<bool>(x => x ?? false);
-        AddFactory<decimal, decimal?>(x => x ?? 0);
-        AddFactory<char, ulong?>(x => (char)(x ?? 0));
+        // All native types that are not supported by NativeDeserializer (bookmark 212882721) should be added here.
+        // They should be mapped to types that are supported.
+        // A value should be converted to the same number (or bytes) as when it is written, see the mapping at bookmark 988874999.
+        // The types do not have to be the same. For example, a char is written as a WholeNumber, but read here via a ushort.
+        AddFactory<char, ushort>(x => (char)x);
         AddFactory<DateTime, long>(x => x.ToDateTime());
         AddFactory<DateTimeOffset, long>(x => x.ToDateTimeOffset());
         AddFactory<TimeSpan, long>(x => x.ToTimeSpan());
@@ -38,41 +37,13 @@ internal sealed class WeakDeserializer
         AddFactory<TimeOnly, long>(x => x.ToTimeOnly());
         AddFactory<Guid, byte[]?>(x => x?.ToGuid() ?? default);
 
-        AddBoolFactory<bool?>(x => x);
-        AddFactory<byte?, ulong?>(x => (byte?)x);
-        AddFactory<sbyte?, long?>(x => (sbyte?)x);
-        AddFactory<short?, long?>(x => (short?)x);
-        AddFactory<ushort?, ulong?>(x => (ushort?)x);
-        AddFactory<int?, long?>(x => (int?)x);
-        AddFactory<uint?, ulong?>(x => (uint?)x);
-        AddFactory<float?, double?>(x => (float?)x);
-        AddFactory<char?, ulong?>(x => (char?)x);
+        AddFactory<char?, ushort?>(x => (char?)x);
         AddFactory<DateTime?, long?>(x => x?.TryToDateTime());
         AddFactory<DateTimeOffset?, long?>(x => x?.TryToDateTimeOffset());
         AddFactory<TimeSpan?, long?>(x => x?.ToTimeSpan());
         AddFactory<DateOnly?, int?>(x => x?.TryToDateOnly());
         AddFactory<TimeOnly?, long?>(x => x?.TryToTimeOnly());
         AddFactory<Guid?, byte[]?>(x => x?.ToGuid());
-    }
-
-    /// <summary>
-    /// Every number other than zero is true, after truncating it to an integer.
-    /// The number is read as a ulong? and not as a byte, because that would turn 256 into false.
-    /// A decimal is not read as a ulong? either, because that would turn negative numbers into false.
-    /// </summary>
-    private void AddBoolFactory<T>(Func<bool?, T> func)
-    {
-        _factories[typeof(T)] = schema =>
-        {
-            if (schema.SchemaType == SchemaType.NullableDecimal)
-            {
-                var readDecimal = _deserializerStore.GetDeserializer<decimal?>(schema);
-                return (Read<T>)(input => func(readDecimal(input) is { } x ? decimal.Truncate(x) != 0 : null));
-            }
-
-            var read = _deserializerStore.GetDeserializer<ulong?>(schema);
-            return (Read<T>)(input => func(read(input) is { } x ? x != 0 : null));
-        };
     }
 
     /// <summary>

@@ -1,88 +1,67 @@
-﻿using System.Globalization;
+﻿namespace Bon.Serializer.Deserialization;
 
-namespace Bon.Serializer.Deserialization;
-
-internal partial class NativeDeserializer(DeserializerStore deserializerStore)
+/// <summary>
+/// Creates deserializers that read a native value (a number or a string) as another native type.
+/// The conversion rules can be found at <see cref="INativeSource"/>.
+/// </summary>
+internal static class NativeDeserializer
 {
-    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
-
-    private Dictionary<Type, NativeType>? _nativeTypes = null;
-
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
+    /// Returns null if the source schema or the target type is not supported by this class.
     /// </summary>
-    public Delegate? TryCreateDeserializer(Schema sourceSchema, Type targetType)
+    public static Delegate? TryCreateDeserializer(Schema sourceSchema, Type targetType)
     {
-        if (!sourceSchema.IsNative)
+        // Bookmark 659516266 (native serialization)
+        // Every native schema type should be listed here.
+        return sourceSchema.SchemaType switch
         {
-            return null;
-        }
-
-        return TryCreateDeserializerNow(sourceSchema, targetType);
-    }
-
-    /// <summary>
-    /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
-    /// </summary>
-    private Delegate? TryCreateDeserializerNow(Schema sourceSchema, Type targetType)
-    {
-        if (TryGetNativeType(targetType) is not { } foundTargetType)
-        {
-            return null;
-        }
-
-        var outputType = GetOutputType(sourceSchema.SchemaType);
-        var method = deserializerStore.GetDefaultNativeReader(sourceSchema.SchemaType);
-
-        return CreateDeserializer_ChangeOutputType(method, outputType, foundTargetType);
-    }
-
-    /// <summary>
-    /// The type returned by this method can be used as target type when deserializing binary data with the given schema type.
-    /// This deserialization is supported directly after startup.
-    /// </summary>
-    private static NativeType GetOutputType(SchemaType schemaType)
-    {
-        // The native types should match the types at bookmark 683558879.
-        return schemaType switch
-        {
-            SchemaType.String => NativeType.String,
-            SchemaType.Byte => NativeType.Byte,
-            SchemaType.SByte => NativeType.SByte,
-            SchemaType.Short => NativeType.Short,
-            SchemaType.UShort => NativeType.UShort,
-            SchemaType.Int => NativeType.Int,
-            SchemaType.UInt => NativeType.UInt,
-            SchemaType.Long => NativeType.Long,
-            SchemaType.ULong => NativeType.ULong,
-            SchemaType.Float => NativeType.Float,
-            SchemaType.Double => NativeType.Double,
-            SchemaType.NullableDecimal => NativeType.NullableDecimal,
-            SchemaType.WholeNumber => NativeType.NullableULong,
-            SchemaType.SignedWholeNumber => NativeType.NullableLong,
-            SchemaType.FractionalNumber => NativeType.NullableDouble,
+            SchemaType.String => TryCreate<StringSource>(targetType),
+            SchemaType.Byte => TryCreate<NumberSource<ByteReader, byte>>(targetType),
+            SchemaType.SByte => TryCreate<NumberSource<SByteReader, sbyte>>(targetType),
+            SchemaType.Short => TryCreate<NumberSource<ShortReader, short>>(targetType),
+            SchemaType.UShort => TryCreate<NumberSource<UShortReader, ushort>>(targetType),
+            SchemaType.Int => TryCreate<NumberSource<IntReader, int>>(targetType),
+            SchemaType.UInt => TryCreate<NumberSource<UIntReader, uint>>(targetType),
+            SchemaType.Long => TryCreate<NumberSource<LongReader, long>>(targetType),
+            SchemaType.ULong => TryCreate<NumberSource<ULongReader, ulong>>(targetType),
+            SchemaType.Float => TryCreate<NumberSource<FloatReader, float>>(targetType),
+            SchemaType.Double => TryCreate<NumberSource<DoubleReader, double>>(targetType),
+            SchemaType.NullableDecimal => TryCreate<NumberSource<DecimalReader, decimal>>(targetType),
+            SchemaType.WholeNumber => TryCreate<NumberSource<WholeNumberReader, ulong>>(targetType),
+            SchemaType.SignedWholeNumber => TryCreate<NumberSource<SignedWholeNumberReader, long>>(targetType),
+            SchemaType.FractionalNumber => TryCreate<FractionalNumberSource>(targetType),
+            _ => null,
         };
     }
 
-    private Dictionary<Type, NativeType> NativeTypes => _nativeTypes ??= new()
+    private static Delegate? TryCreate<TSource>(Type targetType) where TSource : INativeSource
     {
-        // The native types should match the types at bookmark 683558879.
-        { typeof(string), NativeType.String },
-        { typeof(byte), NativeType.Byte },
-        { typeof(sbyte), NativeType.SByte },
-        { typeof(short), NativeType.Short },
-        { typeof(ushort), NativeType.UShort },
-        { typeof(int), NativeType.Int },
-        { typeof(uint), NativeType.UInt },
-        { typeof(long), NativeType.Long },
-        { typeof(ulong), NativeType.ULong },
-        { typeof(float), NativeType.Float },
-        { typeof(double), NativeType.Double },
-        { typeof(decimal?), NativeType.NullableDecimal },
-        { typeof(ulong?), NativeType.NullableULong },
-        { typeof(long?), NativeType.NullableLong },
-        { typeof(double?), NativeType.NullableDouble },
-    };
+        var type = targetType.UnwrapNullable(out var isNullable);
 
-    private NativeType? TryGetNativeType(Type type) => NativeTypes.TryGetValue(type, out var nativeType) ? nativeType : null;
+        // Bookmark 212882721
+        return type switch
+        {
+            _ when type == typeof(string) => (Read<string?>)(static input => TSource.ReadString(input.Reader)),
+            _ when type == typeof(bool) => isNullable
+                ? (Read<bool?>)(static input => TSource.ReadBool(input.Reader))
+                : (Read<bool>)(static input => TSource.ReadBool(input.Reader) ?? false),
+            _ when type == typeof(byte) => CreateForNumber<byte>(),
+            _ when type == typeof(sbyte) => CreateForNumber<sbyte>(),
+            _ when type == typeof(short) => CreateForNumber<short>(),
+            _ when type == typeof(ushort) => CreateForNumber<ushort>(),
+            _ when type == typeof(int) => CreateForNumber<int>(),
+            _ when type == typeof(uint) => CreateForNumber<uint>(),
+            _ when type == typeof(long) => CreateForNumber<long>(),
+            _ when type == typeof(ulong) => CreateForNumber<ulong>(),
+            _ when type == typeof(float) => CreateForNumber<float>(),
+            _ when type == typeof(double) => CreateForNumber<double>(),
+            _ when type == typeof(decimal) => CreateForNumber<decimal>(),
+            _ => null,
+        };
+
+        Delegate CreateForNumber<T>() where T : struct, INumber<T> => isNullable
+            ? (Read<T?>)(static input => TSource.ReadNumber<T>(input.Reader))
+            : (Read<T>)(static input => TSource.ReadNumber<T>(input.Reader) ?? default);
+    }
 }
