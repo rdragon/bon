@@ -44,6 +44,8 @@ internal static class JsonToBonSerializer
         // See bookmark 831853187 for all places where a record is serialized/deserialized.
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
 
+        NativeWriter.EnsureSufficientStack();
+
         var valueSchemas = schema.IsTuple ? schema.SchemaArguments : schema.Members.Select(member => member.Schema).ToArray();
 
         if (isNullable)
