@@ -53,7 +53,7 @@ When the type in the message differs from the type of the member, Bon converts t
 | Number | `string` | Formatted with the invariant culture: `3.7` is `"3.7"`. |
 | `string` | Number | Parsed with the invariant culture, leading and trailing white space is allowed. If it cannot be parsed the result is `0` (or `null` for nullable targets). Strings are parsed as the target kind: `"3.7"` to `double` is `3.7`, but `"3.7"` to `int` is `0`, because `3.7` is not an integer. |
 | `bool` | Number | `false` is `0`, `true` is `1`. |
-| Number | `bool` | `0` is `false`, anything else is `true`. |
+| Number | `bool` | `0` is `false`, any other integer is `true`. A fraction is truncated first, so `0.9` is `false`. |
 | `bool` | `string` | `"0"` or `"1"`. |
 | `string` | `bool` | Via the number in the string: `"1"` is `true`, `"0"` is `false`. `"true"` and `"false"` are not recognized and give `false`. |
 | Enum | Other enum, number | The underlying number is converted like any other number. |

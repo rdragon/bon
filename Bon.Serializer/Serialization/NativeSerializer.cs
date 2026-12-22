@@ -51,7 +51,7 @@ public static class NativeSerializer
     public static void WriteNullableTimeOnly(BinaryWriter writer, TimeOnly? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
 
     public static string? ReadString(BinaryReader reader) => NativeReader.ReadString(reader);
-    public static bool ReadBool(BinaryReader reader) => NativeReader.ReadBool(reader) ?? default;
+    public static bool ReadBool(BinaryReader reader) => reader.ReadByte() != 0;
     public static byte ReadByte(BinaryReader reader) => reader.ReadByte();
     public static sbyte ReadSByte(BinaryReader reader) => reader.ReadSByte();
     public static short ReadShort(BinaryReader reader) => reader.ReadInt16();

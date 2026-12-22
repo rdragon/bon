@@ -3,7 +3,7 @@
 /// <summary>
 /// This deserializer can transform some output types to other output types.
 /// For example, if an output of type bool is expected, this deserializer first obtains a deserializer
-/// for the output type byte and then transforms the output of that deserializer to a bool.
+/// for the output type ulong? and then transforms the output of that deserializer to a bool.
 /// </summary>
 internal sealed class WeakDeserializer
 {
@@ -28,7 +28,7 @@ internal sealed class WeakDeserializer
         // All native types that cannot be found in the NativeType enum (bookmark 212882721) should be added here.
         // They should be mapped to types that can be found in the enum.
         // This mapping should be in sync with the mapping at bookmark 988874999.
-        AddFactory<bool, byte>(x => x != 0);
+        AddFactory<bool, ulong?>(x => (x ?? 0) != 0); // Not via byte, because that would turn 256 into false.
         AddFactory<decimal, decimal?>(x => x ?? 0);
         AddFactory<char, ulong?>(x => (char)(x ?? 0));
         AddFactory<DateTime, long>(x => x.ToDateTime());

@@ -4,15 +4,12 @@ public static class NativeReader
 {
     public static string? ReadString(BinaryReader reader) => reader.ReadByte() == NativeWriter.NULL ? null : reader.ReadString();
 
-    public static bool? ReadBool(BinaryReader reader)
-    {
-        return reader.ReadByte() switch
-        {
-            0 => false,
-            1 => true,
-            _ => null,
-        };
-    }
+    /// <summary>
+    /// Every number other than zero is true.
+    /// Numbers other than 0 and 1 occur when the member was a number at the time the message was written. A bool? has the same
+    /// schema as the nullable unsigned integers, so the value can take up more than one byte.
+    /// </summary>
+    public static bool? ReadBool(BinaryReader reader) => WholeNumberSerializer.Read(reader) is { } number ? number != 0 : null;
 
     public static decimal? ReadDecimal(BinaryReader reader) => reader.ReadByte() == NativeWriter.NULL ? null : reader.ReadDecimal();
 

@@ -39,4 +39,16 @@ public sealed class OutOfRangeTest : BonSerializerTestBase
         DeserializeSlow(DateOnly.MaxValue.DayNumber, DateOnly.MaxValue);
         DeserializeSlow(long.MinValue, TimeSpan.MinValue);
     }
+
+    [Theory]
+    [InlineData(256)]
+    [InlineData(512)]
+    [InlineData(1 << 20)]
+    [InlineData(-256)]
+    public void MultipleOf256ToBool(int value)
+    {
+        DeserializeSlow(value, true);
+        DeserializeSlow(value, (bool?)true);
+        DeserializeSlow(value.ToString(), value > 0);
+    }
 }
