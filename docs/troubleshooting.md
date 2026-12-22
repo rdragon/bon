@@ -19,7 +19,7 @@ The source generator reports problems with your types as compiler errors with an
 | BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. |
 | BON4471 | Member cannot be serialized because it is hidden. | A member hides a serialized member of a base class. Rename one of them, or give the new member the same ID to replace the inherited one. |
 | BON5347 | Negative member IDs are not supported. | Use IDs of 0 or more. |
-| BON6172 | Member does not have an accessible setter. | Add a public or internal `set` or `init` accessor, or add a constructor that takes all serialized members. |
+| BON6172 | Member does not have an accessible setter. | Add a public or internal `set` or `init` accessor, or add a constructor that takes all serialized members. A field must not be `const`, and can only be `readonly` if there is such a constructor. |
 | BON6697 | Cannot use reserved ID. | The ID is listed in `[BonReservedMembers]`. Choose another ID. |
 | BON6948 | Multiple members with ID `n` found. | Give every member of the type a unique ID. |
 | BON8275 | `BonInclude` attribute with a negative ID. | Use IDs of 0 or more. |

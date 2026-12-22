@@ -71,6 +71,12 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         "Member 'X' of class 'TestNamespace.A' does not have an accessible setter.");
 
     [Fact]
+    public void ConstFieldIsRejected() => RequireError(
+        6172,
+        "[BonObject] public sealed class A { [BonMember(1)] public const int X = 1; }",
+        "Member 'X' of class 'TestNamespace.A' does not have an accessible setter.");
+
+    [Fact]
     public void ReadOnlyFieldWithConstructor() => RequireSuccess(
         "[BonObject] public sealed class A(int x) { [BonMember(1)] public readonly int X = x; }");
 

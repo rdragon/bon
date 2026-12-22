@@ -276,7 +276,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
         {
             if (declarations[0] is IFieldSymbol field)
             {
-                return !field.IsReadOnly;
+                return !field.IsReadOnly && !field.IsConst;
             }
 
             // An override does not have to repeat the setter.
