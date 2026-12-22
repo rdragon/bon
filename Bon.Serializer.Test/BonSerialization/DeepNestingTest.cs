@@ -136,7 +136,7 @@ public sealed class DeepNestingTest : BonSerializerTestBase
         jsonObject["body"] = body;
 
         var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.JsonToBon(new MemoryStream(), jsonObject));
-        Assert.Contains("nested too deeply", exception.Message);
+        Assert.Equal("The JSON is nested too deeply.", exception.Message);
     }
 
     private static void RequireFailure(Func<object?> action)

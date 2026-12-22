@@ -62,6 +62,7 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | The schema is nested too deeply. | The header contains more than 100 arrays or tuples inside each other. The data is corrupt or malicious. |
 | `DeserializationFailedException` | The data is nested too deeply. | A value of a recursive type, such as a linked list, is nested so deeply that reading it would overflow the stack. |
 | `InvalidOperationException` | The value is nested too deeply. Perhaps it refers to itself? | You serialized an object that contains itself (directly or via other objects), or a very deep structure. Bon does not support references, so store for example an ID instead. |
+| `InvalidOperationException` | The JSON is nested too deeply. | The `JsonObject` passed to `JsonToBon` is nested so deeply that converting it would overflow the stack. |
 | `EndOfStreamException` | | The message is truncated, or a collection claims more elements than there are bytes left. |
 
 When data cannot be converted to the type you asked for (see [Evolving your types](evolving-types.md#changing-the-type-of-a-member)), you do not get an exception. You get `default`, which is `null` or `0`. If `Deserialize<T>` returns something unexpected, look at the header of the message as described below.

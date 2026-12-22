@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 
 namespace Bon.Serializer.Deserialization;
@@ -44,7 +45,7 @@ internal static class JsonToBonSerializer
         // See bookmark 831853187 for all places where a record is serialized/deserialized.
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
 
-        NativeWriter.EnsureSufficientStack();
+        EnsureSufficientStack();
 
         var valueSchemas = schema.IsTuple ? schema.SchemaArguments : schema.Members.Select(member => member.Schema).ToArray();
 
@@ -126,6 +127,17 @@ internal static class JsonToBonSerializer
         }
 
         return jsonNode.GetValue<double>();
+    }
+
+    /// <summary>
+    /// Does the same as <see cref="NativeWriter.EnsureSufficientStack"/>, but JSON cannot refer to itself so the message is different.
+    /// </summary>
+    private static void EnsureSufficientStack()
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new InvalidOperationException("The JSON is nested too deeply.");
+        }
     }
 
     private static JsonArray ExpectArray(JsonNode? jsonNode, int count) => ExpectCount(ExpectNotNull(jsonNode).AsArray(), count);
