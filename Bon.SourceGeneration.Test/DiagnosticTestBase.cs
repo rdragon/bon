@@ -13,9 +13,9 @@ public abstract class DiagnosticTestBase
     /// Requires that the generator reports exactly one error, that this error has the provided ID and that its message contains
     /// the provided text.
     /// </summary>
-    internal static Diagnostic RequireError(int number, string code, string messageContains)
+    internal static Diagnostic RequireError(int number, string code, string messageContains, string? libraryCode = null)
     {
-        var result = GeneratorRunner.Run(code + "\n" + Context);
+        var result = GeneratorRunner.Run(code + "\n" + Context, libraryCode);
         var expectedId = $"BON{number:0000}";
 
         var diagnostic = Assert.Single(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
@@ -28,9 +28,9 @@ public abstract class DiagnosticTestBase
     /// <summary>
     /// Requires that the generator succeeds without any diagnostics and that the generated code compiles.
     /// </summary>
-    internal static GeneratorResult RequireSuccess(string code)
+    internal static GeneratorResult RequireSuccess(string code, string? libraryCode = null)
     {
-        var result = GeneratorRunner.Run(code + "\n" + Context);
+        var result = GeneratorRunner.Run(code + "\n" + Context, libraryCode);
 
         Assert.Empty(result.Diagnostics);
         Assert.Empty(result.CompilationErrors);

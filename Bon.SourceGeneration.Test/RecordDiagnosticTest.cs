@@ -335,7 +335,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             {
                 [BonMember(1)] public int X { get; } = 5;
             }
-            """, "Member 'X' of class 'TestNamespace.A' does not have a setter.");
+            """, "Member 'X' of class 'TestNamespace.A' does not have an accessible setter.");
 
     // BON9999 is reported when the generator fails with an unexpected exception. There is no known input that causes this.
 

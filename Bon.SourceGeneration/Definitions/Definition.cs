@@ -86,6 +86,8 @@ namespace Bon.SourceGeneration.Definitions
                 return true;
             }
 
+            // The definitions are not removed afterwards. If they are encountered again, there is no need to compare them again.
+            // Otherwise the comparison would follow every path, and the number of paths can grow factorially.
             ancestors.Add(this, other);
 
             for (int i = 0; i < innerObjects.Length; i++)
@@ -95,8 +97,6 @@ namespace Bon.SourceGeneration.Definitions
                     return false;
                 }
             }
-
-            ancestors.Remove(this, other);
 
             return true;
         }
@@ -112,14 +112,13 @@ namespace Bon.SourceGeneration.Definitions
                 .AddHashOf(Type)
                 .AddHashOf(IsValueType);
 
+            // Not removed afterwards, for the same reason as in the Equals method.
             ancestors.Add(this);
 
             foreach (var obj in GetInnerObjects())
             {
                 obj.AppendHashCode(ancestors, ref hashCode);
             }
-
-            ancestors.Remove(this);
         }
 
         public override string ToString() => Type;

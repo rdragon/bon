@@ -37,14 +37,14 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 isNullable);
         }
 
-        private static bool HasOnDeserialized(SymbolInfo symbolInfo)
+        private bool HasOnDeserialized(SymbolInfo symbolInfo)
         {
-            return GetTypeAndBaseTypes(symbolInfo.Symbol).SelectMany(type => type.GetMembers()).Any(member =>
-                member.Kind == SymbolKind.Method &&
-                member.Name == "OnDeserialized" &&
-                member.IsAccessible() &&
-                member is IMethodSymbol method &&
-                method.Parameters.Length == 0);
+            // The first method found is the one that is called by the generated code.
+            return GetTypeAndBaseTypes(symbolInfo.Symbol)
+                .SelectMany(type => type.GetMembers("OnDeserialized"))
+                .OfType<IMethodSymbol>()
+                .Where(method => method.Parameters.Length == 0 && _definitionFactory.IsAccessible(method))
+                .TryGetFirst(out var onDeserialized) && !onDeserialized.IsStatic;
         }
 
         public void AddMembers(RecordDefinition definition, INamedTypeSymbol symbol)
@@ -55,8 +55,13 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
 
             var bonObjectAttribute = RequireBonObjectAttribute(symbol);
-            var members = GetMembers(symbol);
-            var hasValidConstructor = SetConstructorIndices(symbol, members, bonObjectAttribute);
+            var members = GetMembers(symbol, out var ignoredRequiredSymbol);
+            var hasValidConstructor = SetConstructorIndices(symbol, members, bonObjectAttribute, out var constructor);
+
+            if (ignoredRequiredSymbol != null && !SetsRequiredMembers(constructor))
+            {
+                throw GetIgnoredRequiredMemberException(ignoredRequiredSymbol);
+            }
 
             definition.Members = members;
             definition.HasValidConstructor = hasValidConstructor;
@@ -65,9 +70,9 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// <summary>
         /// Returns all the serializable members ordered by ID, including the members inherited from base classes.
         /// </summary>
-        private IReadOnlyList<Member> GetMembers(INamedTypeSymbol symbol)
+        private IReadOnlyList<Member> GetMembers(INamedTypeSymbol symbol, out ISymbol ignoredRequiredSymbol)
         {
-            var members = GetDeclaredAndInheritedMembers(symbol)
+            var members = GetDeclaredAndInheritedMembers(symbol, out ignoredRequiredSymbol)
                 .OrderBy(member => member.Id)
                 .ToArray();
 
@@ -86,65 +91,108 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// Returns the serializable members of the type and its base classes.
         /// The base classes do not need a BonObject attribute, as the BonMember attribute on their members is explicit enough.
         /// </summary>
-        private IReadOnlyList<Member> GetDeclaredAndInheritedMembers(INamedTypeSymbol symbol)
+        /// <param name="ignoredRequiredSymbol">
+        /// An inherited member that has the required keyword but that is not serialized, or null if there is no such member.
+        /// This is only allowed if the constructor sets the required members.
+        /// </param>
+        private IReadOnlyList<Member> GetDeclaredAndInheritedMembers(INamedTypeSymbol symbol, out ISymbol ignoredRequiredSymbol)
         {
             var members = new Dictionary<string, Member>();
-            var derivedSymbols = new Dictionary<string, ISymbol>();
+            var accessibleSymbols = new Dictionary<string, ISymbol>();
+            var overriddenSymbols = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            ignoredRequiredSymbol = null;
 
             foreach (var type in GetTypeAndBaseTypes(symbol))
             {
                 var typeMembers = type.GetMembers();
 
-                foreach (var memberSymbol in typeMembers)
+                foreach (var memberSymbol in typeMembers.Where(member => member is IPropertySymbol || member is IFieldSymbol))
                 {
-                    var name = memberSymbol.Name;
-                    var hasDerivedSymbol = derivedSymbols.TryGetValue(name, out var derivedSymbol);
-                    var isSerialized = members.TryGetValue(name, out var derivedMember);
-
-                    if (hasDerivedSymbol && derivedSymbol.IsOverride && isSerialized)
+                    if (overriddenSymbols.Contains(memberSymbol))
                     {
-                        // The attribute on the override takes precedence.
+                        // This member was already handled together with its override.
                         continue;
                     }
 
-                    if (!(TryGetMember(memberSymbol) is Member member))
+                    var declarations = GetDeclarations(memberSymbol);
+                    overriddenSymbols.UnionWith(declarations);
+
+                    if (!(TryGetMemberId(declarations) is int id))
                     {
+                        if (IsRequired(memberSymbol))
+                        {
+                            if (SymbolEqualityComparer.Default.Equals(type, symbol))
+                            {
+                                throw GetIgnoredRequiredMemberException(memberSymbol);
+                            }
+
+                            ignoredRequiredSymbol = ignoredRequiredSymbol ?? memberSymbol;
+                        }
+
+                        // A member without a BonMember attribute is ignored.
+                        // That includes the EqualityContract property of record types.
                         continue;
                     }
 
-                    if (hasDerivedSymbol && !derivedSymbol.IsOverride)
+                    if (accessibleSymbols.TryGetValue(memberSymbol.Name, out var hidingSymbol))
                     {
                         // The generated code accesses members by name, so it cannot reach a hidden member.
                         // This is only fine if the hiding member clearly replaces the hidden member.
-                        if (isSerialized && derivedMember.Id == member.Id)
+                        if (members.TryGetValue(memberSymbol.Name, out var hidingMember) && hidingMember.Id == id)
                         {
                             continue;
                         }
 
                         throw new SourceGenerationException(
                             $"Member '{memberSymbol}' cannot be serialized as part of type '{symbol}' because it is hidden by " +
-                            $"'{derivedSymbol}'.",
+                            $"'{hidingSymbol}'.",
                             4471,
-                            derivedSymbol);
+                            hidingSymbol);
                     }
 
-                    members.Add(name, member);
+                    members.Add(memberSymbol.Name, CreateMember(declarations, id));
                 }
 
                 // Inaccessible members do not hide the members of a base class from the generated code.
-                foreach (var memberSymbol in typeMembers.Where(member => member.IsAccessible()))
+                foreach (var memberSymbol in typeMembers.Where(_definitionFactory.IsAccessible))
                 {
-                    // Keep the most derived symbol, unless it is an override. In that case the overridden symbol is equivalent,
-                    // but that one can in turn hide a member.
-                    if (!derivedSymbols.TryGetValue(memberSymbol.Name, out var derivedSymbol) || derivedSymbol.IsOverride)
+                    if (!accessibleSymbols.ContainsKey(memberSymbol.Name))
                     {
-                        derivedSymbols[memberSymbol.Name] = memberSymbol;
+                        accessibleSymbols.Add(memberSymbol.Name, memberSymbol);
                     }
                 }
             }
 
             return members.Values.ToArray();
         }
+
+        /// <summary>
+        /// Returns the member followed by all the members that it overrides, starting with the most derived one.
+        /// </summary>
+        private static IReadOnlyList<ISymbol> GetDeclarations(ISymbol symbol)
+        {
+            var declarations = new List<ISymbol> { symbol };
+
+            for (var property = (symbol as IPropertySymbol)?.OverriddenProperty; property != null; property = property.OverriddenProperty)
+            {
+                declarations.Add(property);
+            }
+
+            return declarations;
+        }
+
+        private static bool IsRequired(ISymbol symbol) =>
+            (symbol as IPropertySymbol)?.IsRequired == true ||
+            (symbol as IFieldSymbol)?.IsRequired == true;
+
+        private static bool SetsRequiredMembers(IMethodSymbol constructor) =>
+            constructor.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "SetsRequiredMembersAttribute");
+
+        private static SourceGenerationException GetIgnoredRequiredMemberException(ISymbol symbol) =>
+            new SourceGenerationException(
+                $"The 'required' keyword is not allowed on an ignored member. Error in member '{symbol}'.",
+                8791,
+                symbol);
 
         private static IEnumerable<ITypeSymbol> GetTypeAndBaseTypes(ITypeSymbol symbol)
         {
@@ -192,7 +240,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 .SelectMany(argument => argument.Values)
                 .Select(typedConstant => (int)typedConstant.Value));
 
-            if (members.Where(member => reservedIds.Contains(member.Id)).TryGetFirst(out var badMember))
+            if (members.Where(member => !member.IsVirtual && reservedIds.Contains(member.Id)).TryGetFirst(out var badMember))
             {
                 throw new SourceGenerationException(
                     $"Cannot used reserved ID {badMember.Id} in type '{symbol}'.",
@@ -201,55 +249,71 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
         }
 
-        private Member TryGetMember(ISymbol symbol)
+        /// <param name="declarations">See <see cref="GetDeclarations"/>.</param>
+        private Member CreateMember(IReadOnlyList<ISymbol> declarations, int id)
         {
-            var propertySymbol = symbol as IPropertySymbol;
-            var fieldSymbol = symbol as IFieldSymbol;
-
-            if (propertySymbol is null && fieldSymbol is null)
-            {
-                return null;
-            }
-
-            if (!(TryGetMemberId(symbol) is int id))
-            {
-                return null;
-            }
-
-            var type = propertySymbol?.Type ?? fieldSymbol.Type;
+            var symbol = declarations[0];
+            var type = (symbol as IPropertySymbol)?.Type ?? ((IFieldSymbol)symbol).Type;
             var definition = _definitionFactory.GetDefinition(type);
-            var name = symbol.Name;
-            var hasSetter = propertySymbol is null || propertySymbol.SetMethod != null;
 
-            return new Member(name, id, definition, hasSetter);
+            return new Member(symbol.Name, id, definition, HasAccessibleSetter(declarations));
         }
 
-        private int? TryGetMemberId(ISymbol symbol)
+        private bool HasAccessibleSetter(IReadOnlyList<ISymbol> declarations)
         {
-            var attributes = symbol.GetAttributes();
+            if (declarations[0] is IFieldSymbol)
+            {
+                return true;
+            }
+
+            // An override does not have to repeat the setter.
+            return declarations
+                .Select(declaration => ((IPropertySymbol)declaration).SetMethod)
+                .Where(setter => setter != null)
+                .TryGetFirst(out var firstSetter) && _definitionFactory.IsAccessible(firstSetter);
+        }
+
+        /// <summary>
+        /// Returns the ID in the BonMember attribute of the member, or null if the member is not serialized.
+        /// If the member is an override without this attribute, then the attribute of the overridden member is used.
+        /// </summary>
+        /// <param name="declarations">See <see cref="GetDeclarations"/>.</param>
+        private int? TryGetMemberId(IReadOnlyList<ISymbol> declarations)
+        {
+            var symbol = declarations[0];
             int? value = null;
             var hasBonIgnore = false;
 
-            foreach (var attribute in attributes)
+            foreach (var declaration in declarations)
             {
-                var name = attribute.AttributeClass?.Name;
+                foreach (var attribute in declaration.GetAttributes())
+                {
+                    var name = attribute.AttributeClass?.Name;
 
-                if (name == "BonMemberAttribute")
-                {
-                    var typedConstant = attribute.ConstructorArguments[0];
-                    value = (int)typedConstant.Value;
+                    if (name == "BonMemberAttribute")
+                    {
+                        var typedConstant = attribute.ConstructorArguments[0];
+                        value = (int)typedConstant.Value;
+                    }
+                    else if (name == "BonIgnoreAttribute")
+                    {
+                        hasBonIgnore = true;
+                    }
                 }
-                else if (name == "BonIgnoreAttribute")
+
+                if (value.HasValue)
                 {
-                    hasBonIgnore = true;
+                    break;
                 }
             }
 
-            // For now, ignore by default, to get rid of all those BonIgnore attributes.
-            var shouldIgnore = !value.HasValue;
+            if (!value.HasValue)
+            {
+                return null;
+            }
 
             // The order of the attributes on the member does not matter.
-            if (value.HasValue && hasBonIgnore)
+            if (hasBonIgnore)
             {
                 throw new SourceGenerationException(
                     $"Member '{symbol}' cannot have both a BonMember attribute and a BonIgnore attribute.",
@@ -267,42 +331,42 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     symbol);
             }
 
-            if (value.HasValue && !symbol.IsAccessible())
+            if (!_definitionFactory.IsAccessible(symbol))
             {
+                var hint = symbol.IsAccessible() ? " This member is declared in another project, so it must be public." : "";
+
                 throw new SourceGenerationException(
-                    $"The BonMember attribute can only be used on public or internal members. Error in member '{symbol}'.",
+                    $"The BonMember attribute can only be used on public or internal members. Error in member '{symbol}'.{hint}",
                     3348,
                     symbol);
             }
 
-            if (shouldIgnore && ((symbol as IPropertySymbol)?.IsRequired == true || (symbol as IFieldSymbol)?.IsRequired == true))
-            {
-                throw new SourceGenerationException(
-                    $"The 'required' keyword is not allowed on an ignored member. Error in member '{symbol}'.",
-                    8791,
-                    symbol);
-            }
-
-            // A member without a BonMember attribute is ignored. That includes the EqualityContract property of record types.
             return value;
         }
 
         /// <summary>
         /// Sets <see cref="Member.ConstructorIndex"/> for each member.
         /// </summary>
-        private bool SetConstructorIndices(INamedTypeSymbol symbol, IReadOnlyList<Member> members, AttributeData bonObjectAttribute)
+        /// <param name="usedConstructor">The constructor that will be called by the generated code.</param>
+        private bool SetConstructorIndices(
+            INamedTypeSymbol symbol,
+            IReadOnlyList<Member> members,
+            AttributeData bonObjectAttribute,
+            out IMethodSymbol usedConstructor)
         {
-            var hasEmptyConstructor = false;
+            usedConstructor = null;
             var dictionary = members.ToDictionary(member => member.Name);
 
-            foreach (var parameters in symbol.InstanceConstructors
-                .Where(constructor => constructor.IsAccessible())
-                .Select(constructor => constructor.Parameters))
+            foreach (var constructor in symbol.InstanceConstructors.Where(_definitionFactory.IsAccessible))
             {
+                var parameters = constructor.Parameters;
                 var count = parameters.Length;
                 var i = 0;
 
-                hasEmptyConstructor |= count == 0;
+                if (count == 0)
+                {
+                    usedConstructor = constructor;
+                }
 
                 if (count != members.Count)
                 {
@@ -328,11 +392,12 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
                 if (i == count)
                 {
+                    usedConstructor = constructor;
                     return true;
                 }
             }
 
-            if (!hasEmptyConstructor)
+            if (usedConstructor is null)
             {
                 throw new SourceGenerationException(
                     $"The class '{symbol}' does not have an accessible empty constructor nor a constructor with the correct " +
@@ -399,7 +464,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             {
                 if (!member.HasSetter && !member.IsVirtual)
                 {
-                    throw new SourceGenerationException($"Member '{member.Name}' of class '{symbol}' does not have a setter.", 6172, symbol);
+                    throw new SourceGenerationException($"Member '{member.Name}' of class '{symbol}' does not have an accessible setter.", 6172, symbol);
                 }
 
                 member.ConstructorIndex = counter++;

@@ -26,6 +26,36 @@ public sealed class InheritedMembersTest : BonSerializerTestBase
         Assert.Null(result.Name);
     }
 
+    [Fact]
+    public void RecursiveBaseMembers()
+    {
+        var part = new IntPart
+        {
+            Value = 1,
+            Parent = new StringPart { Value = "a", Parent = new EmptyPart { Parent = new IntPart { Value = 2 } } },
+            Children = [new EmptyPart(), new StringPart { Value = "b", Children = [new IntPart { Value = 3 }] }],
+        };
+
+        RequirePart(Serialize(part).DeserializeFast<IntPart>());
+        RequirePart(Serialize<Part>(part).DeserializeFast<Part>());
+
+        static void RequirePart(Part? value)
+        {
+            var part = Assert.IsType<IntPart>(value);
+            var parent = Assert.IsType<StringPart>(part.Parent);
+            var grandparent = Assert.IsType<EmptyPart>(parent.Parent);
+            Assert.Equal(1, part.Value);
+            Assert.Equal("a", parent.Value);
+            Assert.Equal(2, Assert.IsType<IntPart>(grandparent.Parent).Value);
+
+            Assert.Equal(2, part.Children!.Count);
+            Assert.IsType<EmptyPart>(part.Children[0]);
+            var child = Assert.IsType<StringPart>(part.Children[1]);
+            Assert.Equal("b", child.Value);
+            Assert.Equal(3, Assert.IsType<IntPart>(Assert.Single(child.Children!)).Value);
+        }
+    }
+
     private static void RequireVehicle(VehicleBase? value)
     {
         var vehicle = Assert.IsType<Vehicle>(value);

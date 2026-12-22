@@ -8,9 +8,17 @@ namespace Bon.SourceGeneration.Definitions.Factories
     internal sealed class DefinitionFactory
     {
         /// <summary>
-        /// Keeps track of all the definitions that are currently being built.
+        /// Contains the definitions of all records and unions that were encountered since the last call to <see cref="Start"/>,
+        /// including the ones that are still being built.
+        /// This is what makes recursive types possible. It also prevents that a definition is built again for every path that
+        /// leads to it, because the number of paths can grow factorially with the number of types.
         /// </summary>
-        private readonly Dictionary<string, IDefinition> _ancestors = new Dictionary<string, IDefinition>();
+        private readonly Dictionary<string, IDefinition> _definitions = new Dictionary<string, IDefinition>();
+
+        /// <summary>
+        /// The assembly that will contain the generated code.
+        /// </summary>
+        private IAssemblySymbol _assembly;
 
         private readonly RecordDefinitionFactory _recordDefinitionFactory;
         private readonly UnionDefinitionFactory _unionDefinitionFactory;
@@ -21,15 +29,43 @@ namespace Bon.SourceGeneration.Definitions.Factories
             _unionDefinitionFactory = new UnionDefinitionFactory(this);
         }
 
-        public void Clear() => _ancestors.Clear();
+        /// <summary>
+        /// Should be called before the definition of a type with a BonObject attribute is requested.
+        /// </summary>
+        /// <param name="assembly">The assembly that will contain the generated code.</param>
+        public void Start(IAssemblySymbol assembly)
+        {
+            _definitions.Clear();
+            _assembly = assembly;
+        }
+
+        /// <summary>
+        /// Adds a definition that is still being built, so that its members can refer to it.
+        /// </summary>
+        public void Add(IDefinition definition) => _definitions.Add(definition.Type, definition);
+
+        /// <summary>
+        /// Whether the generated code can access the member (of an accessible type).
+        /// </summary>
+        public bool IsAccessible(ISymbol symbol)
+        {
+            if (symbol.DeclaredAccessibility == Accessibility.Public)
+            {
+                return true;
+            }
+
+            return symbol.IsAccessible() &&
+                (SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, _assembly) ||
+                symbol.ContainingAssembly.GivesAccessTo(_assembly));
+        }
 
         public IDefinition GetDefinition(ITypeSymbol symbol)
         {
             var symbolInfo = symbol.GetSymbolInfo();
 
-            if (_ancestors.TryGetValue(symbolInfo.Type, out var ancestor))
+            if (_definitions.TryGetValue(symbolInfo.Type, out var definition))
             {
-                return ancestor;
+                return definition;
             }
 
             return
@@ -47,9 +83,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
         {
             var recordDefinition = _recordDefinitionFactory.GetRecordDefinitionWithoutMembers(symbolInfo);
 
-            _ancestors.Add(symbolInfo.Type, recordDefinition);
+            Add(recordDefinition);
             _recordDefinitionFactory.AddMembers(recordDefinition, symbolInfo.GetNamedTypeSymbol());
-            _ancestors.Remove(symbolInfo.Type);
 
             return recordDefinition;
         }

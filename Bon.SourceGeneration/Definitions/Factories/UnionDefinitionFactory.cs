@@ -24,6 +24,10 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
 
             var members = new List<UnionMember>();
+            var unionDefinition = new UnionDefinition(symbolInfo.Type, members);
+
+            // The members are added to the list below. They can refer to the union.
+            _definitionFactory.Add(unionDefinition);
 
             foreach (var attribute in GetBonIncludeAttributes(symbol).OrderBy(attribute => attribute.MemberId))
             {
@@ -48,7 +52,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             RequireUniqueIds(members, symbol);
             RequireUniqueTypes(members, symbol);
 
-            return new UnionDefinition(symbolInfo.Type, members);
+            return unionDefinition;
         }
 
         private static void RequireUniqueIds(IReadOnlyList<UnionMember> members, ITypeSymbol symbol)

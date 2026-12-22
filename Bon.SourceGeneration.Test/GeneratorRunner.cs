@@ -37,13 +37,15 @@ internal static class GeneratorRunner
     /// Runs the generator on the provided code.
     /// The code is placed in a namespace and has access to the namespaces of Bon, System and System.Collections.Generic.
     /// </summary>
-    public static GeneratorResult Run(string code)
+    /// <param name="libraryCode">Optional code of another project that is referenced by the code.</param>
+    public static GeneratorResult Run(string code, string? libraryCode = null)
     {
+        var references = libraryCode is null ? References.Value : [.. References.Value, CompileLibrary(libraryCode)];
         var syntaxTree = CSharpSyntaxTree.ParseText(Header + code, new CSharpParseOptions(LanguageVersion.Latest));
         var compilation = CSharpCompilation.Create(
             "GeneratorInput",
             [syntaxTree],
-            References.Value,
+            references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         // Make sure that the input itself is valid, so that all errors found in the output are caused by the generator.
@@ -57,10 +59,32 @@ internal static class GeneratorRunner
         GeneratorDriver driver = CSharpGeneratorDriver.Create(CreateGenerator());
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics);
 
+        // Run the generator again after an unrelated change. This compares the new definitions to the cached ones.
+        driver = driver.RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("class Unrelated;", syntaxTree.Options as CSharpParseOptions)));
+
         return new GeneratorResult(
             generatorDiagnostics,
             driver.GetRunResult().GeneratedTrees.ToDictionary(tree => Path.GetFileName(tree.FilePath), tree => tree.ToString()),
             outputCompilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray());
+    }
+
+    private static MetadataReference CompileLibrary(string code)
+    {
+        var compilation = CSharpCompilation.Create(
+            "Library",
+            [CSharpSyntaxTree.ParseText(Header + code, new CSharpParseOptions(LanguageVersion.Latest))],
+            References.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        var stream = new MemoryStream();
+        var result = compilation.Emit(stream);
+        if (!result.Success)
+        {
+            throw new InvalidOperationException(
+                "The library does not compile:" + Environment.NewLine + string.Join(Environment.NewLine, result.Diagnostics));
+        }
+
+        return MetadataReference.CreateFromImage(stream.ToArray());
     }
 }
 

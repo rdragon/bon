@@ -10,15 +10,30 @@ namespace Bon.SourceGeneration.Definitions
     internal sealed class RecordDefinition : Definition, ICustomDefinition, ICriticalDefinition
     {
         /// <summary>
+        /// The part of the definition that is set after the definition has been created.
+        /// It is shared with the definitions created by <see cref="SwapNullability"/>, as that method can be called while the
+        /// members are still being determined.
+        /// </summary>
+        private readonly Contents _contents;
+
+        /// <summary>
         /// All serializable members of the type ordered by ID.
         /// </summary>
-        public IReadOnlyList<Member> Members { get; set; }
+        public IReadOnlyList<Member> Members
+        {
+            get => _contents.Members;
+            set => _contents.Members = value;
+        }
 
         /// <summary>
         /// Whether this type has a constructor with for each member a parameter.
         /// If false then a factory method will be generated.
         /// </summary>
-        public bool HasValidConstructor { get; set; }
+        public bool HasValidConstructor
+        {
+            get => _contents.HasValidConstructor;
+            set => _contents.HasValidConstructor = value;
+        }
 
         /// <summary>
         /// Whether this type has a public method called "OnDeserialized" that doesn't accept any parameters.
@@ -38,10 +53,26 @@ namespace Bon.SourceGeneration.Definitions
             bool hasValidConstructor,
             bool hasOnDeserialized,
             bool isConcreteType,
+            bool isNullable) :
+            this(
+                type,
+                new Contents { Members = members, HasValidConstructor = hasValidConstructor },
+                isValueType,
+                hasOnDeserialized,
+                isConcreteType,
+                isNullable)
+        {
+        }
+
+        private RecordDefinition(
+            string type,
+            Contents contents,
+            bool isValueType,
+            bool hasOnDeserialized,
+            bool isConcreteType,
             bool isNullable) : base(type, GetSchemaType(isNullable), isValueType)
         {
-            Members = members;
-            HasValidConstructor = hasValidConstructor;
+            _contents = contents;
             HasOnDeserialized = hasOnDeserialized;
             IsConcreteType = isConcreteType;
         }
@@ -86,11 +117,17 @@ namespace Bon.SourceGeneration.Definitions
         public ICriticalDefinition SwapNullability() =>
             new RecordDefinition(
                 Helper.SwapNullability(Type, IsValueType),
-                Members,
+                _contents,
                 IsValueType,
-                HasValidConstructor,
                 HasOnDeserialized,
                 IsConcreteType,
                 !IsNullable);
+
+        private sealed class Contents
+        {
+            public IReadOnlyList<Member> Members { get; set; }
+
+            public bool HasValidConstructor { get; set; }
+        }
     }
 }

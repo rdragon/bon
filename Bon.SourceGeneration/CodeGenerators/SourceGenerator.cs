@@ -51,7 +51,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             return TryExecute((symbol, sourceGenerator) =>
             {
-                sourceGenerator._factory.Clear();
+                sourceGenerator._factory.Start(symbol.ContainingAssembly);
 
                 return sourceGenerator._factory.GetDefinition((INamedTypeSymbol)symbol);
             }, context.TargetSymbol);

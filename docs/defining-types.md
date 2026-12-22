@@ -71,17 +71,18 @@ class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   //
 
 - The base class only needs `[BonObject]` if you also serialize values as the base class itself.
 - A class shares its member IDs with its base classes. Using the same ID in both is a compile error, and `[BonReservedMembers]` on a base class also applies to the derived classes. Adding a member to a base class adds it to every derived class, so leave room for new IDs.
-- If you override a member you do not need to repeat the attribute. If you do repeat it, the ID on the override is used.
+- If you override a member you do not need to repeat the attribute. If you do repeat it, the ID on the override is used. Putting `[BonIgnore]` on an override of a serialized member is a compile error.
 - Hiding a serialized member with `new` is a compile error, unless the new member has the same ID. In that case only the new member is serialized.
 - The [constructor with all members](#creating-instances-setters-and-constructors) needs a parameter for the inherited members as well.
-- If the base class is in another project, its serialized members must be public. Internal members are not serialized.
+- A `required` member of a base class needs `[BonMember]` as well, unless the constructor that Bon uses is marked with `[SetsRequiredMembers]`.
+- If the base class is in another project, its serialized members must be public. `protected internal` members give a compile error, but `internal` members are silently not serialized, because the compiler hides them from Bon.
 
 ## Creating instances: setters and constructors
 
 During deserialization Bon needs to create the object and fill its members. It does this in one of two ways:
 
 1. **Constructor with all members.** Bon looks for an accessible (public or internal) constructor that has exactly one parameter per serialized member (including [inherited members](#inherited-members)), with the same name and type. Parameter names are matched ignoring case (an exact match wins), so records with primary constructors work out of the box. If such a constructor exists, it is used, **even if all members have setters**.
-2. **Empty constructor and setters.** Otherwise Bon needs an accessible parameterless constructor and a setter (`set` or `init`) on every serialized member.
+2. **Empty constructor and setters.** Otherwise Bon needs an accessible parameterless constructor and an accessible setter (`set` or `init`) on every serialized member.
 
 If you want a compile error when the all-members constructor does not match, set `[BonObject(ForceNonEmptyConstructor = true)]`.
 
@@ -127,7 +128,7 @@ interface IAnimal;
 
 ## `OnDeserialized`
 
-If a class or struct has an accessible (public or internal) parameterless method named `OnDeserialized`, it is called right after an instance has been deserialized, whether it was created through a constructor or setters. Use it to initialize derived or non-serialized state.
+If a class or struct has an accessible (public or internal) non-static parameterless method named `OnDeserialized`, it is called right after an instance has been deserialized, whether it was created through a constructor or setters. Use it to initialize derived or non-serialized state.
 
 The method can also be declared in a base class. It is called once per instance: if a derived class overrides or hides the method, only the method of the derived class is called, so call `base.OnDeserialized()` there if you need both.
 

@@ -3,7 +3,7 @@
 namespace Bon.SourceGeneration
 {
     /// <summary>
-    /// Keeps track of two chains of objects that are in the process of being compared for equality.
+    /// Keeps track of two chains of objects that have been compared for equality or are in the process of being compared.
     /// </summary>
     public readonly struct AncestorCollection
     {
@@ -45,23 +45,6 @@ namespace Bon.SourceGeneration
         public void Add(object x)
         {
             _ancestors[new Ancestor(x, true)] = _ancestors.Count;
-        }
-
-        /// <summary>
-        /// Removes <paramref name="x"/> from the left chain and <paramref name="y"/> from the right chain.
-        /// </summary>
-        public void Remove(object x, object y)
-        {
-            _ancestors.Remove(new Ancestor(x, true));
-            _ancestors.Remove(new Ancestor(y, false));
-        }
-
-        /// <summary>
-        /// Removes <paramref name="x"/> from the left chain.
-        /// </summary>
-        public void Remove(object x)
-        {
-            _ancestors.Remove(new Ancestor(x, true));
         }
 
         /// <summary>
