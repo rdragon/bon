@@ -22,7 +22,7 @@ internal sealed class UnionDeserializer(
                 var type = deserializerStore.MemberTypes[(typeof(T), member.Id)];
 
                 deserializers[member.Id] = (Read<T?>)this.GetPrivateMethod(nameof(GetRecordDeserializer))
-                    .MakeGenericMethod(type)
+                    .MakeGenericMethod(typeof(T), type)
                     .Invoke(this, [member.Schema])!;
             }
             else
@@ -44,5 +44,11 @@ internal sealed class UnionDeserializer(
         };
     }
 
-    private Delegate GetRecordDeserializer<T>(Schema sourceSchema) => deserializerStore.GetDeserializer<T>(sourceSchema);
+    private Read<TUnion?> GetRecordDeserializer<TUnion, T>(Schema sourceSchema) where T : TUnion
+    {
+        var deserializer = deserializerStore.GetDeserializer<T>(sourceSchema);
+
+        // Delegate variance does not work for value types, because these have to be boxed.
+        return typeof(T).IsValueType ? input => deserializer(input) : (Read<TUnion?>)(object)deserializer;
+    }
 }
