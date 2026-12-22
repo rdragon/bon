@@ -141,6 +141,46 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     }
 
     [Fact]
+    public async Task ReadOnlyBlobCanLoadAFileThatCannotBeWritten()
+    {
+        await File.WriteAllBytesAsync(_path, [4, 5]);
+        File.SetAttributes(_path, FileAttributes.ReadOnly);
+
+        try
+        {
+            var stream = new MemoryStream();
+            await new FileSystemBlob(_path, readOnly: true).LoadToAsync(stream);
+
+            Assert.Equal<byte[]>([4, 5], stream.ToArray());
+        }
+        finally
+        {
+            File.SetAttributes(_path, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public async Task ReadOnlyBlobDoesNotCreateAFile()
+    {
+        var blob = new FileSystemBlob(_path, readOnly: true);
+        var stream = new MemoryStream();
+
+        Assert.Equal(HashOf([]), await blob.LoadToAsync(stream));
+        Assert.Equal(HashOf([]), await blob.GetEntityTagAsync());
+        Assert.Empty(stream.ToArray());
+        Assert.False(File.Exists(_path));
+    }
+
+    [Fact]
+    public async Task ReadOnlyBlobCanBeLoadedWhileAnotherProcessReadsTheFile()
+    {
+        await File.WriteAllBytesAsync(_path, [4, 5]);
+        using var otherReader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        Assert.Equal(HashOf([4, 5]), await new FileSystemBlob(_path, readOnly: true).GetEntityTagAsync());
+    }
+
+    [Fact]
     public async Task ReadOnlyBlobCannotBeAppendedTo()
     {
         await File.WriteAllBytesAsync(_path, [4, 5]);

@@ -56,5 +56,14 @@ public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IB
         return new(Convert.ToBase64String(hash));
     }
 
-    protected virtual Stream GetFileStream() => new FileStream(_path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    protected virtual Stream GetFileStream()
+    {
+        if (!readOnly)
+        {
+            return new FileStream(_path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+
+        // Do not ask for write access, as the application might not have it. A missing file is treated as an empty file.
+        return File.Exists(_path) ? new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read) : new MemoryStream();
+    }
 }
