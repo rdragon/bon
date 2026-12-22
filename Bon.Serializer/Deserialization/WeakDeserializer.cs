@@ -28,7 +28,7 @@ internal sealed class WeakDeserializer
         // All native types that cannot be found in the NativeType enum (bookmark 212882721) should be added here.
         // They should be mapped to types that can be found in the enum.
         // This mapping should be in sync with the mapping at bookmark 988874999.
-        AddFactory<bool, ulong?>(x => (x ?? 0) != 0); // Not via byte, because that would turn 256 into false.
+        AddBoolFactory<bool>(x => x ?? false);
         AddFactory<decimal, decimal?>(x => x ?? 0);
         AddFactory<char, ulong?>(x => (char)(x ?? 0));
         AddFactory<DateTime, long>(x => x.ToDateTime());
@@ -38,7 +38,7 @@ internal sealed class WeakDeserializer
         AddFactory<TimeOnly, long>(x => x.ToTimeOnly());
         AddFactory<Guid, byte[]?>(x => x?.ToGuid() ?? default);
 
-        AddFactory<bool?, ulong?>(x => x is { } y ? (y != 0) : null);
+        AddBoolFactory<bool?>(x => x);
         AddFactory<byte?, ulong?>(x => (byte?)x);
         AddFactory<sbyte?, long?>(x => (sbyte?)x);
         AddFactory<short?, long?>(x => (short?)x);
@@ -53,6 +53,26 @@ internal sealed class WeakDeserializer
         AddFactory<DateOnly?, int?>(x => x?.TryToDateOnly());
         AddFactory<TimeOnly?, long?>(x => x?.TryToTimeOnly());
         AddFactory<Guid?, byte[]?>(x => x?.ToGuid());
+    }
+
+    /// <summary>
+    /// Every number other than zero is true, after truncating it to an integer.
+    /// The number is read as a ulong? and not as a byte, because that would turn 256 into false.
+    /// A decimal is not read as a ulong? either, because that would turn negative numbers into false.
+    /// </summary>
+    private void AddBoolFactory<T>(Func<bool?, T> func)
+    {
+        _factories[typeof(T)] = schema =>
+        {
+            if (schema.SchemaType == SchemaType.NullableDecimal)
+            {
+                var readDecimal = _deserializerStore.GetDeserializer<decimal?>(schema);
+                return (Read<T>)(input => func(readDecimal(input) is { } x ? decimal.Truncate(x) != 0 : null));
+            }
+
+            var read = _deserializerStore.GetDeserializer<ulong?>(schema);
+            return (Read<T>)(input => func(read(input) is { } x ? x != 0 : null));
+        };
     }
 
     /// <summary>
