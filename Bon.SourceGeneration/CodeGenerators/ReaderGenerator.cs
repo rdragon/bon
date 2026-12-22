@@ -121,6 +121,11 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             var method = StartReadMethod(id, definition);
 
+            if (definition.IsRecursive())
+            {
+                method.Add("global::Bon.Serializer.Serialization.NativeReader.EnsureSufficientStack();");
+            }
+
             ReadMembers(method, definition);
 
             AddMethod(method);

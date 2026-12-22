@@ -1,7 +1,21 @@
-﻿namespace Bon.Serializer.Serialization;
+﻿using System.Runtime.CompilerServices;
+
+namespace Bon.Serializer.Serialization;
 
 public static class NativeReader
 {
+    /// <summary>
+    /// Called before reading a value of a recursive type, which can be nested arbitrarily deep.
+    /// Throws an exception if the stack is almost full, because a stack overflow cannot be caught and terminates the process.
+    /// </summary>
+    public static void EnsureSufficientStack()
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new DeserializationFailedException("The data is nested too deeply.");
+        }
+    }
+
     public static string? ReadString(BinaryReader reader) => reader.ReadByte() == NativeWriter.NULL ? null : reader.ReadString();
 
     /// <summary>

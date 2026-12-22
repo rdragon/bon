@@ -108,6 +108,7 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
                     return;
                 }
 
+                NativeReader.EnsureSufficientStack();
                 skippers ??= getSkippers();
 
                 foreach (var skipper in skippers)
@@ -119,6 +120,7 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
 
         return (BonInput input) =>
         {
+            NativeReader.EnsureSufficientStack();
             skippers ??= getSkippers();
 
             foreach (var skipper in skippers)

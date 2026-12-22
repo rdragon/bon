@@ -141,6 +141,11 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             var method = StartWriteMethod(id, definition, "value");
 
+            if (definition.IsRecursive())
+            {
+                method.Add("global::Bon.Serializer.Serialization.NativeWriter.EnsureSufficientStack();");
+            }
+
             WriteMembers(method, definition);
 
             AddMethod(method);

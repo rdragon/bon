@@ -25,6 +25,8 @@ schema = schema_type + [schema_arguments] + [layout_id]
 | `schema_arguments` | Only for `Array` (1 schema), `Tuple2` / `NullableTuple2` (2 schemas) and `Tuple3` / `NullableTuple3` (3 schemas). |
 | `layout_id` | Only for `Record`, `NullableRecord` and `Union`. A [variable-width integer](#variable-width-integers) with the ID of a layout in the [layout file](layout-file.md). The layout lists the members of the type and their schemas. |
 
+Schemas can be nested through their schema arguments, up to 100 levels deep. Deeper headers are rejected.
+
 Examples (a `Person` class with one `int` member `Age` has layout 1):
 
 | Value | Header | Meaning |

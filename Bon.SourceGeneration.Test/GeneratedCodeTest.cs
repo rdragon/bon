@@ -84,6 +84,28 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
     public void GenericOnDeserializedIsNotCalled() => RequireSuccess(
         "[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } public void OnDeserialized<T>() { } }");
 
+    /// <summary>
+    /// The check costs time, so it should only be generated for types that need it.
+    /// </summary>
+    [Theory]
+    [InlineData("int", false)]
+    [InlineData("B", false)]
+    [InlineData("A?", true)]
+    [InlineData("List<(int, A?)>", true)]
+    [InlineData("Dictionary<int, C>", true)]
+    [InlineData("I", true)]
+    public void StackIsOnlyCheckedForRecursiveTypes(string type, bool expected)
+    {
+        var result = RequireSuccess($$"""
+            [BonObject] public sealed class A { [BonMember(1)] public {{type}} X { get; set; } = default!; }
+            [BonObject] public sealed class B { [BonMember(1)] public int X { get; set; } }
+            {{(type == "Dictionary<int, C>" ? "[BonObject] public sealed class C { [BonMember(1)] public A? X { get; set; } }" : "")}}
+            {{(type == "I" ? "[BonObject] [BonInclude(1, typeof(A))] public interface I { }" : "")}}
+            """.Replace("class A {", type == "I" ? "class A : I {" : "class A {"));
+
+        Assert.Equal(expected, result.GeneratedSources["Context.g.cs"].Contains("EnsureSufficientStack"));
+    }
+
     [Fact]
     public void StructsImplementingInterface() => RequireSuccess("""
         [BonObject] [BonInclude(1, typeof(A))] [BonInclude(2, typeof(B))] public interface I { }

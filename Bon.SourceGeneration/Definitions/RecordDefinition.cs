@@ -125,6 +125,35 @@ namespace Bon.SourceGeneration.Definitions
                 IsConcreteType,
                 !IsNullable);
 
+        /// <summary>
+        /// Whether a value of this type can contain another value of this type, directly or via other types.
+        /// </summary>
+        public bool IsRecursive()
+        {
+            var visited = new HashSet<string>();
+            var stack = new Stack<IDefinition>(GetInnerDefinitions());
+
+            while (stack.Count > 0)
+            {
+                var definition = stack.Pop();
+
+                if (definition.TypeNonNullable == TypeNonNullable)
+                {
+                    return true;
+                }
+
+                if (visited.Add(definition.TypeNonNullable))
+                {
+                    foreach (var innerDefinition in definition.GetInnerDefinitions())
+                    {
+                        stack.Push(innerDefinition);
+                    }
+                }
+            }
+
+            return false;
+        }
+
         private sealed class Contents
         {
             public IReadOnlyList<Member> Members { get; set; }

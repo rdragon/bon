@@ -62,6 +62,11 @@ namespace Bon.SourceGeneration.CodeGenerators
                 "return (global::Bon.Serializer.Deserialization.BonInput input) =>",
                 "{");
 
+            if (definition.IsRecursive())
+            {
+                _codeGenerator.AppendClassBody("global::Bon.Serializer.Serialization.NativeReader.EnsureSufficientStack();");
+            }
+
             if (members.Count > 0)
             {
                 _codeGenerator.AppendClassBody(

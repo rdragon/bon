@@ -1,9 +1,23 @@
-﻿namespace Bon.Serializer.Serialization;
+﻿using System.Runtime.CompilerServices;
+
+namespace Bon.Serializer.Serialization;
 
 public static class NativeWriter
 {
     public const byte NULL = 255;
     public const byte NOT_NULL = 254;
+
+    /// <summary>
+    /// Called before writing a value of a recursive type, which can be nested arbitrarily deep or even refer to itself.
+    /// Throws an exception if the stack is almost full, because a stack overflow cannot be caught and terminates the process.
+    /// </summary>
+    public static void EnsureSufficientStack()
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new InvalidOperationException("The value is nested too deeply. Perhaps it refers to itself?");
+        }
+    }
 
     public static void WriteString(BinaryWriter writer, string? value)
     {

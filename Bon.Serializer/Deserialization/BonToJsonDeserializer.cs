@@ -54,6 +54,8 @@ internal static class BonToJsonDeserializer
         // See bookmark 831853187 for all places where a record is serialized/deserialized.
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
 
+        NativeReader.EnsureSufficientStack();
+
         if (schema.IsNullable)
         {
             if (reader.ReadByte() == NativeWriter.NULL)

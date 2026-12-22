@@ -2,6 +2,7 @@
 
 - [Compiler errors](#compiler-errors)
 - [Exceptions at run time](#exceptions-at-run-time)
+- [Untrusted messages](#untrusted-messages)
 - [Inspecting messages](#inspecting-messages)
 
 ## Compiler errors
@@ -58,9 +59,26 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
 | `DeserializationFailedException` | Unknown layout ID n. | The layout file is corrupt: a layout refers to a layout that is not in the file. |
 | `DeserializationFailedException` | Invalid element count. | The data is corrupt. |
+| `DeserializationFailedException` | The schema is nested too deeply. | The header contains more than 100 arrays or tuples inside each other. The data is corrupt or malicious. |
+| `DeserializationFailedException` | The data is nested too deeply. | A value of a recursive type, such as a linked list, is nested so deeply that reading it would overflow the stack. |
+| `InvalidOperationException` | The value is nested too deeply. Perhaps it refers to itself? | You serialized an object that contains itself (directly or via other objects), or a very deep structure. Bon does not support references, so store for example an ID instead. |
 | `EndOfStreamException` | | The message is truncated, or a collection claims more elements than there are bytes left. |
 
 When data cannot be converted to the type you asked for (see [Evolving your types](evolving-types.md#changing-the-type-of-a-member)), you do not get an exception. You get `default`, which is `null` or `0`. If `Deserialize<T>` returns something unexpected, look at the header of the message as described below.
+
+## Untrusted messages
+
+Messages that come from an untrusted source, such as a public endpoint, can be corrupt on purpose. Bon protects the process against the following:
+
+- **Large element counts.** A collection cannot claim more elements than there are bytes left. This check needs a stream that supports seeking, so prefer a `byte[]` or a `MemoryStream`.
+- **Deep nesting.** Arrays and tuples in the header can be nested at most 100 levels deep. Values of recursive types can be nested as deep as the stack allows, usually thousands of levels. Beyond that you get an exception instead of a stack overflow, which would terminate the process.
+
+You still have to do the following yourself:
+
+- **Limit the size of a message** before you pass it to Bon.
+- **Catch all exceptions**, not only `DeserializationFailedException`. Invalid data can also result in for example an `EndOfStreamException`, an `InvalidOperationException` or a `KeyNotFoundException`.
+- **Be careful with messages that have many different headers.** For every new combination of header and target type Bon creates a deserializer and keeps it in memory for as long as the serializer lives. A sender that keeps inventing headers makes the memory usage grow, by around 3 kB for a header of 35 bytes. If anyone can send you messages, limit the number of messages per sender or recreate the serializer periodically.
+- **Validate the result.** Data that does not fit your type becomes `default` without an exception, see [Evolving your types](evolving-types.md#changing-the-type-of-a-member).
 
 ## Inspecting messages
 

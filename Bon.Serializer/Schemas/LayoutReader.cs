@@ -5,6 +5,13 @@ namespace Bon.Serializer.Schemas;
 internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader, bool allowUnknownLayoutIds)
 {
     /// <summary>
+    /// The maximum depth of arrays and tuples inside each other. No real type comes close to this.
+    /// Without a limit a message of a few kilobytes could cause a stack overflow, which terminates the process.
+    /// All code that follows the schema arguments of a schema can use recursion because of this limit.
+    /// </summary>
+    public const int MaxSchemaDepth = 100;
+
+    /// <summary>
     /// While reading the layouts from the storage, a schema can refer to a layout that is not yet known.
     /// Here we keep track of those schemas.
     /// Each time a new layout has been read, this list is traversed and the schemas are updated.
@@ -60,8 +67,15 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
         FillPartialSchemas(layout);
     }
 
-    public Schema ReadSingleSchema()
+    public Schema ReadSingleSchema() => ReadSingleSchema(1);
+
+    private Schema ReadSingleSchema(int depth)
     {
+        if (depth > MaxSchemaDepth)
+        {
+            throw new DeserializationFailedException($"The schema is nested too deeply. The maximum depth is {MaxSchemaDepth}.");
+        }
+
         var schemaType = ReadSchemaType();
 
         if (schemaType.IsNativeSchema())
@@ -69,7 +83,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
             return Schema.GetNativeSchema(schemaType);
         }
 
-        var schemaArguments = ReadSchemaArguments(schemaType);
+        var schemaArguments = ReadSchemaArguments(schemaType, depth);
         var layoutId = ReadLayoutId(schemaType);
         var members = ReadMembers(schemaType, layoutId);
         var schema = Schema.Create(schemaType, schemaArguments, layoutId, members!);
@@ -102,14 +116,14 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
         return new SchemaMember(id, schema);
     }
 
-    private IReadOnlyList<Schema> ReadSchemaArguments(SchemaType schemaType)
+    private IReadOnlyList<Schema> ReadSchemaArguments(SchemaType schemaType, int depth)
     {
         var count = GetSchemaArgumentsCount(schemaType);
         var schemaArguments = new Schema[count];
 
         for (int i = 0; i < count; i++)
         {
-            schemaArguments[i] = ReadSingleSchema();
+            schemaArguments[i] = ReadSingleSchema(depth + 1);
         }
 
         return schemaArguments;
