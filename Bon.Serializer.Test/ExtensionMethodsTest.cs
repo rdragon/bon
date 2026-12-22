@@ -13,7 +13,9 @@ public sealed class ExtensionMethodsTest
     [InlineData(typeof(List<int>), typeof(int))]
     [InlineData(typeof(IList<int>), typeof(int))]
     [InlineData(typeof(ICollection<int>), typeof(int))]
-    [InlineData(typeof(HashSet<int>), typeof(int))]
+    [InlineData(typeof(IReadOnlyCollection<int>), typeof(int))]
+    [InlineData(typeof(HashSet<int>), null)]
+    [InlineData(typeof(int[,]), null)]
     public void TryGetElementTypeOfArray(Type type, Type? expectedType)
     {
         Assert.Equal(expectedType, type.TryGetElementTypeOfArray());
@@ -27,6 +29,7 @@ public sealed class ExtensionMethodsTest
     [InlineData(typeof(Dictionary<int, int>), typeof(int))]
     [InlineData(typeof(IDictionary<int, int>), typeof(int))]
     [InlineData(typeof(IReadOnlyDictionary<int, int>), typeof(int))]
+    [InlineData(typeof(SortedDictionary<int, int>), null)]
     public void TryGetTypeArgumentsOfDictionary(Type type, Type? expectedKeyType)
     {
         Assert.Equal(expectedKeyType, type.TryGetTypeArgumentsOfDictionary()?.KeyType);

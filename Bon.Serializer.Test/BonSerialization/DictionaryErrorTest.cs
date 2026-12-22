@@ -40,11 +40,16 @@ public sealed class DictionaryErrorTest : BonSerializerTestBase
     public void RecordWithDictionaryMemberIsNotADictionary() =>
         Assert.Null(BonSerializer.Deserialize<Dictionary<int, Dog>>(Serialize(WithDictionary).Bytes));
 
-    // The target type is not a dictionary.
+    // The target type is not a supported dictionary.
 
     [Fact]
-    public void SortedDictionaryCannotBeCreated() =>
-        Assert.Null(BonSerializer.Deserialize<SortedDictionary<int, string>>(PairsBytes));
+    public void SortedDictionaryCannotBeCreated()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => BonSerializer.Deserialize<SortedDictionary<int, string>>(PairsBytes));
+
+        Assert.Contains("No schema for type", exception.Message);
+    }
 
     [Fact]
     public void GenericTypeWithTwoTypeArgumentsThatIsNotADictionaryFails()

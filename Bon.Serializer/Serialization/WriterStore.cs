@@ -150,7 +150,7 @@ internal sealed class WriterStore : IUseReflection
     {
         return (Writer)this.GetPrivateMethod(nameof(CreateArrayWriterFor))
             .MakeGenericMethod(elementType)
-            .Invoke(this, null)!;
+            .InvokeUnwrapped(this, null)!;
     }
 
     private Writer CreateArrayWriterFor<TElement>()
@@ -204,13 +204,13 @@ internal sealed class WriterStore : IUseReflection
         {
             return (Writer)this.GetPrivateMethod(nameof(CreateReadOnlyDictionaryWriterFor))
                 .MakeGenericMethod(keyType, valueType)
-                .Invoke(this, null)!;
+                .InvokeUnwrapped(this, null)!;
         }
         else
         {
             return (Writer)this.GetPrivateMethod(nameof(CreateDictionaryWriterFor))
                 .MakeGenericMethod(keyType, valueType)
-                .Invoke(this, null)!;
+                .InvokeUnwrapped(this, null)!;
         }
     }
 
@@ -286,7 +286,7 @@ internal sealed class WriterStore : IUseReflection
     {
         return (Writer)this.GetPrivateMethod(nameof(CreateTuple2WriterFor))
             .MakeGenericMethod(tuple2.Item1Type, tuple2.Item2Type)
-            .Invoke(this, [tuple2.IsNullable])!;
+            .InvokeUnwrapped(this, [tuple2.IsNullable])!;
     }
 
     private Writer CreateTuple2WriterFor<T1, T2>(bool isNullable)
@@ -324,7 +324,7 @@ internal sealed class WriterStore : IUseReflection
     {
         return (Writer)this.GetPrivateMethod(nameof(CreateTuple3WriterFor))
             .MakeGenericMethod(tuple3.Item1Type, tuple3.Item2Type, tuple3.Item3Type)
-            .Invoke(this, [tuple3.IsNullable])!;
+            .InvokeUnwrapped(this, [tuple3.IsNullable])!;
     }
 
     private Writer CreateTuple3WriterFor<T1, T2, T3>(bool isNullable)

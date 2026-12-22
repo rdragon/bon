@@ -13,7 +13,7 @@ internal sealed class CollectionDeserializer(
         {
             return (Delegate)this.GetPrivateMethod(nameof(CreateCollectionReaderFor))
                 .MakeGenericMethod(tuple.ElementType)
-                .Invoke(this, [sourceSchema, tuple.CollectionKind])!;
+                .InvokeUnwrapped(this, [sourceSchema, tuple.CollectionKind])!;
         }
 
         return null;

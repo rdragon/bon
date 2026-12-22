@@ -12,7 +12,7 @@ internal sealed class Tuple3Deserializer(DeserializerStore deserializerStore) : 
 
         return (Delegate?)this.GetPrivateMethod(nameof(CreateTuple3ReaderFor))
             .MakeGenericMethod(tuple3Type.Item1Type, tuple3Type.Item2Type, tuple3Type.Item3Type)
-            .Invoke(this, [sourceSchema, tuple3Type.IsNullable])!;
+            .InvokeUnwrapped(this, [sourceSchema, tuple3Type.IsNullable])!;
     }
 
     private Delegate CreateTuple3ReaderFor<T1, T2, T3>(Schema sourceSchema, bool targetIsNullable)

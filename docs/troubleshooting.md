@@ -46,6 +46,7 @@ The source generator reports problems with your types as compiler errors with an
 | Exception | Message | Cause |
 | --- | --- | --- |
 | `InvalidOperationException` | No writer for `X` could be constructed. Perhaps this type is missing a `[BonObject]` attribute? | You serialized a type that Bon does not know. It lacks `[BonObject]`, it is not part of the context's project, it is `object`, or it is a generic type that does not occur in a `[BonObject]` type in a closed form. |
+| `InvalidOperationException` | No schema for type `X` found. Perhaps this type is missing a `[BonObject]` attribute? | You deserialized to a type that Bon does not know, for the same reasons as above, or to a collection type that is not [supported](defining-types.md#supported-types), such as `HashSet<T>`. |
 | `InvalidOperationException` | Cannot serialize `X` as `Y` because this type has not been registered via the `[BonInclude]` attribute. | Add `[BonInclude(id, typeof(X))]` to `Y`. This is also needed if a base class of `X` is already listed. |
 | `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` does not have `[BonSerializerContext]`, or the generator did not run. |
 | `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [layout file](layout-file.md). |

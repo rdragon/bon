@@ -4,6 +4,10 @@ namespace Bon.Serializer;
 
 internal static class ExtensionMethods
 {
+    /// <summary>
+    /// Returns the element type if the type is one of the supported collection types, not including dictionaries.
+    /// Other collection types, such as <see cref="HashSet{T}"/>, result in null.
+    /// </summary>
     public static Type? TryGetElementTypeOfArray(this Type type)
     {
         if (type.IsSZArray)
@@ -11,19 +15,19 @@ internal static class ExtensionMethods
             return type.GetElementType();
         }
 
-        if (!type.IsGenericType || !type.IsAssignableTo(typeof(IEnumerable)))
+        var genericTypeDefinition = type.TryGetGenericTypeDefinition();
+
+        if (genericTypeDefinition == typeof(List<>) ||
+            genericTypeDefinition == typeof(IList<>) ||
+            genericTypeDefinition == typeof(IReadOnlyList<>) ||
+            genericTypeDefinition == typeof(ICollection<>) ||
+            genericTypeDefinition == typeof(IReadOnlyCollection<>) ||
+            genericTypeDefinition == typeof(IEnumerable<>))
         {
-            return null;
+            return type.GetGenericArguments()[0];
         }
 
-        var typeArguments = type.GetGenericArguments();
-
-        if (typeArguments.Length != 1)
-        {
-            return null;
-        }
-
-        return typeArguments[0];
+        return null;
     }
 
     /// <summary>
@@ -142,7 +146,7 @@ internal static class ExtensionMethods
 
         var genericTypeDefinition = type.GetGenericTypeDefinition();
 
-        if (!type.IsAssignableTo(typeof(IDictionary)) &&
+        if (genericTypeDefinition != typeof(Dictionary<,>) &&
             genericTypeDefinition != typeof(IReadOnlyDictionary<,>) &&
             genericTypeDefinition != typeof(IDictionary<,>))
         {
@@ -204,12 +208,18 @@ internal static class ExtensionMethods
             throw new ArgumentException($"Method not found.", methodName);
     }
 
+    /// <summary>
+    /// Invokes the method without wrapping the exceptions it throws in a <see cref="TargetInvocationException"/>.
+    /// </summary>
+    public static object? InvokeUnwrapped(this MethodInfo method, object? instance, object?[]? arguments) =>
+        method.Invoke(instance, BindingFlags.DoNotWrapExceptions, null, arguments, null);
+
     public static T CallPrivateStaticMethod<T>(this Type type, string methodName, Type[] typeArguments)
     {
         return (T)type
             .GetPrivateStaticMethod(methodName)
             .MakeGenericMethod(typeArguments)
-            .Invoke(null, null)!;
+            .InvokeUnwrapped(null, null)!;
     }
 
     public static JsonNode GetPropertyValue(this JsonObject jsonObject, string propertyName)

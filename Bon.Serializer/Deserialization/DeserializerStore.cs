@@ -86,7 +86,7 @@ internal sealed partial class DeserializerStore(
     {
         return (Delegate)this.GetPrivateMethod(nameof(CreateDeserializer))
             .MakeGenericMethod(targetType)
-            .Invoke(this, [sourceSchema])!;
+            .InvokeUnwrapped(this, [sourceSchema])!;
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ internal sealed partial class DeserializerStore(
     {
         return (Delegate)typeof(DeserializerStore).GetPrivateStaticMethod(nameof(GetDefaultValueGetter))
             .MakeGenericMethod(type)
-            .Invoke(this, [])!;
+            .InvokeUnwrapped(this, [])!;
     }
 
     public void AddWeakDeserializerFactory<T1, T2>(Func<T2, T1> func) => WeakDeserializer.AddFactory(func);

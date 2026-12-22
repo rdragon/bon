@@ -62,7 +62,7 @@ internal sealed class RecordDeserializer(
 
         arguments[index] = GetSkipper(sourceMembers, int.MaxValue);
 
-        return (Read<T>)ReaderFactories[typeof(T)].Method.Invoke(null, arguments)!;
+        return (Read<T>)ReaderFactories[typeof(T)].Method.InvokeUnwrapped(null, arguments)!;
     }
 
     private Action<BonInput>? GetSkipper(MemberCollection sourceMembers, int maxId)

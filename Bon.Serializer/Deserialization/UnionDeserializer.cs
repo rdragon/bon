@@ -23,7 +23,7 @@ internal sealed class UnionDeserializer(
 
                 deserializers[member.Id] = (Read<T?>)this.GetPrivateMethod(nameof(GetRecordDeserializer))
                     .MakeGenericMethod(typeof(T), type)
-                    .Invoke(this, [member.Schema])!;
+                    .InvokeUnwrapped(this, [member.Schema])!;
             }
             else
             {

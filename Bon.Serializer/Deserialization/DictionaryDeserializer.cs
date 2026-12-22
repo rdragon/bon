@@ -26,7 +26,7 @@ internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore
 
         return (Delegate?)this.GetPrivateMethod(nameof(TryCreateDictionaryReaderFor))
             .MakeGenericMethod(keyType, valueType)
-            .Invoke(this, [entrySchema, targetType])!;
+            .InvokeUnwrapped(this, [entrySchema, targetType])!;
     }
 
     private static bool IsArrayOfEntries(Schema schema, out Schema? entrySchema)
