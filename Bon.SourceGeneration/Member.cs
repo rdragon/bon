@@ -13,6 +13,11 @@ namespace Bon.SourceGeneration
         public string Name { get; }
 
         /// <summary>
+        /// The name of the member as it should be written in code. Only differs from <see cref="Name"/> for keywords, e.g. "@class".
+        /// </summary>
+        public string Identifier => Name.EscapeKeyword();
+
+        /// <summary>
         /// The ID of this member as defined in the BonMember attribute.
         /// </summary>
         public int Id { get; }

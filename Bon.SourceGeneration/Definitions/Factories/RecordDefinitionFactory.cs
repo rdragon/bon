@@ -17,12 +17,12 @@ namespace Bon.SourceGeneration.Definitions.Factories
         public RecordDefinition GetRecordDefinitionWithoutMembers(SymbolInfo symbolInfo)
         {
             var symbol = symbolInfo.Symbol;
-            var isConcreteType = symbolInfo.TypeArguments.All(arg => !(arg is ITypeParameterSymbol));
+            var isConcreteType = IsConcreteType(symbol);
             var isValueType = symbol.IsValueType;
             var isNullable = symbolInfo.IsNullable;
             var hasOnDeserialized = HasOnDeserialized(symbolInfo);
 
-            if (!symbol.IsAccessible())
+            if (!symbol.IsAccessibleType())
             {
                 throw new SourceGenerationException($"Type '{symbol}' should be public or internal.", 1124, symbol);
             }
@@ -37,13 +37,29 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 isNullable);
         }
 
+        /// <summary>
+        /// Whether the type arguments of the type and of the types it is nested in are all known.
+        /// </summary>
+        private static bool IsConcreteType(ITypeSymbol symbol)
+        {
+            for (var type = symbol as INamedTypeSymbol; type != null; type = type.ContainingType)
+            {
+                if (type.TypeArguments.Any(argument => argument is ITypeParameterSymbol))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private bool HasOnDeserialized(SymbolInfo symbolInfo)
         {
             // The first method found is the one that is called by the generated code.
             return GetTypeAndBaseTypes(symbolInfo.Symbol)
                 .SelectMany(type => type.GetMembers("OnDeserialized"))
                 .OfType<IMethodSymbol>()
-                .Where(method => method.Parameters.Length == 0 && _definitionFactory.IsAccessible(method))
+                .Where(method => method.Parameters.Length == 0 && !method.IsGenericMethod && _definitionFactory.IsAccessible(method))
                 .TryGetFirst(out var onDeserialized) && !onDeserialized.IsStatic;
         }
 
@@ -261,9 +277,9 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
         private bool HasAccessibleSetter(IReadOnlyList<ISymbol> declarations)
         {
-            if (declarations[0] is IFieldSymbol)
+            if (declarations[0] is IFieldSymbol field)
             {
-                return true;
+                return !field.IsReadOnly;
             }
 
             // An override does not have to repeat the setter.

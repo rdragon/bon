@@ -37,11 +37,11 @@ namespace Bon.SourceGeneration.CodeGenerators
         private void AddFactoryMethod(RecordDefinition definition)
         {
             var number = ++_counter;
-            var parameterText = string.Join(", ", definition.Members.Select(member => $"{member.Definition.Type} {member.Name}"));
+            var parameterText = string.Join(", ", definition.Members.Select(member => $"{member.Definition.Type} {member.Identifier}"));
 
             var argumentText = string.Join(", ", definition.Members
                 .Where(member => !member.IsVirtual)
-                .Select(member => $"{member.Name} = {member.Name}"));
+                .Select(member => $"{member.Identifier} = {member.Identifier}"));
 
             _codeGenerator.AddMethod(
                 $"private static {definition.TypeNonNullable} Construct{number}({parameterText})",

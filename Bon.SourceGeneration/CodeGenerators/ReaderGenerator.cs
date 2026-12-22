@@ -36,7 +36,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 _codeGenerator.AddStatement(
                     $"bonFacade.AddDeserializer(" +
                     $"typeof({definition.TypeForWriter}), " +
-                    $"(Bon.Serializer.Deserialization.Read<{definition.Type}>){GetMethodName(definition.IsNullable, id)});");
+                    $"(global::Bon.Serializer.Deserialization.Read<{definition.Type}>){GetMethodName(definition.IsNullable, id)});");
             }
         }
 
@@ -106,7 +106,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
         }
 
-        private static string ReadByte() => "NativeSerializer.ReadByte(input.Reader)";
+        private static string ReadByte() => "global::Bon.Serializer.Serialization.NativeSerializer.ReadByte(input.Reader)";
 
         private void AddReadMethodForNullableRecord(RecordDefinition definition, int id)
         {
@@ -150,11 +150,11 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             var method = StartReadMethod(id, definition);
 
-            method.Add($"if (IntSerializer.ReadCount(input.Reader) is not int count) return null;");
+            method.Add($"if (global::Bon.Serializer.Serialization.IntSerializer.ReadCount(input.Reader) is not int count) return null;");
 
             if (definition.ReadCollectionType == ReadCollectionType.Array && definition.ElementDefinition.Type == "byte")
             {
-                method.Add("return NativeReader.ReadBytes(input.Reader, count);");
+                method.Add("return global::Bon.Serializer.Serialization.NativeReader.ReadBytes(input.Reader, count);");
                 AddMethod(method);
 
                 return;
@@ -191,7 +191,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var method = StartReadMethod(id, definition);
 
-            method.Add($"if (IntSerializer.ReadCount(input.Reader) is not int count) return null;");
+            method.Add($"if (global::Bon.Serializer.Serialization.IntSerializer.ReadCount(input.Reader) is not int count) return null;");
 
             method.Add($"var dictionary = {definition.GetConstructor("count")};");
             method.Add("for (var i = 0; i < count; i++)");
@@ -202,7 +202,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.KeyDefinition.IsNullable)
             {
-                method.Add("if (key == null) throw new DeserializationFailedException(\"A dictionary key is null.\");");
+                method.Add("if (key == null) throw new global::Bon.Serializer.DeserializationFailedException(\"A dictionary key is null.\");");
             }
 
             method.Add("dictionary[key] = value;");
@@ -242,7 +242,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             var method = StartReadMethod(id, definition);
 
-            method.Add($"return (IntSerializer.Read(input.Reader) is int id) ? ReadNow{id}(input, id) : null;");
+            method.Add($"return (global::Bon.Serializer.Serialization.IntSerializer.Read(input.Reader) is int id) ? ReadNow{id}(input, id) : null;");
 
             AddMethod(method);
             AddReadNowMethod(definition, id);
@@ -259,17 +259,17 @@ namespace Bon.SourceGeneration.CodeGenerators
                 method.Add($"{member.Id} => {Read(member.Definition)},");
             }
 
-            method.Add("_ => throw new InvalidOperationException(),");
+            method.Add("_ => throw new global::System.InvalidOperationException(),");
             method.Add("};");
 
             AddMethod(method);
         }
 
         private static List<string> StartReadMethod(int id, IDefinition definition) =>
-            new List<string> { $"private static {definition.Type} {GetMethodName(definition.IsNullable, id)}(BonInput input)", "{" };
+            new List<string> { $"private static {definition.Type} {GetMethodName(definition.IsNullable, id)}(global::Bon.Serializer.Deserialization.BonInput input)", "{" };
 
         private static List<string> StartReadNowMethod(int id, string type) =>
-            new List<string> { $"private static {type} ReadNow{id}(BonInput input, int id)", "{" };
+            new List<string> { $"private static {type} ReadNow{id}(global::Bon.Serializer.Deserialization.BonInput input, int id)", "{" };
 
         private void AddMethod(IReadOnlyList<string> lines)
         {
@@ -282,7 +282,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             switch (definition)
             {
                 case NativeDefinition native:
-                    return $"NativeSerializer.Read{native.TypeAlphanumeric}(input.Reader)";
+                    return $"global::Bon.Serializer.Serialization.NativeSerializer.Read{native.TypeAlphanumeric}(input.Reader)";
 
                 default:
                     return Read(GetId(definition), definition.IsNullable);

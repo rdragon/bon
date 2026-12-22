@@ -11,7 +11,7 @@ namespace Bon.SourceGeneration.Definitions
 
         /// <summary>
         /// The identifier that resolves to the schema for this type.
-        /// For example, "Schema.Int".
+        /// For example, "global::Bon.Serializer.Schemas.Schema.Int".
         /// </summary>
         public string SchemaIdentifier { get; }
 

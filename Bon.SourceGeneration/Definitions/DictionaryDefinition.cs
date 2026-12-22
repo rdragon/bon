@@ -43,7 +43,7 @@ namespace Bon.SourceGeneration.Definitions
 
         public string GetConstructor(string count)
         {
-            return $"new Dictionary<{KeyDefinition.Type}, {ValueDefinition.Type}>({count})";
+            return $"new global::System.Collections.Generic.Dictionary<{KeyDefinition.Type}, {ValueDefinition.Type}>({count})";
         }
 
         public override IEnumerable<IDefinition> GetInnerDefinitions()

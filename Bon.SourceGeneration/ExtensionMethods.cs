@@ -1,5 +1,6 @@
 ﻿using Bon.SourceGeneration.Definitions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -41,7 +42,7 @@ namespace Bon.SourceGeneration
                 symbol = named.TypeArguments[0];
             }
 
-            var fullName = symbol is IArrayTypeSymbol ? "System.Array" : $"{symbol.ContainingNamespace}.{symbol.MetadataName}";
+            var fullName = (symbol as IArrayTypeSymbol)?.IsSZArray == true ? SymbolInfo.ArrayFullName : $"{symbol.ContainingNamespace}.{symbol.MetadataName}";
             var typeArguments = GetTypeArguments(symbol);
 
             return new SymbolInfo
@@ -88,7 +89,7 @@ namespace Bon.SourceGeneration
         {
             if (symbol is IArrayTypeSymbol arraySymbol)
             {
-                return $"{GetTypeName(arraySymbol.ElementType)}[]";
+                return $"{GetTypeName(arraySymbol.ElementType)}[{new string(',', arraySymbol.Rank - 1)}]";
             }
 
             if (symbol is INamedTypeSymbol named)
@@ -98,19 +99,40 @@ namespace Bon.SourceGeneration
                     return GetTypeName(named.TypeArguments[0]) + "?";
                 }
 
+                // This is also true for a non-generic type inside a generic type.
                 if (named.IsGenericType)
                 {
-                    var arguments = string.Join(", ", named.TypeArguments.Select(GetTypeName));
-
                     return symbol.IsTupleType ?
-                        $"({arguments})" :
-                        $"{symbol.ContainingNamespace}.{symbol.Name}<{arguments}>";
+                        $"({GetTypeArgumentNames(named)})" :
+                        GetGenericTypeName(named);
                 }
             }
 
             return symbol.WithNullableAnnotation(NullableAnnotation.None).ToString();
         }
 
+        private static string GetTypeArgumentNames(INamedTypeSymbol symbol) => string.Join(", ", symbol.TypeArguments.Select(GetTypeName));
+
+        /// <summary>
+        /// Returns the name of a type that is generic or that is nested in a generic type.
+        /// </summary>
+        private static string GetGenericTypeName(INamedTypeSymbol symbol)
+        {
+            var prefix =
+                symbol.ContainingType != null ? GetGenericTypeName(symbol.ContainingType) + "." :
+                symbol.ContainingNamespace.IsGlobalNamespace ? "" :
+                symbol.ContainingNamespace + ".";
+
+            var suffix = symbol.TypeArguments.Length > 0 ? $"<{GetTypeArgumentNames(symbol)}>" : "";
+
+            return prefix + EscapeKeyword(symbol.Name) + suffix;
+        }
+
+        /// <summary>
+        /// Returns how the name should be written in code, for example "@class" for "class".
+        /// </summary>
+        public static string EscapeKeyword(this string name) =>
+            SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
 
         public static void RequireAll<T>(this IEnumerable<T> enumerable, Func<T, bool> condition)
         {
@@ -173,6 +195,22 @@ namespace Bon.SourceGeneration
         {
             var typedConstants = attributeData.NamedArguments.Where(pair => pair.Key == name).Select(pair => pair.Value);
             return typedConstants.TryGetFirst(out var typedConstant) ? (T)typedConstant.Value : default;
+        }
+
+        /// <summary>
+        /// Whether the type and all the types it is nested in are accessible.
+        /// </summary>
+        public static bool IsAccessibleType(this ITypeSymbol symbol)
+        {
+            for (var type = symbol; type != null; type = type.ContainingType)
+            {
+                if (!type.IsAccessible())
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public static bool IsAccessible(this ISymbol symbol) =>

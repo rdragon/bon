@@ -22,7 +22,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             definitions = GetAllDefinitions(definitions);
 
             _codeGenerator.AddMethod(
-                "public void LoadSchemas(Action<Type, Schema> onSchemaLoaded)",
+                "public void LoadSchemas(global::System.Action<global::System.Type, global::Bon.Serializer.Schemas.Schema> onSchemaLoaded)",
                 "{");
 
             foreach (var definition in definitions)
@@ -69,7 +69,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             var layoutId = GetLayoutId(definition);
 
             _codeGenerator.AppendClassBody(
-                $"var schema{id} = Schema.Create(SchemaType.{definition.SchemaType}, layoutId: {layoutId});");
+                $"var schema{id} = global::Bon.Serializer.Schemas.Schema.Create(global::Bon.Serializer.Schemas.SchemaType.{definition.SchemaType}, layoutId: {layoutId});");
         }
 
         private int GetLayoutId(IDefinition definition)
@@ -127,7 +127,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private string GetMemberArgument(IMember member)
         {
-            return $"new SchemaMember({member.Id}, {GetSchemaArgument(member.Definition)})";
+            return $"new global::Bon.Serializer.Schemas.SchemaMember({member.Id}, {GetSchemaArgument(member.Definition)})";
         }
 
         private void PushSchema(IDefinition definition)

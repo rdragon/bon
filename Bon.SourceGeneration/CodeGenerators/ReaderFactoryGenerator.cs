@@ -40,26 +40,26 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var parameters = Enumerable.Range(0, members.Count)
                 .SelectMany(i => new[] {
-                    $"Action<BonInput> skip{i}",
-                    $"Func<Delegate> createReader{i}" })
-                .Concat(new[] { "Action<BonInput> skipRest" });
+                    $"global::System.Action<global::Bon.Serializer.Deserialization.BonInput> skip{i}",
+                    $"global::System.Func<global::System.Delegate> createReader{i}" })
+                .Concat(new[] { "global::System.Action<global::Bon.Serializer.Deserialization.BonInput> skipRest" });
 
             var parameterText = string.Join(", ", parameters);
             var methodName = $"CreateReader{index}";
 
             _codeGenerator.AddMethod(
-                $"private static Read<{definition.Type}> {methodName}({parameterText})",
+                $"private static global::Bon.Serializer.Deserialization.Read<{definition.Type}> {methodName}({parameterText})",
                 "{");
 
             for (int i = 0; i < members.Count; i++)
             {
                 _codeGenerator.AppendClassBody(
-                    $"Read<{members[i].Definition.Type}> read{i} = null!;");
+                    $"global::Bon.Serializer.Deserialization.Read<{members[i].Definition.Type}> read{i} = null!;");
             }
 
             _codeGenerator.AppendClassBody(
                 "",
-                "return (BonInput input) =>",
+                "return (global::Bon.Serializer.Deserialization.BonInput input) =>",
                 "{");
 
             if (members.Count > 0)
@@ -71,7 +71,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 for (int i = 0; i < members.Count; i++)
                 {
                     _codeGenerator.AppendClassBody(
-                        $"read{i} = (Read<{members[i].Definition.Type}>)createReader{i}();");
+                        $"read{i} = (global::Bon.Serializer.Deserialization.Read<{members[i].Definition.Type}>)createReader{i}();");
                 }
 
                 _codeGenerator.AppendClassBody(
@@ -101,7 +101,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 "};",
                 "}");
 
-            _codeGenerator.AddStatement($"bonFacade.AddReaderFactory(typeof({definition.Type}), (Delegate){methodName});");
+            _codeGenerator.AddStatement($"bonFacade.AddReaderFactory(typeof({definition.Type}), (global::System.Delegate){methodName});");
         }
     }
 }

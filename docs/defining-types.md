@@ -160,7 +160,7 @@ Generic classes work, but only *closed* types that appear in at least one non-ge
 | --- | --- |
 | Native | `string`, `bool`, `char`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal` |
 | Library | `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `ValueTuple<T1,T2>`, `ValueTuple<T1,T2,T3>` |
-| Collections | `T[]`, `List<T>`, `IList<T>`, `IReadOnlyList<T>`, `ICollection<T>`, `IReadOnlyCollection<T>`, `IEnumerable<T>`, `Dictionary<TKey,TValue>`, `IDictionary<TKey,TValue>`, `IReadOnlyDictionary<TKey,TValue>` |
+| Collections | `T[]` (also jagged, but not multidimensional), `List<T>`, `IList<T>`, `IReadOnlyList<T>`, `ICollection<T>`, `IReadOnlyCollection<T>`, `IEnumerable<T>`, `Dictionary<TKey,TValue>`, `IDictionary<TKey,TValue>`, `IReadOnlyDictionary<TKey,TValue>` |
 | Your types | Classes, structs, records, interfaces and abstract classes marked `[BonObject]`; enums |
 
 Nullable versions of all value types (`int?`, `Guid?`, `(int, int)?`, ...) and nullable reference types are supported. All collections are stored the same way, so changing a `List<T>` into a `T[]` is a compatible change. How the types are laid out in a message is described in [the BON format](format.md).

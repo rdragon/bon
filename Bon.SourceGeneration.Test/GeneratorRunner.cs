@@ -69,6 +69,28 @@ internal static class GeneratorRunner
     }
 
     /// <summary>
+    /// Runs the generator on the old code, and then runs the same generator on the new code.
+    /// Returns the single file that was generated for the new code.
+    /// </summary>
+    public static string RunAfterEdit(string oldCode, string newCode)
+    {
+        var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
+        var oldTree = CSharpSyntaxTree.ParseText(Header + oldCode, parseOptions);
+        var newTree = CSharpSyntaxTree.ParseText(Header + newCode, parseOptions);
+        var compilation = CSharpCompilation.Create(
+            "GeneratorInput",
+            [oldTree],
+            References.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        var driver = CSharpGeneratorDriver.Create(CreateGenerator())
+            .RunGenerators(compilation)
+            .RunGenerators(compilation.ReplaceSyntaxTree(oldTree, newTree));
+
+        return Assert.Single(driver.GetRunResult().GeneratedTrees).ToString();
+    }
+
+    /// <summary>
     /// Can be added to the code of a library to give the code that is passed to the generator access to its internal members.
     /// </summary>
     public const string InternalsVisible = "// InternalsVisible\n";

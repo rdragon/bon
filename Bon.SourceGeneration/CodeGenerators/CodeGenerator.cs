@@ -59,11 +59,11 @@ namespace Bon.SourceGeneration.CodeGenerators
                 "",
                 $"namespace {contextClass.NamespaceName};",
                 "",
-                $"sealed partial class {contextClass.ClassName} : IBonSerializerContext",
+                $"sealed partial class {contextClass.ClassName} : global::Bon.Serializer.IBonSerializerContext",
                 "{",
-                "public ISourceGenerationContext SourceGenerationContext => MySourceGenerationContext.Default;",
+                "public global::Bon.Serializer.ISourceGenerationContext SourceGenerationContext => MySourceGenerationContext.Default;",
                 "",
-                "private sealed class MySourceGenerationContext : ISourceGenerationContext",
+                "private sealed class MySourceGenerationContext : global::Bon.Serializer.ISourceGenerationContext",
                 "{",
                 "private const byte NULL = 255;",
                 "private const byte NOT_NULL = 254;",
@@ -73,7 +73,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private void EndClass()
         {
-            AddMethod("public void Run(BonFacade bonFacade)", "{");
+            AddMethod("public void Run(global::Bon.Serializer.BonFacade bonFacade)", "{");
             _class.AddRange(_runMethod);
             AppendClassBody("}", "}", "}");
         }

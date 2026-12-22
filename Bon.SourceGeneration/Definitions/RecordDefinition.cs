@@ -88,7 +88,8 @@ namespace Bon.SourceGeneration.Definitions
             }
 
             // IsConcreteType is determined by Type.
-            if (HasValidConstructor != other.HasValidConstructor)
+            if (HasValidConstructor != other.HasValidConstructor ||
+                HasOnDeserialized != other.HasOnDeserialized)
             {
                 return false;
             }
@@ -98,7 +99,8 @@ namespace Bon.SourceGeneration.Definitions
 
         public override void AppendHashCode(AncestorCollection ancestors, ref int hashCode)
         {
-            hashCode = hashCode.AddHashOf(HasValidConstructor);
+            hashCode = hashCode.AddHashOf(HasValidConstructor)
+                .AddHashOf(HasOnDeserialized);
             base.AppendHashCode(ancestors, ref hashCode);
         }
 
@@ -112,7 +114,7 @@ namespace Bon.SourceGeneration.Definitions
 
         protected override IEnumerable<IRecursiveEquatable> GetInnerObjects() => Members;
 
-        public override string TypeForWriter => IsReferenceType && !IsNullable ? $"NotNull<{Type}>" : Type;
+        public override string TypeForWriter => IsReferenceType && !IsNullable ? $"global::Bon.Serializer.NotNull<{Type}>" : Type;
 
         public ICriticalDefinition SwapNullability() =>
             new RecordDefinition(

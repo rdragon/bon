@@ -1,0 +1,105 @@
+namespace Bon.SourceGeneration.Test;
+
+/// <summary>
+/// Checks that the generated code compiles for types that are easy to get wrong.
+/// </summary>
+public sealed class GeneratedCodeTest : DiagnosticTestBase
+{
+    [Theory]
+    [InlineData("int[][]")]
+    [InlineData("int[]?[]?[]")]
+    [InlineData("byte[][]")]
+    [InlineData("int?[][]")]
+    [InlineData("List<int[]>[]")]
+    [InlineData("List<int>[][]")]
+    [InlineData("(int, string)[][]")]
+    [InlineData("Dictionary<string, int[][]>")]
+    [InlineData("IReadOnlyList<int[][]>")]
+    public void JaggedArray(string type) =>
+        RequireSuccess($$"""[BonObject] public sealed class A { [BonMember(1)] public {{type}} X { get; set; } = null!; }""");
+
+    [Fact]
+    public void MultidimensionalArrayIsRejected() => RequireError(
+        8468,
+        "[BonObject] public sealed class A { [BonMember(1)] public int[,] X { get; set; } = null!; }",
+        "int[*,*]");
+
+    [Fact]
+    public void MembersNamedAfterKeywords() => RequireSuccess("""
+        [BonObject] public sealed class A { [BonMember(1)] public int @class { get; set; } [BonMember(2)] public int @int; }
+        [BonObject] public sealed record B([property: BonMember(1)] int @event);
+        [BonObject] public sealed class @struct { [BonMember(1)] public @struct? X { get; set; } }
+        """);
+
+    [Fact]
+    public void GenericTypeNamedAfterKeyword() => RequireSuccess("""
+        [BonObject] public sealed class @class<T> { [BonMember(1)] public T X { get; set; } = default!; }
+        [BonObject] public sealed class A { [BonMember(1)] public @class<int>? X { get; set; } }
+        """);
+
+    [Fact]
+    public void GenericTypeInsideOtherType() => RequireSuccess("""
+        public static class Outer { [BonObject] public sealed class Inner<T> { [BonMember(1)] public T X { get; set; } = default!; } }
+        [BonObject] public sealed class A { [BonMember(1)] public Outer.Inner<int>? X { get; set; } }
+        """);
+
+    [Fact]
+    public void TypeInsideGenericType() => RequireSuccess("""
+        public static class Outer<T>
+        {
+            [BonObject] public sealed class Inner { [BonMember(1)] public T X { get; set; } = default!; }
+            [BonObject] public sealed class Inner<T2> { [BonMember(1)] public T X { get; set; } = default!; [BonMember(2)] public T2 Y { get; set; } = default!; }
+        }
+        [BonObject] public sealed class A
+        {
+            [BonMember(1)] public Outer<int>.Inner? X { get; set; }
+            [BonMember(2)] public Outer<string>.Inner? Y { get; set; }
+            [BonMember(3)] public Outer<string>.Inner<int>? Z { get; set; }
+        }
+        """);
+
+    [Fact]
+    public void EnumInsideGenericType() => RequireSuccess("""
+        public static class Outer<T> { public enum E { X } }
+        [BonObject] public sealed class A { [BonMember(1)] public Outer<int>.E X { get; set; } }
+        """);
+
+    [Fact]
+    public void ReadOnlyFieldWithoutConstructorIsRejected() => RequireError(
+        6172,
+        "[BonObject] public sealed class A { [BonMember(1)] public readonly int X; }",
+        "Member 'X' of class 'TestNamespace.A' does not have an accessible setter.");
+
+    [Fact]
+    public void ReadOnlyFieldWithConstructor() => RequireSuccess(
+        "[BonObject] public sealed class A(int x) { [BonMember(1)] public readonly int X = x; }");
+
+    [Fact]
+    public void PublicTypeInsidePrivateTypeIsRejected() => RequireError(
+        1124,
+        "public class Outer { private class Middle { [BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } } } }",
+        "should be public or internal");
+
+    [Fact]
+    public void GenericOnDeserializedIsNotCalled() => RequireSuccess(
+        "[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } public void OnDeserialized<T>() { } }");
+
+    [Fact]
+    public void StructsImplementingInterface() => RequireSuccess("""
+        [BonObject] [BonInclude(1, typeof(A))] [BonInclude(2, typeof(B))] public interface I { }
+        [BonObject] public struct A : I { [BonMember(1)] public int X { get; set; } }
+        [BonObject] public struct B : I { [BonMember(1)] public I? X { get; set; } }
+        """);
+
+    [Theory]
+    [InlineData("Schema")]
+    [InlineData("Type")]
+    [InlineData("Action")]
+    [InlineData("List")]
+    [InlineData("Delegate")]
+    [InlineData("SchemaType")]
+    [InlineData("BonInput")]
+    [InlineData("Read")]
+    public void TypeWithNameThatTheGeneratedCodeUses(string name) => RequireSuccess(
+        $$"""[BonObject] public sealed class {{name}} { [BonMember(1)] public int X { get; set; } }""");
+}

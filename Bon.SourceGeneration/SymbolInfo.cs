@@ -10,6 +10,12 @@ namespace Bon.SourceGeneration
     internal sealed class SymbolInfo
     {
         /// <summary>
+        /// The <see cref="FullName"/> of every one-dimensional array.
+        /// This is not the name of a real type, so that it can be distinguished from the class <see cref="Array"/>.
+        /// </summary>
+        public const string ArrayFullName = "[]";
+
+        /// <summary>
         /// For value types the non-nullable version of the type.
         /// </summary>
         public ITypeSymbol Symbol { get; set; }
@@ -26,7 +32,7 @@ namespace Bon.SourceGeneration
         {
             switch (FullName)
             {
-                case "System.Array": return new ArrayInfo(ReadCollectionType.Array, CollectionType.Array);
+                case ArrayFullName: return new ArrayInfo(ReadCollectionType.Array, CollectionType.Array);
                 case "System.Collections.Generic.List`1": return new ArrayInfo(ReadCollectionType.List, CollectionType.List);
                 case "System.Collections.Generic.IList`1": return new ArrayInfo(ReadCollectionType.List, CollectionType.List);
                 case "System.Collections.Generic.IReadOnlyList`1": return new ArrayInfo(ReadCollectionType.Array, CollectionType.List);

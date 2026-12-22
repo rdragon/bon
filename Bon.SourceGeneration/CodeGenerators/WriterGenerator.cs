@@ -134,7 +134,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private void WriteByte(List<string> method, string value)
         {
-            method.Add($"NativeSerializer.WriteByte(writer, {value});");
+            method.Add($"global::Bon.Serializer.Serialization.NativeSerializer.WriteByte(writer, {value});");
         }
 
         private void AddWriteMethodForRecord(RecordDefinition definition, int id)
@@ -150,7 +150,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             foreach (var member in definition.Members)
             {
-                Write(method, member.Definition, member.IsVirtual ? "null" : $"value.{member.Name}");
+                Write(method, member.Definition, member.IsVirtual ? "null" : $"value.{member.Identifier}");
             }
         }
 
@@ -162,7 +162,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add("if (value is null)");
             method.Add("{");
-            method.Add($"IntSerializer.WriteNull(writer);");
+            method.Add($"global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
             method.Add("return;");
             method.Add("}");
             method.AddEmptyLine();
@@ -179,14 +179,14 @@ namespace Bon.SourceGeneration.CodeGenerators
                 var typeCheck = member.Definition.IsReferenceType ? $" when obj.GetType() == typeof({type})" : "";
 
                 method.Add($"case {type} obj{typeCheck}:");
-                method.Add($"IntSerializer.Write(writer, {member.Id});");
+                method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, {member.Id});");
                 Write(method, member.Definition, "obj");
                 method.Add("break;");
                 method.AddEmptyLine();
             }
 
             method.Add($"default:");
-            method.Add($"throw new InvalidOperationException($\"Cannot serialize '{{value.GetType()}}' as '{definition.Type}' because this type has not been registered via the [BonInclude] attribute.\");");
+            method.Add($"throw new global::System.InvalidOperationException($\"Cannot serialize '{{value.GetType()}}' as '{definition.Type}' because this type has not been registered via the [BonInclude] attribute.\");");
             method.Add("}");
 
             AddMethod(method);
@@ -200,7 +200,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add("if (values is null)");
             method.Add("{");
-            method.Add("IntSerializer.WriteNull(writer);");
+            method.Add("global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
             method.Add("return;");
             method.Add("}");
             method.AddEmptyLine();
@@ -216,7 +216,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             method.Add($"var count = {values}.{GetCountMemberName(collectionType)};");
-            method.Add($"IntSerializer.Write(writer, count);");
+            method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
 
             if (collectionType == CollectionType.Array && definition.ElementDefinition.Type == "byte")
             {
@@ -242,13 +242,13 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add("if (dictionary is null)");
             method.Add("{");
-            method.Add("IntSerializer.WriteNull(writer);");
+            method.Add("global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
             method.Add("return;");
             method.Add("}");
             method.AddEmptyLine();
 
             method.Add("var count = dictionary.Count;");
-            method.Add($"IntSerializer.Write(writer, count);");
+            method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
             method.Add("var actualCount = 0;");
             method.AddEmptyLine();
             method.Add("foreach (var (key, value) in dictionary)");
@@ -260,7 +260,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             method.AddEmptyLine();
             method.Add("if (actualCount != count)");
             method.Add("{");
-            method.Add("throw new InvalidOperationException(\"Dictionary was modified.\");");
+            method.Add("throw new global::System.InvalidOperationException(\"Dictionary was modified.\");");
             method.Add("}");
 
             AddMethod(method);
@@ -309,7 +309,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         }
 
         private static List<string> StartWriteMethod(int id, IDefinition definition, string parameterName) =>
-            new List<string> { $"public static void {GetMethodName(definition, id)}(BinaryWriter writer, {definition.Type} {parameterName})", "{" };
+            new List<string> { $"public static void {GetMethodName(definition, id)}(global::System.IO.BinaryWriter writer, {definition.Type} {parameterName})", "{" };
 
         /// <param name="lines">The lines of a method, but without the closing brace.</param>
         private void AddMethod(IReadOnlyList<string> lines)

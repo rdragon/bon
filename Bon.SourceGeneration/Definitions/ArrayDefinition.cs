@@ -42,12 +42,22 @@ namespace Bon.SourceGeneration.Definitions
         {
             if (ReadCollectionType == ReadCollectionType.Array)
             {
-                return $"new {ElementDefinition.Type}[{count}]";
+                // The count belongs to the first pair of brackets: an array of int[] is created by "new int[count][]".
+                var innerType = ElementDefinition.Type;
+                var suffix = "";
+
+                while (innerType.EndsWith("[]"))
+                {
+                    innerType = innerType.Substring(0, innerType.Length - 2);
+                    suffix += "[]";
+                }
+
+                return $"new {innerType}[{count}]{suffix}";
             }
 
             if (ReadCollectionType == ReadCollectionType.List)
             {
-                return $"new List<{ElementDefinition.Type}>({count})";
+                return $"new global::System.Collections.Generic.List<{ElementDefinition.Type}>({count})";
             }
 
             throw new InvalidOperationException();
