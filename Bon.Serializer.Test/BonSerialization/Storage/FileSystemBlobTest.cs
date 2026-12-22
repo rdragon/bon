@@ -171,6 +171,20 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
         Assert.False(File.Exists(_path));
     }
 
+    /// <summary>
+    /// The exception contains the path, which makes it easy to find a mistake in the path.
+    /// </summary>
+    [Fact]
+    public async Task ReadOnlyBlobInMissingFolderFails()
+    {
+        var blob = new FileSystemBlob(Path.Combine(_path, "layouts"), readOnly: true);
+
+        var exception = await Assert.ThrowsAsync<DirectoryNotFoundException>(
+            () => BonSerializer.CreateAsync(new TestBonSerializerContext(), blob));
+
+        Assert.Contains(_path, exception.Message);
+    }
+
     [Fact]
     public async Task ReadOnlyBlobCanBeLoadedWhileAnotherProcessReadsTheFile()
     {

@@ -63,7 +63,15 @@ public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IB
             return new FileStream(_path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         }
 
-        // Do not ask for write access, as the application might not have it. A missing file is treated as an empty file.
-        return File.Exists(_path) ? new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read) : new MemoryStream();
+        try
+        {
+            // Do not ask for write access, as the application might not have it.
+            return new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        }
+        catch (FileNotFoundException)
+        {
+            // A missing file is treated as an empty file. A missing folder is not, as that is most likely a mistake in the path.
+            return new MemoryStream();
+        }
     }
 }
