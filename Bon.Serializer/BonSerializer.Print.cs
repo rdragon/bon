@@ -46,7 +46,11 @@ partial class BonSerializer
     public string PrintSchema(byte[] message, bool printFullSchema = true)
     {
         var reader = new BinaryReader(new MemoryStream(message));
-        var schema = ReadSchema(reader);
+        return PrintSchema(ReadSchema(reader), printFullSchema);
+    }
+
+    private static string PrintSchema(Schema schema, bool printFullSchema)
+    {
         return printFullSchema ? new FullSchemaPrinter().Print(schema) : LimitedSchemaPrinter.PrintSingleLine(schema);
     }
 
@@ -59,7 +63,7 @@ partial class BonSerializer
     /// Instead of their members, only their layout IDs are printed.
     /// If true then the schemas are printed in C# syntax (with class names including the schema type and layout ID).
     /// </param>
-    public string PrintSchema<T>(bool printFullSchema = true) => PrintSchema(Serialize<T?>(default), printFullSchema);
+    public string PrintSchema<T>(bool printFullSchema = true) => PrintSchema(_schemaStore.GetOrAddSchema(typeof(T)), printFullSchema);
 
     /// <summary>
     /// Prints the header of the provided message.

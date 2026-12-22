@@ -77,4 +77,11 @@ public sealed class EdgeCasesTest : BonSerializerTestBase
 
         Assert.Equal(turtle, BonSerializer.Deserialize<Turtle>(BonSerializer.JsonToBon(json)));
     }
+
+    [Fact]
+    public void PrintSchemaOfNumbersPrintsTheirOwnSchema()
+    {
+        Assert.Equal("int", BonSerializer.PrintSchema<int>(false));
+        Assert.Equal("ulong", BonSerializer.PrintSchema<ulong>(false));
+    }
 }
