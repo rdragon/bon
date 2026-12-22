@@ -1,10 +1,16 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
 
 
 namespace Bon.Serializer;
 
 partial class BonSerializer
 {
+    /// <summary>
+    /// The depth is equal to the maximum depth when writing JSON, so that all output of <see cref="BonToJson(byte[])"/> can be read.
+    /// </summary>
+    private static readonly JsonDocumentOptions JsonOptions = new() { MaxDepth = 1000 };
+
     /// <summary>
     /// Deserializes a value from a stream and then converts the value to a <see cref="JsonObject"/>.
     /// If unknown schema IDs are encountered then an exception is thrown.
@@ -54,7 +60,7 @@ partial class BonSerializer
     public byte[] JsonToBon(string json)
     {
         var stream = new MemoryStream();
-        var jsonNode = JsonNode.Parse(json) ?? throw new ArgumentException("Parsing returned null");
+        var jsonNode = JsonNode.Parse(json, documentOptions: JsonOptions) ?? throw new ArgumentException("Parsing returned null");
         JsonToBon(stream, jsonNode.AsObject());
 
         return stream.ToArray();

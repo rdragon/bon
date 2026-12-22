@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Bon.Serializer.Test.BonSerialization;
 
 public sealed class EdgeCasesTest : BonSerializerTestBase
@@ -29,4 +31,50 @@ public sealed class EdgeCasesTest : BonSerializerTestBase
     }
 
     [Fact] public void NestedGenericClassRoundTrip() => RoundTripFast(new WithNestedGenericClass(new Outer.Inner<int>(Int)));
+
+    // JSON
+
+    [Fact]
+    public void NullDecimalToJsonAndBack()
+    {
+        var json = BonSerializer.BonToJson(BonSerializer.Serialize<decimal?>(null));
+
+        Assert.Null(JsonNode.Parse(json)!["body"]);
+        Assert.Null(BonSerializer.Deserialize<decimal?>(BonSerializer.JsonToBon(json)));
+    }
+
+    /// <summary>
+    /// The JSON object is not converted to text in between, so the numbers keep the type they were created with.
+    /// </summary>
+    [Fact]
+    public void JsonObjectRoundTripWithoutText()
+    {
+        Run(Float); Run(NullableFloat); Run(Double); Run(NullableDouble); Run(float.NaN); Run(Decimal); Run(NullableDecimal);
+        Run(Byte); Run(SByte); Run(Short); Run(UShort); Run(Int); Run(UInt); Run(Long); Run(ULong); Run(Char); Run(NullableInt);
+        Run(NullableULong); Run(String); Run(Dog); Run(IAnimal); Run(Tuple3); Run(NullableTuple2);
+
+        void Run<T>(T value)
+        {
+            var jsonObject = BonSerializer.BonToJson(new MemoryStream(BonSerializer.Serialize(value)));
+            var stream = new MemoryStream();
+            BonSerializer.JsonToBon(stream, jsonObject);
+
+            Assert.Equal(value, BonSerializer.Deserialize<T>(stream.ToArray()));
+        }
+    }
+
+    [Fact]
+    public void DeeplyNestedValueToJsonAndBack()
+    {
+        Turtle? turtle = null;
+
+        for (var i = 0; i < 200; i++)
+        {
+            turtle = new Turtle(i, turtle);
+        }
+
+        var json = BonSerializer.BonToJson(BonSerializer.Serialize(turtle));
+
+        Assert.Equal(turtle, BonSerializer.Deserialize<Turtle>(BonSerializer.JsonToBon(json)));
+    }
 }

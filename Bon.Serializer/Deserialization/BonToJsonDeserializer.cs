@@ -31,7 +31,7 @@ internal static class BonToJsonDeserializer
             SchemaType.ULong => JsonValue.Create(NativeSerializer.ReadULong(reader)),
             SchemaType.Float => CreateFloatingPoint(NativeSerializer.ReadFloat(reader)),
             SchemaType.Double => CreateFloatingPoint(NativeSerializer.ReadDouble(reader)),
-            SchemaType.NullableDecimal => JsonValue.Create(NativeSerializer.ReadDecimal(reader)),
+            SchemaType.NullableDecimal => JsonValue.Create(NativeSerializer.ReadNullableDecimal(reader)),
 
             SchemaType.WholeNumber => JsonValue.Create(WholeNumberSerializer.Read(reader)),
             SchemaType.SignedWholeNumber => JsonValue.Create(WholeNumberSerializer.ReadSigned(reader)),

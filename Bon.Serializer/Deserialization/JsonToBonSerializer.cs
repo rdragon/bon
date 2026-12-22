@@ -109,9 +109,18 @@ internal static class JsonToBonSerializer
     /// </summary>
     private static double GetDouble(JsonNode jsonNode)
     {
-        if (jsonNode is JsonValue value && value.TryGetValue<string>(out var text))
+        if (jsonNode is JsonValue value)
         {
-            return double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+            if (value.TryGetValue<string>(out var text))
+            {
+                return double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+            }
+
+            // A node that was created from a float, instead of parsed from text, can only be read as a float.
+            if (value.TryGetValue<float>(out var number) && !value.TryGetValue<double>(out _))
+            {
+                return number;
+            }
         }
 
         return jsonNode.GetValue<double>();
