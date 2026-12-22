@@ -22,6 +22,7 @@ The source generator reports problems with your types as compiler errors with an
 | BON6172 | Member does not have an accessible setter. | Add a public or internal `set` or `init` accessor, or add a constructor that takes all serialized members. A field must not be `const`, and can only be `readonly` if there is such a constructor. |
 | BON6697 | Cannot use reserved ID. | The ID is listed in `[BonReservedMembers]`. Choose another ID. |
 | BON6948 | Multiple members with ID `n` found. | Give every member of the type a unique ID. |
+| BON7305 | The type in the `BonIncludeType` attribute must have type arguments. | Use a closed type, such as `typeof(Node<int>)` instead of `typeof(Node<>)`. |
 | BON8275 | `BonInclude` attribute with a negative ID. | Use IDs of 0 or more. |
 | BON8468 | Cannot handle type. | The type is of a kind that Bon cannot handle. Use a supported type for the member. |
 | BON8791 | The `required` keyword is not allowed on an ignored member. | Add `[BonMember]` or remove `required`. For a member of a base class you can also mark the constructor with `[SetsRequiredMembers]`. |
@@ -46,7 +47,7 @@ The source generator reports problems with your types as compiler errors with an
 
 | Exception | Message | Cause |
 | --- | --- | --- |
-| `InvalidOperationException` | No writer for `X` could be constructed. Perhaps this type is missing a `[BonObject]` attribute? | You serialized a type that Bon does not know. It lacks `[BonObject]`, it is not part of the context's project, it is `object`, or it is a generic type that does not occur in a `[BonObject]` type in a closed form. |
+| `InvalidOperationException` | No writer for `X` could be constructed. Perhaps this type is missing a `[BonObject]` attribute? | You serialized a type that Bon does not know. It lacks `[BonObject]`, it is not part of the context's project, it is `object`, or it is a generic type that does not occur in a `[BonObject]` type in a closed form. For a type in another project or a generic type, add [`[BonIncludeType(typeof(X))]`](defining-types.md#including-other-types-bonincludetype) to the context. |
 | `InvalidOperationException` | No schema for type `X` found. Perhaps this type is missing a `[BonObject]` attribute? | You deserialized to a type that Bon does not know, for the same reasons as above, or to a collection type that is not [supported](defining-types.md#supported-types), such as `HashSet<T>`. |
 | `InvalidOperationException` | Cannot serialize `X` as `Y` because this type has not been registered via the `[BonInclude]` attribute. | Add `[BonInclude(id, typeof(X))]` to `Y`. This is also needed if a base class of `X` is already listed. |
 | `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` does not have `[BonSerializerContext]`, or the generator did not run. |

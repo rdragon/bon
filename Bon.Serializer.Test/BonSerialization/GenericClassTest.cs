@@ -20,6 +20,17 @@ public sealed class GenericClassTest : BonSerializerTestBase
         Assert.Equal(value, Serialize(value).DeserializeFast<WithAnnotatedMembers>());
     }
 
+    /// <summary>
+    /// No type refers to this closed generic type. It is only listed in a BonIncludeType attribute on the context.
+    /// </summary>
+    [Fact]
+    public void TypeInBonIncludeTypeAttribute()
+    {
+        var value = new WithAnnotatedMember<Guid>(Guid.NewGuid());
+
+        Assert.Equal(value, Serialize(value).DeserializeFast<WithAnnotatedMember<Guid>>());
+    }
+
     // The type argument determines whether the member is nullable, not the question mark.
     [Fact] public void AnnotatedIntIsNotNullable() => Assert.Equal(typeof(int), GetValueSchemaType<int>());
     [Fact] public void AnnotatedNullableIntIsNullable() => Assert.Equal(typeof(int?), GetValueSchemaType<int?>());

@@ -66,6 +66,23 @@ public sealed class BonIncludeAttribute : Attribute
 public sealed class BonSerializerContextAttribute : Attribute { }
 
 /// <summary>
+/// Indicates that a type should be included in the serializer context that has this attribute.
+/// This is only needed for types that the source generator does not find by itself: types of other projects and closed generic types,
+/// if no type with a <see cref="BonObjectAttribute"/> in the project of the context refers to them.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
+public sealed class BonIncludeTypeAttribute : Attribute
+{
+    /// <param name="type">
+    /// The type to include. The types that it refers to are also included.
+    /// </param>
+    public BonIncludeTypeAttribute(Type type)
+    {
+        BonHelper.Ignore(type);
+    }
+}
+
+/// <summary>
 /// Indicates that some IDs are reserved and cannot be used as member IDs.
 /// For example, these are IDs of deleted members.
 /// </summary>

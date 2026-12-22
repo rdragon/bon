@@ -28,13 +28,27 @@ partial class BonSerializerContext : IBonSerializerContext { }
 - The class must be `partial`, and it must be in a **namespace** (a class in the global namespace produces invalid generated code).
 - Use **one context per project**. It contains every type with `[BonObject]` in the project, and the types that those refer to. The generated file is named after the class, so two contexts with the same name in one project do not work.
 - You pass an instance to `BonSerializer.CreateAsync`, see [the layout file](layout-file.md).
+- `[BonIncludeType(typeof(X))]` on the context class adds a type that the generator does not find by itself, see [below](#including-other-types-bonincludetype).
 - `[BonDebugOutput("some/directory")]` on the context class writes a copy of the generated code to that directory. Useful when the IDE shows stale generated code.
+
+### Including other types: `[BonIncludeType]`
+
+The generator does not find a type in another project, or a closed generic type, if no `[BonObject]` type in the context's project refers to it. Name such a type on the context to include it, together with the types that it refers to:
+
+```cs
+[BonSerializerContext]
+[BonIncludeType(typeof(TypeFromOtherProject))]
+[BonIncludeType(typeof(Node<long>))]
+partial class BonSerializerContext : IBonSerializerContext { }
+```
+
+The rules for the type itself do not change: it still needs `[BonObject]`. A generic type needs its type arguments, so `typeof(Node<>)` is a compile error. The attribute only has an effect on a class with `[BonSerializerContext]`.
 
 ## `[BonObject]`
 
 Put `[BonObject]` on every class, struct, record, interface, and (optionally, see [Enums](#enums)) enum that you want to serialize. The type must be `public` or `internal`.
 
-The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonInclude]`. It needs `[BonObject]` as usual, and its serialized members must be public, unless that project gives your project access to its internal members with `[InternalsVisibleTo]`.
+The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonInclude]`, or if it is listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. It needs `[BonObject]` as usual, and its serialized members must be public, unless that project gives your project access to its internal members with `[InternalsVisibleTo]`.
 
 ## `[BonMember]`
 
@@ -152,7 +166,7 @@ An enum that is used as a member of a `[BonObject]` type is picked up automatica
 
 ## Generic classes
 
-Generic classes work, but only *closed* types that appear in at least one non-generic `[BonObject]` type can be serialized. If a serializable type has a member of type `Node<int>`, then `Node<int>` can be serialized, also on its own. `Node<long>` cannot, unless it appears somewhere as well.
+Generic classes work, but only *closed* types that appear in at least one non-generic `[BonObject]` type, or in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context, can be serialized. If a serializable type has a member of type `Node<int>`, then `Node<int>` can be serialized, also on its own. `Node<long>` cannot, unless it appears somewhere as well.
 
 ## Supported types
 

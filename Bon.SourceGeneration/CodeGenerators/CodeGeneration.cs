@@ -6,7 +6,9 @@ namespace Bon.SourceGeneration.CodeGenerators
 {
     internal static class CodeGeneration
     {
-        /// <param name="foundDefinitions">All classes, structs, interfaces and enums with a BonObject attribute.</param>
+        /// <param name="foundDefinitions">
+        /// All classes, structs, interfaces and enums with a BonObject attribute, and the types in BonIncludeType attributes.
+        /// </param>
         public static CodeGeneratorOutput GetCode(IEnumerable<IDefinition> foundDefinitions, ContextClass contextClass)
         {
             DebugOutput.PrintDefinitions(foundDefinitions, "foundDefinitions.txt");

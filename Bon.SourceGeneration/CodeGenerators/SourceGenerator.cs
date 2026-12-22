@@ -27,24 +27,36 @@ namespace Bon.SourceGeneration.CodeGenerators
                 (_, _1) => true,
                 TransformBonSerializerContext);
 
+            var maybeIncludedDefinitions = context.SyntaxProvider.ForAttributeWithMetadataName(
+                "Bon.Serializer.BonSerializerContextAttribute",
+                (_, _1) => true,
+                TransformBonIncludeTypes).SelectMany((maybes, _) => maybes);
+
             var definitions = maybeDefinitions
                 .Where(maybe => maybe.HasData)
                 .Select((maybe, _) => maybe.Data)
                 .Where(definition => (definition as RecordDefinition)?.IsConcreteType != false)
                 .Collect();
 
+            var includedDefinitions = maybeIncludedDefinitions
+                .Where(maybe => maybe.HasData)
+                .Select((maybe, _) => maybe.Data)
+                .Collect();
+
             var contextClasses = maybeContextClasses.Where(maybe => maybe.HasData).Select((maybe, _) => maybe.Data);
-            var maybeOutputs = contextClasses.Combine(definitions).Select(TryGetOutput);
+            var maybeOutputs = contextClasses.Combine(definitions.Combine(includedDefinitions)).Select(TryGetOutput);
             var outputs = maybeOutputs.Where(maybe => maybe.HasData).Select((maybe, _) => maybe.Data);
 
             var diagnostics1 = maybeDefinitions.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
             var diagnostics2 = maybeContextClasses.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
             var diagnostics3 = maybeOutputs.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
+            var diagnostics4 = maybeIncludedDefinitions.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
 
             context.RegisterImplementationSourceOutput(outputs, WriteFile);
             context.RegisterImplementationSourceOutput(diagnostics1, ReportDiagnostic);
             context.RegisterImplementationSourceOutput(diagnostics2, ReportDiagnostic);
             context.RegisterImplementationSourceOutput(diagnostics3, ReportDiagnostic);
+            context.RegisterImplementationSourceOutput(diagnostics4, ReportDiagnostic);
         }
 
         private Maybe<IDefinition> TransformBonObject(GeneratorAttributeSyntaxContext context, CancellationToken _)
@@ -55,6 +67,43 @@ namespace Bon.SourceGeneration.CodeGenerators
 
                 return sourceGenerator._factory.GetDefinition((INamedTypeSymbol)symbol);
             }, context.TargetSymbol);
+        }
+
+        /// <summary>
+        /// Returns the definitions of the types in the BonIncludeType attributes of the context class.
+        /// </summary>
+        private ImmutableArray<Maybe<IDefinition>> TransformBonIncludeTypes(GeneratorAttributeSyntaxContext context, CancellationToken _)
+        {
+            var contextSymbol = context.TargetSymbol;
+
+            // Constants of another kind are null or belong to code that does not compile.
+            return contextSymbol.GetAttributes()
+                .Where(attribute => attribute.AttributeClass?.Name == "BonIncludeTypeAttribute")
+                .SelectMany(attribute => attribute.ConstructorArguments)
+                .Where(argument => argument.Kind == TypedConstantKind.Type)
+                .Select(argument => argument.Value)
+                .OfType<ITypeSymbol>()
+                .Where(type => type.TypeKind != TypeKind.Error)
+                .Select(type => GetIncludedDefinition(type, contextSymbol))
+                .ToImmutableArray();
+        }
+
+        private Maybe<IDefinition> GetIncludedDefinition(ITypeSymbol type, ISymbol contextSymbol)
+        {
+            return TryExecute((symbol, sourceGenerator) =>
+            {
+                if ((symbol as INamedTypeSymbol)?.IsUnboundGenericType == true)
+                {
+                    throw new SourceGenerationException(
+                        $"The type '{symbol}' in the BonIncludeType attribute must have type arguments.",
+                        7305,
+                        contextSymbol);
+                }
+
+                sourceGenerator._factory.Start(contextSymbol.ContainingAssembly);
+
+                return sourceGenerator._factory.GetDefinition(symbol);
+            }, type);
         }
 
         private Maybe<ContextClass> TransformBonSerializerContext(GeneratorAttributeSyntaxContext context, CancellationToken _)
@@ -88,11 +137,13 @@ namespace Bon.SourceGeneration.CodeGenerators
             }, context.TargetSymbol);
         }
 
-        private Maybe<CodeGeneratorOutput> TryGetOutput((ContextClass ContextClass, ImmutableArray<IDefinition> Definitions) tuple, CancellationToken _)
+        private Maybe<CodeGeneratorOutput> TryGetOutput(
+            (ContextClass ContextClass, (ImmutableArray<IDefinition> Found, ImmutableArray<IDefinition> Included) Definitions) tuple,
+            CancellationToken _)
         {
             return TryExecute((data, _1) =>
             {
-                return CodeGeneration.GetCode(data.Definitions, data.ContextClass);
+                return CodeGeneration.GetCode(data.Definitions.Found.Concat(data.Definitions.Included), data.ContextClass);
             }, tuple);
         }
 
