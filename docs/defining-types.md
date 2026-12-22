@@ -75,7 +75,7 @@ class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   //
 - Hiding a serialized member with `new` is a compile error, unless the new member has the same ID. In that case only the new member is serialized.
 - The [constructor with all members](#creating-instances-setters-and-constructors) needs a parameter for the inherited members as well.
 - A `required` member of a base class needs `[BonMember]` as well, unless the constructor that Bon uses is marked with `[SetsRequiredMembers]`.
-- If the base class is in another project, its serialized members must be public. `protected internal` members give a compile error, but `internal` members are silently not serialized, because the compiler hides them from Bon.
+- If the base class is in another project, its serialized members must be public, unless that project gives your project access to its internal members with `[InternalsVisibleTo]`. Without that access `protected internal` members give a compile error, but `internal` members are silently not serialized, because the compiler hides them from Bon.
 
 ## Creating instances: setters and constructors
 

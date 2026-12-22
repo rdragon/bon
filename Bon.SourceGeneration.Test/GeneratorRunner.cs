@@ -68,11 +68,27 @@ internal static class GeneratorRunner
             outputCompilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray());
     }
 
+    /// <summary>
+    /// Can be added to the code of a library to give the code that is passed to the generator access to its internal members.
+    /// </summary>
+    public const string InternalsVisible = "// InternalsVisible\n";
+
     private static MetadataReference CompileLibrary(string code)
     {
+        var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
+        var syntaxTrees = new List<SyntaxTree> { CSharpSyntaxTree.ParseText(Header + code, parseOptions) };
+
+        if (code.Contains(InternalsVisible))
+        {
+            // An assembly attribute has to be placed before the namespace, so it gets its own file.
+            syntaxTrees.Add(CSharpSyntaxTree.ParseText(
+                "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"GeneratorInput\")]",
+                parseOptions));
+        }
+
         var compilation = CSharpCompilation.Create(
             "Library",
-            [CSharpSyntaxTree.ParseText(Header + code, new CSharpParseOptions(LanguageVersion.Latest))],
+            syntaxTrees,
             References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 

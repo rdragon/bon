@@ -39,10 +39,16 @@ namespace Bon.SourceGeneration.Definitions
 
         public IDefinition Definition { get; }
 
-        public UnionMember(int id, IDefinition definition)
+        /// <summary>
+        /// The number of base classes of the type. A class always has a larger depth than the classes it derives from.
+        /// </summary>
+        public int InheritanceDepth { get; }
+
+        public UnionMember(int id, IDefinition definition, int inheritanceDepth)
         {
             Id = id;
             Definition = definition;
+            InheritanceDepth = inheritanceDepth;
         }
 
         public override string ToString() => Definition.Type;
@@ -52,12 +58,13 @@ namespace Bon.SourceGeneration.Definitions
             return
                 obj is UnionMember other &&
                 Id == other.Id &&
+                InheritanceDepth == other.InheritanceDepth &&
                 Definition.Equals(other.Definition, ancestors);
         }
 
         public void AppendHashCode(AncestorCollection ancestors, ref int hashCode)
         {
-            hashCode = hashCode.AddHashOf(Id);
+            hashCode = hashCode.AddHashOf(Id).AddHashOf(InheritanceDepth);
             Definition.AppendHashCode(ancestors, ref hashCode);
         }
     }

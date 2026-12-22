@@ -56,6 +56,21 @@ public sealed class InheritedMembersTest : BonSerializerTestBase
         }
     }
 
+    [Fact]
+    public void ImplementationsThatDeriveFromEachOther()
+    {
+        var tool = Assert.IsType<Tool>(RoundTrip(new Tool { Weight = 1 }));
+        Assert.Equal(1, tool.Weight);
+
+        var drill = Assert.IsType<Drill>(RoundTrip(new Drill { Weight = 2, Speed = 3 }));
+        Assert.Equal((2, 3), (drill.Weight, drill.Speed));
+
+        var cordlessDrill = Assert.IsType<CordlessDrill>(RoundTrip(new CordlessDrill { Weight = 4, Speed = 5, Battery = 6 }));
+        Assert.Equal((4, 5, 6), (cordlessDrill.Weight, cordlessDrill.Speed, cordlessDrill.Battery));
+
+        ITool? RoundTrip(ITool value) => Serialize(value).DeserializeFast<ITool>();
+    }
+
     private static void RequireVehicle(VehicleBase? value)
     {
         var vehicle = Assert.IsType<Vehicle>(value);

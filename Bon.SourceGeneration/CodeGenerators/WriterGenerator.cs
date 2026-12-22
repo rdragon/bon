@@ -1,6 +1,7 @@
 ﻿using Bon.SourceGeneration.Definitions;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Bon.SourceGeneration.CodeGenerators
 {
@@ -170,7 +171,8 @@ namespace Bon.SourceGeneration.CodeGenerators
             method.Add("switch (value)");
             method.Add("{");
 
-            foreach (var member in definition.Members)
+            // A class also matches the cases of its base classes, so the most derived classes should come first.
+            foreach (var member in definition.Members.OrderByDescending(member => member.InheritanceDepth).ThenBy(member => member.Id))
             {
                 method.Add($"case {member.Definition.TypeNonNullable} obj:");
                 method.Add($"IntSerializer.Write(writer, {member.Id});");

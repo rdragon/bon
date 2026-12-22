@@ -162,6 +162,23 @@ public sealed class InheritanceTest : DiagnosticTestBase
         "public abstract class Base { protected internal void OnDeserialized() { } }");
 
     [Fact]
+    public void InternalMembersOfOtherProjectAreAcceptedIfVisible()
+    {
+        var result = RequireSuccess("[BonObject] public sealed class A : Base { }", GeneratorRunner.InternalsVisible + """
+            public abstract class Base
+            {
+                [BonMember(1)] internal int X { get; set; }
+                [BonMember(2)] protected internal int Y { get; set; }
+                internal void OnDeserialized() { }
+            }
+            """);
+
+        Assert.Contains("value.X", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("value.Y", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("result.OnDeserialized()", result.GeneratedSources["Context.g.cs"]);
+    }
+
+    [Fact]
     public void ProtectedInternalMembersOfSameProjectAreAccepted() => RequireSuccess("""
         public abstract class Base { [BonMember(1)] protected internal int X { get; set; } protected internal void OnDeserialized() { } }
         [BonObject] public sealed class A : Base { }

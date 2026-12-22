@@ -14,7 +14,7 @@ The source generator reports problems with your types as compiler errors with an
 | BON1761 | Type must have a `BonObjectAttribute`. | A type that you use as a member type, or in `[BonInclude]`, needs `[BonObject]`. Types that Bon does not support at all, such as `HashSet<T>` or `Uri`, end up here as well. |
 | BON2677 | The class does not have an accessible empty constructor nor a constructor with the correct parameter names and types. | Add a parameterless constructor, or a constructor with one parameter per serialized member (same name, same type). See [Creating instances](defining-types.md#creating-instances-setters-and-constructors). |
 | BON3183 | Multiple IDs for type `X` of interface `Y` found. | List an implementation once in the `[BonInclude]` attributes. |
-| BON3348 | The `BonMember` attribute can only be used on public or internal members. | Make the member public or internal. If it is declared in another project, make it public. |
+| BON3348 | The `BonMember` attribute can only be used on public or internal members. | Make the member public or internal. If it is declared in another project, make it public or use `[InternalsVisibleTo]`. |
 | BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. |
 | BON4471 | Member cannot be serialized because it is hidden. | A member hides a serialized member of a base class. Rename one of them, or give the new member the same ID to replace the inherited one. |
 | BON5347 | Negative member IDs are not supported. | Use IDs of 0 or more. |

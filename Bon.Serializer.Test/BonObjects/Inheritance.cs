@@ -59,3 +59,28 @@ public sealed class StringPart : Part
 
 [BonObject]
 public sealed class EmptyPart : Part;
+
+// The IDs are in a different order than the inheritance hierarchy.
+[BonObject]
+[BonInclude(1, typeof(Tool))]
+[BonInclude(2, typeof(CordlessDrill))]
+[BonInclude(3, typeof(Drill))]
+public interface ITool;
+
+[BonObject]
+public class Tool : ITool
+{
+    [BonMember(1)] public int Weight { get; set; }
+}
+
+[BonObject]
+public class Drill : Tool
+{
+    [BonMember(2)] public int Speed { get; set; }
+}
+
+[BonObject]
+public sealed class CordlessDrill : Drill
+{
+    [BonMember(3)] public int Battery { get; set; }
+}
