@@ -85,9 +85,9 @@ public static class NativeSerializer
     public static decimal? ReadNullableDecimal(BinaryReader reader) => NativeReader.ReadDecimal(reader);
     public static Guid? ReadNullableGuid(BinaryReader reader) => NativeReader.ReadGuid(reader);
     public static char? ReadNullableChar(BinaryReader reader) => (char?)WholeNumberSerializer.Read(reader);
-    public static DateTime? ReadNullableDateTime(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToDateTime();
-    public static DateTimeOffset? ReadNullableDateTimeOffset(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToDateTimeOffset();
+    public static DateTime? ReadNullableDateTime(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTime();
+    public static DateTimeOffset? ReadNullableDateTimeOffset(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTimeOffset();
     public static TimeSpan? ReadNullableTimeSpan(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToTimeSpan();
-    public static DateOnly? ReadNullableDateOnly(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToDateOnly();
-    public static TimeOnly? ReadNullableTimeOnly(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToTimeOnly();
+    public static DateOnly? ReadNullableDateOnly(BinaryReader reader) => ((int?)WholeNumberSerializer.ReadSigned(reader))?.TryToDateOnly();
+    public static TimeOnly? ReadNullableTimeOnly(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToTimeOnly();
 }

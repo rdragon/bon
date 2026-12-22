@@ -240,12 +240,26 @@ internal static class ExtensionMethods
     public static long ToLong(this TimeOnly value) => value.Ticks;
     public static byte[] ToByteArray(this Guid guid) => guid.ToByteArray();
 
-    public static DateTime ToDateTime(this long value) => new(value, DateTimeKind.Utc);
-    public static DateTimeOffset ToDateTimeOffset(this long value) => new(value, TimeSpan.Zero);
+    // Not every number is a valid date or time. Such a number can be found in a message if the member had another type when the
+    // message was written. Reading a message does not fail because of a changed type, so these numbers result in the default value.
+
+    public static DateTime? TryToDateTime(this long value) =>
+        value >= 0 && value <= DateTime.MaxValue.Ticks ? new(value, DateTimeKind.Utc) : null;
+
+    public static DateTimeOffset? TryToDateTimeOffset(this long value) =>
+        value >= 0 && value <= DateTimeOffset.MaxValue.Ticks ? new(value, TimeSpan.Zero) : null;
+
+    public static DateOnly? TryToDateOnly(this int value) =>
+        value >= 0 && value <= DateOnly.MaxValue.DayNumber ? DateOnly.FromDayNumber(value) : null;
+
+    public static TimeOnly? TryToTimeOnly(this long value) =>
+        value >= 0 && value <= TimeOnly.MaxValue.Ticks ? new(value) : null;
+
+    public static DateTime ToDateTime(this long value) => value.TryToDateTime() ?? new(0, DateTimeKind.Utc);
+    public static DateTimeOffset ToDateTimeOffset(this long value) => value.TryToDateTimeOffset() ?? default;
     public static TimeSpan ToTimeSpan(this long value) => new(value);
-    public static DateOnly ToDateOnly(this int value) => DateOnly.FromDayNumber(value);
-    public static DateOnly ToDateOnly(this long value) => DateOnly.FromDayNumber((int)value);
-    public static TimeOnly ToTimeOnly(this long value) => new(value);
+    public static DateOnly ToDateOnly(this int value) => value.TryToDateOnly() ?? default;
+    public static TimeOnly ToTimeOnly(this long value) => value.TryToTimeOnly() ?? default;
     public static Guid? ToGuid(this byte[]? value) => value?.Length == 16 ? new(value) : null;
 
     public static string ToHexString(this byte[] bytes) =>

@@ -58,6 +58,7 @@ When the type in the message differs from the type of the member, Bon converts t
 | `string` | `bool` | Via the number in the string: `"1"` is `true`, `"0"` is `false`. `"true"` and `"false"` are not recognized and give `false`. |
 | Enum | Other enum, number | The underlying number is converted like any other number. |
 | Number or numeric `string` | enum | The number is the enum value. Enum names are not parsed: `"Tue"` gives value `0`. |
+| Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). A number that is not a valid date or time becomes `default`. |
 | Nullable | Non-nullable | `null` becomes `default`. |
 | Non-nullable | Nullable | The value is kept. |
 | Collection of `A` | Collection of `B` | Every element is converted with these rules. |

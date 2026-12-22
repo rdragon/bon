@@ -47,11 +47,11 @@ internal sealed class WeakDeserializer
         AddFactory<uint?, ulong?>(x => (uint?)x);
         AddFactory<float?, double?>(x => (float?)x);
         AddFactory<char?, ulong?>(x => (char?)x);
-        AddFactory<DateTime?, long?>(x => x?.ToDateTime());
-        AddFactory<DateTimeOffset?, long?>(x => x?.ToDateTimeOffset());
+        AddFactory<DateTime?, long?>(x => x?.TryToDateTime());
+        AddFactory<DateTimeOffset?, long?>(x => x?.TryToDateTimeOffset());
         AddFactory<TimeSpan?, long?>(x => x?.ToTimeSpan());
-        AddFactory<DateOnly?, int?>(x => x?.ToDateOnly());
-        AddFactory<TimeOnly?, long?>(x => x?.ToTimeOnly());
+        AddFactory<DateOnly?, int?>(x => x?.TryToDateOnly());
+        AddFactory<TimeOnly?, long?>(x => x?.TryToTimeOnly());
         AddFactory<Guid?, byte[]?>(x => x?.ToGuid());
     }
 
