@@ -84,3 +84,10 @@ public sealed class CordlessDrill : Drill
 {
     [BonMember(3)] public int Battery { get; set; }
 }
+
+// Intentionally not registered as an implementation of ITool.
+[BonObject]
+public sealed class HammerDrill : Drill
+{
+    [BonMember(3)] public int Impact { get; set; }
+}

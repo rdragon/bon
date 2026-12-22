@@ -1,7 +1,6 @@
 ﻿using Bon.SourceGeneration.Definitions;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Bon.SourceGeneration.CodeGenerators
 {
@@ -171,10 +170,15 @@ namespace Bon.SourceGeneration.CodeGenerators
             method.Add("switch (value)");
             method.Add("{");
 
-            // A class also matches the cases of its base classes, so the most derived classes should come first.
-            foreach (var member in definition.Members.OrderByDescending(member => member.InheritanceDepth).ThenBy(member => member.Id))
+            foreach (var member in definition.Members)
             {
-                method.Add($"case {member.Definition.TypeNonNullable} obj:");
+                var type = member.Definition.TypeNonNullable;
+
+                // A class also matches the cases of its base classes. Without the type check the members of a class that has not been
+                // registered would silently be lost if one of its base classes is registered.
+                var typeCheck = member.Definition.IsReferenceType ? $" when obj.GetType() == typeof({type})" : "";
+
+                method.Add($"case {type} obj{typeCheck}:");
                 method.Add($"IntSerializer.Write(writer, {member.Id});");
                 Write(method, member.Definition, "obj");
                 method.Add("break;");

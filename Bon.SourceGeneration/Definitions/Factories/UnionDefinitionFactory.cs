@@ -38,7 +38,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     definition = ((ICriticalDefinition)definition).SwapNullability();
                 }
 
-                members.Add(new UnionMember(attribute.MemberId, definition, GetInheritanceDepth(attribute.Symbol)));
+                members.Add(new UnionMember(attribute.MemberId, definition));
             }
 
             if (members.Count == 0)
@@ -125,18 +125,6 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
 
             return Inherits(source, target);
-        }
-
-        private static int GetInheritanceDepth(ITypeSymbol symbol)
-        {
-            var depth = 0;
-
-            for (var type = symbol.BaseType; type != null; type = type.BaseType)
-            {
-                depth++;
-            }
-
-            return depth;
         }
 
         private static bool Inherits(ITypeSymbol symbol, ITypeSymbol baseSymbol)

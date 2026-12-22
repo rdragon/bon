@@ -124,6 +124,7 @@ interface IAnimal;
 - IDs must be unique per interface, and each implementation can only be listed once. The same ID can be used on different interfaces.
 - The ID is written (as a variable-width integer) in front of every serialized value, so use small numbers.
 - The type you pass to `Serialize<T>` determines how the value is written. `serializer.Serialize<IAnimal>(cat)` writes an `IAnimal` and can be read as an `IAnimal`. `serializer.Serialize(cat)` writes a `Cat`, which cannot be read as an `IAnimal`. The same applies to members: declare the member as `IAnimal`.
+- Every class that you serialize as the interface or abstract class must be listed, also if it derives from a class that is already listed. Otherwise `Serialize` throws an `InvalidOperationException`.
 - Reading an implementation that the reader does not know (no `[BonInclude]` with that ID) gives `null`.
 
 ## `OnDeserialized`

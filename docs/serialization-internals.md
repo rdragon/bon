@@ -119,7 +119,7 @@ The generated writer of an interface or abstract class is a `switch` over the ru
 ```cs
 switch (value)
 {
-    case Cat obj:
+    case Cat obj when obj.GetType() == typeof(Cat):
         IntSerializer.Write(writer, 1);   // the ID from [BonInclude]
         Write4(writer, obj);              // the non-nullable writer: no FE marker
         break;
@@ -129,7 +129,7 @@ switch (value)
 }
 ```
 
-The cases are ordered by ID and the first matching one wins. The members are written by the non-nullable writer of the implementation, because the ID already serves as the null/not-null marker.
+The type has to match exactly. Otherwise a class that derives from `Cat` but that has no `[BonInclude]` attribute would be written as a `Cat`, and its own members would be lost. Structs have no such check. The members are written by the non-nullable writer of the implementation, because the ID already serves as the null/not-null marker.
 
 ### Runtime writers
 

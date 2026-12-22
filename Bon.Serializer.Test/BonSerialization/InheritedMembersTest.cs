@@ -71,6 +71,21 @@ public sealed class InheritedMembersTest : BonSerializerTestBase
         ITool? RoundTrip(ITool value) => Serialize(value).DeserializeFast<ITool>();
     }
 
+    [Fact]
+    public void UnregisteredClassIsNotWrittenAsItsBaseClass()
+    {
+        RequireFailure<ITool>(new HammerDrill());
+        RequireFailure<ITool[]>([new Drill(), new HammerDrill()]);
+
+        void RequireFailure<T>(T value)
+        {
+            var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.Serialize(value));
+
+            Assert.Contains(nameof(HammerDrill), exception.Message);
+            Assert.Contains("has not been registered via the [BonInclude] attribute", exception.Message);
+        }
+    }
+
     private static void RequireVehicle(VehicleBase? value)
     {
         var vehicle = Assert.IsType<Vehicle>(value);
