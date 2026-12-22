@@ -47,4 +47,38 @@ public sealed class OnDeserializedTest : BonSerializerTestBase
         Assert.Equal(Age, result!.Value.Int1);
         Assert.Equal(1, result.Value.OnDeserializedCalls);
     }
+
+    [Fact]
+    public void InheritedSameSchema()
+    {
+        var result = Serialize(new ClassWithInheritedOnDeserialized { Int1 = 1, Int2 = 2 }).DeserializeFast<ClassWithInheritedOnDeserialized>()!;
+
+        Assert.Equal(1, result.OnDeserializedCalls);
+    }
+
+    [Fact]
+    public void InheritedDifferentSchema()
+    {
+        var result = Serialize(Dog).DeserializeSlow<ClassWithInheritedOnDeserialized>()!;
+
+        Assert.Equal(Age, result.Int1);
+        Assert.Equal(1, result.OnDeserializedCalls);
+    }
+
+    [Fact]
+    public void OverriddenSameSchema()
+    {
+        var result = Serialize(new ClassWithOverriddenOnDeserialized { Int1 = 1, Int2 = 2 }).DeserializeFast<ClassWithOverriddenOnDeserialized>()!;
+
+        Assert.Equal(10, result.OnDeserializedCalls);
+    }
+
+    [Fact]
+    public void OverriddenDifferentSchema()
+    {
+        var result = Serialize(Dog).DeserializeSlow<ClassWithOverriddenOnDeserialized>()!;
+
+        Assert.Equal(Age, result.Int1);
+        Assert.Equal(10, result.OnDeserializedCalls);
+    }
 }

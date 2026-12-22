@@ -39,7 +39,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
         private static bool HasOnDeserialized(SymbolInfo symbolInfo)
         {
-            return symbolInfo.Symbol.GetMembers().Any(member =>
+            return GetTypeAndBaseTypes(symbolInfo.Symbol).SelectMany(type => type.GetMembers()).Any(member =>
                 member.Kind == SymbolKind.Method &&
                 member.Name == "OnDeserialized" &&
                 member.IsAccessible() &&
@@ -146,7 +146,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             return members.Values.ToArray();
         }
 
-        private static IEnumerable<INamedTypeSymbol> GetTypeAndBaseTypes(INamedTypeSymbol symbol)
+        private static IEnumerable<ITypeSymbol> GetTypeAndBaseTypes(ITypeSymbol symbol)
         {
             for (var type = symbol; type != null; type = type.BaseType)
             {

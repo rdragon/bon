@@ -129,6 +129,8 @@ interface IAnimal;
 
 If a class or struct has an accessible (public or internal) parameterless method named `OnDeserialized`, it is called right after an instance has been deserialized, whether it was created through a constructor or setters. Use it to initialize derived or non-serialized state.
 
+The method can also be declared in a base class. It is called once per instance: if a derived class overrides or hides the method, only the method of the derived class is called, so call `base.OnDeserialized()` there if you need both.
+
 ```cs
 [BonObject]
 class Order
