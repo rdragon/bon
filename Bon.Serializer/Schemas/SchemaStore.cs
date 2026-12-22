@@ -127,7 +127,7 @@ internal sealed class SchemaStore
             return Schema.Create(schemaType, [schemaArgument1, schemaArgument2, schemaArgument3]);
         }
 
-        throw new InvalidOperationException($"No schema for type '{type}' found. Perhaps this type is missing a [BonObject] attribute?");
+        throw new InvalidOperationException($"No schema for type '{type}' found. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?");
     }
 
     public IEnumerable<KeyValuePair<Type, Schema>> Schemas => _schemas;

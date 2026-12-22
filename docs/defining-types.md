@@ -48,7 +48,7 @@ The rules for the type itself do not change: it still needs `[BonObject]`. A gen
 
 Put `[BonObject]` on every class, struct, record, interface, and (optionally, see [Enums](#enums)) enum that you want to serialize. The type must be `public` or `internal`.
 
-The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonInclude]`, or if it is listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. It needs `[BonObject]` as usual, and its serialized members must be public, unless that project gives your project access to its internal members with `[InternalsVisibleTo]`.
+The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonInclude]`, or if it is listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. It needs `[BonObject]` as usual. Its serialized members must be public, and so must the constructor that Bon calls. Their setters must be public too, unless that constructor takes all serialized members (see [Creating instances](#creating-instances-setters-and-constructors)). Internal ones are enough if that project gives your project access with `[InternalsVisibleTo]`.
 
 ## `[BonMember]`
 

@@ -143,7 +143,7 @@ internal sealed class WriterStore : IUseReflection
             }
         }
 
-        throw new InvalidOperationException($"No writer for '{type}' could be constructed. Perhaps this type is missing a [BonObject] attribute?");
+        throw new InvalidOperationException($"No writer for '{type}' could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?");
     }
 
     private Writer CreateArrayWriter(Type elementType)

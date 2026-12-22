@@ -140,7 +140,7 @@ The type has to match exactly. Otherwise a class that derives from `Cat` but tha
 3. **Tuples** with two or three items, nullable or not.
 4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, written as an array.
 5. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples. The read-only version has its own copy of the code, because the read-only interface is not an `IDictionary`.
-6. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute?"). This is the error you get when you serialize a type without `[BonObject]`.
+6. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?"). This is the error you get when you serialize a type without `[BonObject]`, or a type that the source generator did not find.
 
 The writers are created by a generic method that is called through reflection (`MakeGenericMethod`), once per type. The delegate it returns does not use reflection. An element, key, value or tuple item gets its writer from `GetWriter<T>`, so a `Person[]` uses the generated writer of `Person` for its elements. Because of this, the runtime writers never have to deal with recursion: only collections and tuples are created here, and a type cannot contain itself through those alone.
 
