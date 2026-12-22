@@ -26,7 +26,7 @@ partial class BonSerializerContext : IBonSerializerContext { }
 ```
 
 - The class must be `partial`, and it must be in a **namespace** (a class in the global namespace produces invalid generated code).
-- Use **one context per project**. It contains every type with `[BonObject]` in the project. The generated file is named after the class, so two contexts with the same name in one project do not work.
+- Use **one context per project**. It contains every type with `[BonObject]` in the project, and the types that those refer to. The generated file is named after the class, so two contexts with the same name in one project do not work.
 - You pass an instance to `BonSerializer.CreateAsync`, see [the layout file](layout-file.md).
 - `[BonDebugOutput("some/directory")]` on the context class writes a copy of the generated code to that directory. Useful when the IDE shows stale generated code.
 
@@ -34,7 +34,7 @@ partial class BonSerializerContext : IBonSerializerContext { }
 
 Put `[BonObject]` on every class, struct, record, interface, and (optionally, see [Enums](#enums)) enum that you want to serialize. The type must be `public` or `internal`.
 
-All `[BonObject]` types must live in the same project as the context. See [Limitations](../README.md#limitations).
+The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonInclude]`. It needs `[BonObject]` as usual, and its serialized members must be public, unless that project gives your project access to its internal members with `[InternalsVisibleTo]`.
 
 ## `[BonMember]`
 
