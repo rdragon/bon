@@ -63,13 +63,11 @@ namespace Bon.SourceGeneration.Definitions.Factories
         }
 
         /// <summary>
-        /// Returns all the serializable members ordered by ID.
+        /// Returns all the serializable members ordered by ID, including the members inherited from base classes.
         /// </summary>
         private IReadOnlyList<Member> GetMembers(INamedTypeSymbol symbol)
         {
-            var members = symbol.GetMembers()
-                .Select(TryGetMember)
-                .Where(member => member != null)
+            var members = GetDeclaredAndInheritedMembers(symbol)
                 .OrderBy(member => member.Id)
                 .ToArray();
 
@@ -82,6 +80,78 @@ namespace Bon.SourceGeneration.Definitions.Factories
             ForbidReservedIds(members, symbol);
 
             return members;
+        }
+
+        /// <summary>
+        /// Returns the serializable members of the type and its base classes.
+        /// The base classes do not need a BonObject attribute, as the BonMember attribute on their members is explicit enough.
+        /// </summary>
+        private IReadOnlyList<Member> GetDeclaredAndInheritedMembers(INamedTypeSymbol symbol)
+        {
+            var members = new Dictionary<string, Member>();
+            var derivedSymbols = new Dictionary<string, ISymbol>();
+
+            foreach (var type in GetTypeAndBaseTypes(symbol))
+            {
+                var typeMembers = type.GetMembers();
+
+                foreach (var memberSymbol in typeMembers)
+                {
+                    var name = memberSymbol.Name;
+                    var hasDerivedSymbol = derivedSymbols.TryGetValue(name, out var derivedSymbol);
+                    var isSerialized = members.TryGetValue(name, out var derivedMember);
+
+                    if (hasDerivedSymbol && derivedSymbol.IsOverride && isSerialized)
+                    {
+                        // The attribute on the override takes precedence.
+                        continue;
+                    }
+
+                    if (!(TryGetMember(memberSymbol) is Member member))
+                    {
+                        continue;
+                    }
+
+                    if (hasDerivedSymbol && !derivedSymbol.IsOverride)
+                    {
+                        // The generated code accesses members by name, so it cannot reach a hidden member.
+                        // This is only fine if the hiding member clearly replaces the hidden member.
+                        if (isSerialized && derivedMember.Id == member.Id)
+                        {
+                            continue;
+                        }
+
+                        throw new SourceGenerationException(
+                            $"Member '{memberSymbol}' cannot be serialized as part of type '{symbol}' because it is hidden by " +
+                            $"'{derivedSymbol}'.",
+                            4471,
+                            derivedSymbol);
+                    }
+
+                    members.Add(name, member);
+                }
+
+                // Inaccessible members do not hide the members of a base class from the generated code.
+                foreach (var memberSymbol in typeMembers.Where(member => member.IsAccessible()))
+                {
+                    // Keep the most derived symbol, unless it is an override. In that case the overridden symbol is equivalent,
+                    // but that one can in turn hide a member.
+                    if (!derivedSymbols.TryGetValue(memberSymbol.Name, out var derivedSymbol) || derivedSymbol.IsOverride)
+                    {
+                        derivedSymbols[memberSymbol.Name] = memberSymbol;
+                    }
+                }
+            }
+
+            return members.Values.ToArray();
+        }
+
+        private static IEnumerable<INamedTypeSymbol> GetTypeAndBaseTypes(INamedTypeSymbol symbol)
+        {
+            for (var type = symbol; type != null; type = type.BaseType)
+            {
+                yield return type;
+            }
         }
 
         private static AttributeData RequireBonObjectAttribute(ISymbol symbol)
@@ -112,16 +182,15 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
         }
 
-        private static void ForbidReservedIds(IReadOnlyList<Member> members, ISymbol symbol)
+        private static void ForbidReservedIds(IReadOnlyList<Member> members, INamedTypeSymbol symbol)
         {
-            if (!symbol.GetAttributes()
+            // A type shares its member IDs with its base classes, so the IDs reserved by the base classes are also forbidden.
+            var reservedIds = new HashSet<int>(GetTypeAndBaseTypes(symbol)
+                .SelectMany(type => type.GetAttributes())
                 .Where(attribute => attribute.AttributeClass?.Name == "BonReservedMembersAttribute")
-                .TryGetFirst(out var data) || data.ConstructorArguments.Length == 0)
-            {
-                return;
-            }
-
-            var reservedIds = new HashSet<int>(data.ConstructorArguments[0].Values.Select(typedConstant => (int)typedConstant.Value));
+                .SelectMany(attribute => attribute.ConstructorArguments)
+                .SelectMany(argument => argument.Values)
+                .Select(typedConstant => (int)typedConstant.Value));
 
             if (members.Where(member => reservedIds.Contains(member.Id)).TryGetFirst(out var badMember))
             {

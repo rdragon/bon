@@ -5,6 +5,7 @@ Bon only serializes what you explicitly mark. This page describes the attributes
 - [The serializer context](#the-serializer-context)
 - [`[BonObject]`](#bonobject)
 - [`[BonMember]`](#bonmember)
+- [Inherited members](#inherited-members)
 - [Creating instances: setters and constructors](#creating-instances-setters-and-constructors)
 - [`[BonReservedMembers]`](#bonreservedmembers)
 - [Interfaces and abstract classes: `[BonInclude]`](#interfaces-and-abstract-classes-boninclude)
@@ -57,11 +58,29 @@ The `id` is the identity of the member, the way the name is in JSON.
 - The ID is what links data to members. **Renaming a member is free, but changing its ID is the same as deleting the member and adding a new one**, which loses the data. See [Evolving your types](evolving-types.md).
 - A member that uses the `required` keyword is allowed, but `required` has no effect on deserialization. On a member without `[BonMember]` it is a compile error.
 
+## Inherited members
+
+Members with `[BonMember]` that are declared in a base class are serialized as part of the derived class:
+
+```cs
+abstract class Entity { [BonMember(1)] public int Id { get; set; } }
+
+[BonObject]
+class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   // Id and Name are serialized
+```
+
+- The base class only needs `[BonObject]` if you also serialize values as the base class itself.
+- A class shares its member IDs with its base classes. Using the same ID in both is a compile error, and `[BonReservedMembers]` on a base class also applies to the derived classes. Adding a member to a base class adds it to every derived class, so leave room for new IDs.
+- If you override a member you do not need to repeat the attribute. If you do repeat it, the ID on the override is used.
+- Hiding a serialized member with `new` is a compile error, unless the new member has the same ID. In that case only the new member is serialized.
+- The [constructor with all members](#creating-instances-setters-and-constructors) needs a parameter for the inherited members as well.
+- If the base class is in another project, its serialized members must be public. Internal members are not serialized.
+
 ## Creating instances: setters and constructors
 
 During deserialization Bon needs to create the object and fill its members. It does this in one of two ways:
 
-1. **Constructor with all members.** Bon looks for an accessible (public or internal) constructor that has exactly one parameter per serialized member, with the same name and type. Parameter names are matched ignoring case (an exact match wins), so records with primary constructors work out of the box. If such a constructor exists, it is used, **even if all members have setters**.
+1. **Constructor with all members.** Bon looks for an accessible (public or internal) constructor that has exactly one parameter per serialized member (including [inherited members](#inherited-members)), with the same name and type. Parameter names are matched ignoring case (an exact match wins), so records with primary constructors work out of the box. If such a constructor exists, it is used, **even if all members have setters**.
 2. **Empty constructor and setters.** Otherwise Bon needs an accessible parameterless constructor and a setter (`set` or `init`) on every serialized member.
 
 If you want a compile error when the all-members constructor does not match, set `[BonObject(ForceNonEmptyConstructor = true)]`.

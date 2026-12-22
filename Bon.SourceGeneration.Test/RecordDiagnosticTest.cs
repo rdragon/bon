@@ -338,4 +338,81 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             """, "Member 'X' of class 'TestNamespace.A' does not have a setter.");
 
     // BON9999 is reported when the generator fails with an unexpected exception. There is no known input that causes this.
+
+    // Inherited members
+
+    [Fact]
+    public void InheritedMembersAreAccepted() => RequireSuccess("""
+        public abstract class Root<T> { [BonMember(1)] public T Value { get; set; } = default!; }
+        public abstract class Middle : Root<int> { [BonMember(2)] public int Field; }
+        [BonObject] public sealed class A : Middle { [BonMember(3)] public required string X { get; set; } }
+        """);
+
+    [Fact]
+    public void DuplicateIdInBaseClassIsRejected() =>
+        RequireError(6948, """
+            public abstract class Base { [BonMember(1)] public int X { get; set; } }
+            [BonObject] public sealed class A : Base { [BonMember(1)] public int Y { get; set; } }
+            """, "Multiple members with ID 1 found in type 'TestNamespace.A'.");
+
+    [Fact]
+    public void IdReservedByBaseClassIsRejected() =>
+        RequireError(6697, """
+            [BonReservedMembers(2)]
+            public abstract class Base { [BonMember(1)] public int X { get; set; } }
+            [BonObject] public sealed class A : Base { [BonMember(2)] public int Y { get; set; } }
+            """, "Cannot used reserved ID 2 in type 'TestNamespace.A'.");
+
+    [Fact]
+    public void ConstructorWithoutInheritedMemberIsRejected() =>
+        RequireError(2677, """
+            public abstract class Base { [BonMember(1)] public int X { get; set; } }
+            [BonObject] public sealed class A(int y) : Base { [BonMember(2)] public int Y { get; } = y; }
+            """, "The class 'TestNamespace.A' does not have an accessible empty constructor");
+
+    [Fact]
+    public void OverriddenMembersAreAccepted() => RequireSuccess("""
+        public abstract class Base
+        {
+            [BonMember(1)] public virtual int X { get; set; }
+            [BonMember(2)] public virtual int Y { get; set; }
+            public virtual required int Z { get; set; }
+        }
+
+        [BonObject]
+        public sealed class A : Base
+        {
+            [BonMember(1)] public override int X { get; set; }
+            public override int Y { get; set; }
+            [BonMember(3)] public override required int Z { get; set; }
+        }
+        """);
+
+    // BON4471
+
+    [Fact]
+    public void HiddenMemberIsRejected() =>
+        RequireError(4471, """
+            public abstract class Base { [BonMember(1)] public int X { get; set; } }
+            [BonObject] public sealed class A : Base { public new string? X { get; set; } }
+            """, "'TestNamespace.Base.X' cannot be serialized as part of type 'TestNamespace.A' because it is hidden by 'TestNamespace.A.X'.");
+
+    [Fact]
+    public void MemberHiddenByMemberWithOtherIdIsRejected() =>
+        RequireError(4471, """
+            public abstract class Base { [BonMember(1)] public int X { get; set; } }
+            [BonObject] public sealed class A : Base { [BonMember(2)] public new int X { get; set; } }
+            """, "because it is hidden by 'TestNamespace.A.X'");
+
+    [Fact]
+    public void MemberHiddenByMemberWithSameIdIsAccepted() => RequireSuccess("""
+        public abstract class Base { [BonMember(1)] public int X { get; set; } }
+        [BonObject] public sealed class A : Base { [BonMember(1)] public new long X { get; set; } }
+        """);
+
+    [Fact]
+    public void PrivateMemberDoesNotHideInheritedMember() => RequireSuccess("""
+        public abstract class Base { [BonMember(1)] public int X { get; set; } }
+        [BonObject] public sealed class A : Base { private new int X { get; set; } }
+        """);
 }

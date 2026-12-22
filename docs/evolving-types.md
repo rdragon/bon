@@ -15,6 +15,7 @@ The principles:
 | --- | --- |
 | Add a member (new ID) | Old data: the member is `default` (see below). |
 | Remove a member | The data of that member in old messages is skipped. In new messages the member no longer exists, so older code sees `default`. |
+| Move a member to a base class or back | No effect, if the ID stays the same. |
 | Rename a member or the type | No effect. Names are not stored. |
 | Move a member or change the order of declarations | No effect. Members are ordered by ID. |
 | Change the **ID** of a member | The same as removing a member and adding a new one. Data is lost. Do not do this. |

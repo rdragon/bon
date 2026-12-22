@@ -16,6 +16,7 @@ The source generator reports problems with your types as compiler errors with an
 | BON3183 | Multiple IDs for type `X` of interface `Y` found. | List an implementation once in the `[BonInclude]` attributes. |
 | BON3348 | The `BonMember` attribute can only be used on public or internal members. | Make the member public or internal. |
 | BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. |
+| BON4471 | Member cannot be serialized because it is hidden. | A member hides a serialized member of a base class. Rename one of them, or give the new member the same ID to replace the inherited one. |
 | BON5347 | Negative member IDs are not supported. | Use IDs of 0 or more. |
 | BON6172 | Member does not have a setter. | Add a `set` or `init` accessor, or add a constructor that takes all serialized members. |
 | BON6697 | Cannot use reserved ID. | The ID is listed in `[BonReservedMembers]`. Choose another ID. |

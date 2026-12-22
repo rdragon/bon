@@ -3,6 +3,7 @@
 public sealed class SameSchemaTest : BonSerializerTestBase
 {
     [Fact] public void ClassWithSameMembers() => RequireSameSchema<WithString, Cat>();
+    [Fact] public void ClassWithSameInheritedMembers() => RequireSameSchema<Vehicle, FlatVehicle>();
     [Fact] public void ClassAndStructWithSameMembers() => RequireDifferentSchema<Dog, House>();
     [Fact] public void ClassAndNullableStructWithSameMembers() => RequireSameSchema<Dog, House?>();
     [Fact] public void ClassAndStructWithNoMembers() => RequireDifferentSchema<EmptyClass, EmptyStruct>();
