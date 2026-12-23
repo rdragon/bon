@@ -29,10 +29,6 @@ public sealed class DictionaryErrorTest : BonSerializerTestBase
         Assert.Null(BonSerializer.Deserialize<Dictionary<int, int>>(Serialize(new[] { (1, 2, 3) }).Bytes));
 
     [Fact]
-    public void ArrayOfNullableTuple2IsNotADictionary() =>
-        Assert.Null(BonSerializer.Deserialize<Dictionary<int, string>>(Serialize(new (int, string)?[] { (1, "a") }).Bytes));
-
-    [Fact]
     public void ArrayOfArraysIsNotADictionary() =>
         Assert.Null(BonSerializer.Deserialize<Dictionary<int, int>>(Serialize(new[] { new[] { 1, 2 } }).Bytes));
 
@@ -105,6 +101,16 @@ public sealed class DictionaryErrorTest : BonSerializerTestBase
     public void NullKeyFails()
     {
         var bytes = Serialize(new (string?, int)[] { ("a", 1), (null, 2) }).Bytes;
+
+        var exception = Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<Dictionary<string, int>>(bytes));
+
+        Assert.Equal("A dictionary key is null.", exception.Message);
+    }
+
+    [Fact]
+    public void NullTupleFailsIfTheDefaultKeyIsNull()
+    {
+        var bytes = Serialize(new (string, int)?[] { ("a", 1), null }).Bytes;
 
         var exception = Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<Dictionary<string, int>>(bytes));
 

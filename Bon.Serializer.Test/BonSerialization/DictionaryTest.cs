@@ -43,7 +43,18 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact] public void DictionaryOfTuplesRoundTrip() => RoundTripSlow(new Dictionary<string, (int, string)> { ["a"] = (1, "x") });
     [Fact] public void ListOfDictionariesRoundTrip() => RoundTripSlow(new List<Dictionary<string, int>> { new() { ["a"] = 5 }, new() });
 
-    [Fact] public void ArrayOfNullableTuplesIsNotADictionary() => DeserializeSlow(new (int, Dog)?[] { (Int, Dog) }, RealDefaultDictionary);
+    [Fact] public void NullableTuplesToDictionary() => DeserializeSlow(new (int, Dog)?[] { (Int, Dog) }, Dictionary);
+    [Fact] public void NullableTuplesToIDictionary() => DeserializeSlow(new (int, Dog)?[] { (Int, Dog) }, IDictionary);
+    [Fact] public void NullableTuplesToIReadOnlyDictionary() => DeserializeSlow(new (int, Dog)?[] { (Int, Dog) }, IReadOnlyDictionary);
+    [Fact] public void DictionaryToNullableTuples() => DeserializeSlow(Dictionary, new (int, Dog)?[] { (Int, Dog) });
+
+    [Fact]
+    public void NullableTuplesToDictionaryWithOtherTypes() =>
+        DeserializeSlow(new (int, int)?[] { (1, 2), (3, 4) }, new Dictionary<string, long> { ["1"] = 2, ["3"] = 4 });
+
+    [Fact]
+    public void NullTupleBecomesDefaultEntry() =>
+        DeserializeSlow(new (int, int)?[] { (1, 2), null }, new Dictionary<int, int> { [1] = 2, [0] = 0 });
 
     [Fact]
     public void PrintsSchemaAsArrayOfTuples()

@@ -6,7 +6,7 @@ The principles:
 
 - Members are matched by **ID**, not by name.
 - Types are matched by their **structure**, not by their name. A message written as `Person` can be read as `Customer` if the member IDs and types line up.
-- Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and whatever is missing becomes `default`. The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`.
+- Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and whatever is missing becomes `default`. The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`. The same happens for a `null` in a `(K, V)?[]` that is read as a dictionary, if `default(K)` is `null`.
 - This relies on the [layout file](layout-file.md), which remembers the old structures. Never lose it.
 
 ## Changes to classes and structs
@@ -66,7 +66,7 @@ When the type in the message differs from the type of the member, Bon converts t
 | Tuple | Tuple | Every item is converted with these rules. |
 | Class or struct | Class or struct | Members are matched by ID, see above. A member of a type that cannot be converted becomes `default`. |
 | `List<T>`, `T[]`, `IEnumerable<T>`, ... | each other | Always compatible. |
-| `Dictionary<K,V>` | `(K, V)[]` or a list of those, and back | Compatible, because a dictionary is stored as an array of key/value tuples. |
+| `Dictionary<K,V>` | `(K, V)[]` or a list of those, and back | Compatible, because a dictionary is stored as an array of key/value tuples. `(K, V)?[]` also works. A `null` in it becomes an entry with the default key and value. |
 
 Everything else is **incompatible** and results in `default` for that value, without an exception. For example a class cannot be read as an `int`, an `int` cannot be read as a class, and a dictionary cannot be read from a plain number.
 

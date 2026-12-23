@@ -3,7 +3,8 @@
 /// <summary>
 /// Deserializes a dictionary.
 /// A dictionary is serialized as an array of key/value tuples, so the source schema of a dictionary is an array schema
-/// with a (non-nullable) two-element tuple schema as schema argument.
+/// with a two-element tuple schema as schema argument.
+/// The entries are read as tuples, so an array of nullable tuples is also accepted. A null tuple then results in the default key and value.
 /// </summary>
 internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore) : IUseReflection
 {
@@ -33,7 +34,7 @@ internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore
     {
         entrySchema = schema.IsArray ? schema.SchemaArguments[0] : null;
 
-        return entrySchema?.SchemaType == SchemaType.Tuple2;
+        return entrySchema?.IsTuple2 == true;
     }
 
     private Read<Dictionary<TKey, TValue>?>? TryCreateDictionaryReaderFor<TKey, TValue>(Schema entrySchema, Type targetType)
@@ -47,8 +48,9 @@ internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore
             return null;
         }
 
-        var readKey = deserializerStore.GetDeserializer<TKey>(entrySchema.SchemaArguments[0]);
-        var readValue = deserializerStore.GetDeserializer<TValue>(entrySchema.SchemaArguments[1]);
+        // A null tuple is not skipped, but becomes the default key and value, like null becomes default everywhere else.
+        // So the result is the same as when the array is first read as (TKey, TValue)[] and that is read as a dictionary.
+        var readEntry = deserializerStore.GetDeserializer<(TKey, TValue)>(entrySchema);
 
         return input =>
         {
@@ -61,8 +63,7 @@ internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore
 
             for (var i = 0; i < count; i++)
             {
-                var key = readKey(input);
-                var value = readValue(input);
+                var (key, value) = readEntry(input);
 
                 if (key is null)
                 {
