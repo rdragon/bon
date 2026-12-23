@@ -239,6 +239,7 @@ public sealed class RoundTripTest : BonSerializerTestBase
 
     [Fact] public void TwoIntsWithGapRoundTrip() => RoundTripFast(TwoIntsWithGap);
     [Fact] public void ThreeIntsScrambledRoundTrip() => RoundTripFast(ThreeIntsScrambled);
+    [Fact] public void WithRequiredAndConstructorRoundTrip() => RoundTripFast(new WithRequiredAndConstructor("a", 1) { Int = 2 });
 
     [Fact] public void CharArrayRoundTrip() => RoundTripSlow(CharArray);
     [Fact] public void EnumerableRoundTrip() => RoundTripSlow(TestHelper.GetEnumerable());

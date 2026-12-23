@@ -106,9 +106,28 @@ namespace Bon.SourceGeneration.Definitions
 
         IReadOnlyList<IMember> ICustomDefinition.Members => Members;
 
-        public string GetShortConstructorName(CodeGenerator generator) => generator.TryGetFactoryMethod(this) ?? "new";
+        /// <summary>
+        /// Returns the expression that creates an instance from the variables arg0, arg1, etc.
+        /// These variables are numbered by <see cref="Member.ConstructorIndex"/>.
+        /// </summary>
+        public string GetConstructorCall(CodeGenerator generator)
+        {
+            var arguments = string.Join(", ", Enumerable.Range(0, Members.Count).Select(i => $"arg{i}"));
 
-        public string GetLongConstructorName(CodeGenerator generator) => generator.TryGetFactoryMethod(this) ?? $"new {TypeNonNullable}";
+            if (generator.TryGetFactoryMethod(this) is string factoryMethod)
+            {
+                return $"{factoryMethod}({arguments})";
+            }
+
+            var assignments = Members
+                .Where(member => member.RequiresInitializer)
+                .Select(member => $"{member.Identifier} = arg{member.ConstructorIndex}")
+                .ToArray();
+
+            var initializer = assignments.Length == 0 ? "" : $" {{ {string.Join(", ", assignments)} }}";
+
+            return $"new {TypeNonNullable}({arguments}){initializer}";
+        }
 
         public override IEnumerable<IDefinition> GetInnerDefinitions() => Members.Select(member => member.Definition);
 

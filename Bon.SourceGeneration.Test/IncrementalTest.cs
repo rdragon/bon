@@ -11,6 +11,7 @@ public sealed class IncrementalTest : DiagnosticTestBase
     [InlineData("public void OnDeserialized() { }", "")]
     [InlineData("", "[BonMember(2)] public int Y { get; set; }")]
     [InlineData("", "public A(int x) { X = x; }")]
+    [InlineData("public A(int x, int y) { } [BonMember(2)] public int Y;", "public A(int x, int y) { } [BonMember(2)] public required int Y;")]
     [InlineData("[BonMember(2)] public int Y;", "[BonMember(2)] public int? Y;")]
     [InlineData("[BonMember(2)] public int Y;", "[BonMember(2)] public int Z;")]
     [InlineData("[BonMember(2)] public int Y;", "[BonMember(3)] public int Y;")]

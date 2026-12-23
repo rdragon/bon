@@ -133,6 +133,14 @@ internal readonly struct HoldsTwoInts
     [BonMember(1)] public required TwoInts TwoInts { get; init; }
 }
 
+// Tests the required keyword in combination with a constructor that has all members.
+[BonObject]
+public sealed record class WithRequiredAndConstructor(string? String, int Int)
+{
+    [BonMember(1)] public required int Int { get; init; } = Int;
+    [BonMember(2)] public string? String { get; } = String;
+}
+
 [BonObject]
 public sealed record class ChildClass([property: BonMember(1)] int Int1) : ParentClass;
 

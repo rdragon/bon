@@ -138,10 +138,8 @@ namespace Bon.SourceGeneration.CodeGenerators
                 method.Add($"var arg{member.ConstructorIndex} = {Read(member.Definition)};");
             }
 
-            var args = string.Join(", ", Enumerable.Range(0, definition.Members.Count).Select(i => $"arg{i}"));
-
             method.AddEmptyLine();
-            method.Add($"var result = {definition.GetLongConstructorName(_codeGenerator)}({args});");
+            method.Add($"var result = {definition.GetConstructorCall(_codeGenerator)};");
 
             if (definition.HasOnDeserialized)
             {

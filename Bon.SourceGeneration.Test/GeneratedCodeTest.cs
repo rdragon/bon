@@ -81,6 +81,39 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         "[BonObject] public sealed class A(int x) { [BonMember(1)] public readonly int X = x; }");
 
     [Fact]
+    public void RequiredMembersWithConstructor()
+    {
+        var result = RequireSuccess("""
+            [BonObject]
+            public sealed class A(int y, int x)
+            {
+                [BonMember(1)] public required int X { get; init; } = x;
+                [BonMember(2)] public int Y { get; } = y;
+            }
+            """);
+
+        Assert.Contains("(arg0, arg1) { X = arg1 };", result.GeneratedSources["Context.g.cs"]);
+    }
+
+    [Fact]
+    public void InheritedRequiredFieldWithConstructor() => RequireSuccess("""
+        public abstract class Base { [BonMember(1)] public required int @class; }
+        [BonObject] public sealed class A : Base { public A(int @class) => this.@class = @class; }
+        """);
+
+    [Fact]
+    public void RequiredMemberWithConstructorThatSetsIt()
+    {
+        var result = RequireSuccess("""
+            [BonObject]
+            [method: System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+            public sealed class A(int x) { [BonMember(1)] public required int X { get; init; } = x; }
+            """);
+
+        Assert.Contains("(arg0);", result.GeneratedSources["Context.g.cs"]);
+    }
+
+    [Fact]
     public void PublicTypeInsidePrivateTypeIsRejected() => RequireError(
         1124,
         "public class Outer { private class Middle { [BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } } } }",

@@ -71,7 +71,14 @@ namespace Bon.SourceGeneration.Definitions.Factories
             var members = GetMembers(symbol, out var ignoredRequiredSymbol);
             var hasValidConstructor = SetConstructorIndices(symbol, members, bonObjectAttribute, out var constructor);
 
-            if (ignoredRequiredSymbol != null && !SetsRequiredMembers(constructor))
+            if (SetsRequiredMembers(constructor))
+            {
+                foreach (var member in members)
+                {
+                    member.RequiresInitializer = false;
+                }
+            }
+            else if (ignoredRequiredSymbol != null)
             {
                 throw GetIgnoredRequiredMemberException(ignoredRequiredSymbol);
             }
@@ -269,7 +276,11 @@ namespace Bon.SourceGeneration.Definitions.Factories
             var type = (symbol as IPropertySymbol)?.Type ?? ((IFieldSymbol)symbol).Type;
             var definition = _definitionFactory.GetDefinition(type);
 
-            return new Member(symbol.Name, id, definition, HasAccessibleSetter(declarations));
+            return new Member(symbol.Name, id, definition, HasAccessibleSetter(declarations))
+            {
+                // This is changed to false if the constructor turns out to set the required members.
+                RequiresInitializer = IsRequired(symbol),
+            };
         }
 
         private bool HasAccessibleSetter(IReadOnlyList<ISymbol> declarations)

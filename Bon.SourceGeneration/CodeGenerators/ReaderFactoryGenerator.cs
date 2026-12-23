@@ -90,11 +90,9 @@ namespace Bon.SourceGeneration.CodeGenerators
                     $"var arg{members[i].ConstructorIndex} = read{i}(input);");
             }
 
-            var argText = string.Join(", ", Enumerable.Range(0, members.Count).Select(i => $"arg{i}"));
-
             _codeGenerator.AppendClassBody(
                 "skipRest?.Invoke(input);",
-                $"var result = {definition.GetLongConstructorName(_codeGenerator)}({argText});");
+                $"var result = {definition.GetConstructorCall(_codeGenerator)};");
 
             if (definition.HasOnDeserialized)
             {

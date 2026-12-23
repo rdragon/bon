@@ -27,6 +27,12 @@ namespace Bon.SourceGeneration
         public bool HasSetter { get; }
 
         /// <summary>
+        /// Whether the member has the required keyword and the constructor is not marked with SetsRequiredMembers.
+        /// The compiler only accepts a call to this constructor if an object initializer sets the member.
+        /// </summary>
+        public bool RequiresInitializer { get; set; }
+
+        /// <summary>
         /// The index of the argument corresponding to this member in the constructor.
         /// E.g. if this member corresponds to the first argument in the constructor of the class or struct then this value is 0.
         /// </summary>
@@ -55,6 +61,7 @@ namespace Bon.SourceGeneration
                 member.Id == Id &&
                 member.ConstructorIndex == ConstructorIndex &&
                 member.HasSetter == HasSetter &&
+                member.RequiresInitializer == RequiresInitializer &&
                 member.Definition.Equals(Definition, ancestors);
         }
 
@@ -63,7 +70,8 @@ namespace Bon.SourceGeneration
             hashCode = hashCode.AddHashOf(Name)
                 .AddHashOf(Id)
                 .AddHashOf(ConstructorIndex)
-                .AddHashOf(HasSetter);
+                .AddHashOf(HasSetter)
+                .AddHashOf(RequiresInitializer);
 
             Definition.AppendHashCode(ancestors, ref hashCode);
         }

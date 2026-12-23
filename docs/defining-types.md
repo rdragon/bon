@@ -70,7 +70,7 @@ The `id` is the identity of the member, the way the name is in JSON.
 
 - IDs must be unique within the type and not negative. You can choose any numbers; small numbers are not cheaper in the message body (IDs are only stored in the [layout file](layout-file.md)), but they are slightly cheaper in the layout file.
 - The ID is what links data to members. **Renaming a member is free, but changing its ID is the same as deleting the member and adding a new one**, which loses the data. See [Evolving your types](evolving-types.md).
-- A member that uses the `required` keyword is allowed, but `required` has no effect on deserialization. On a member without `[BonMember]` it is a compile error.
+- A member that uses the `required` keyword is allowed, but data that does not contain the member can still be deserialized. The member then gets its default value. On a member without `[BonMember]` it is a compile error.
 
 ## Inherited members
 
@@ -95,7 +95,7 @@ class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   //
 
 During deserialization Bon needs to create the object and fill its members. It does this in one of two ways:
 
-1. **Constructor with all members.** Bon looks for an accessible (public or internal) constructor that has exactly one parameter per serialized member (including [inherited members](#inherited-members)), with the same name and type. Parameter names are matched ignoring case (an exact match wins), so records with primary constructors work out of the box. If such a constructor exists, it is used, **even if all members have setters**.
+1. **Constructor with all members.** Bon looks for an accessible (public or internal) constructor that has exactly one parameter per serialized member (including [inherited members](#inherited-members)), with the same name and type. Parameter names are matched ignoring case (an exact match wins), so records with primary constructors work out of the box. If such a constructor exists, it is used, **even if all members have setters**. Members with the `required` keyword are also set through their setter after the constructor has run, unless the constructor is marked with `[SetsRequiredMembers]`. This is the same as what C# requires when you call the constructor yourself.
 2. **Empty constructor and setters.** Otherwise Bon needs an accessible parameterless constructor and an accessible setter (`set` or `init`) on every serialized member.
 
 If you want a compile error when the all-members constructor does not match, set `[BonObject(ForceNonEmptyConstructor = true)]`.
