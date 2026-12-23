@@ -31,5 +31,5 @@ public sealed record class SimpleClassV2(
      [property: BonMember(4), ProtoMember(4, DataFormat = DataFormat.FixedSize), Key(3)] int Int3,
      [property: BonMember(5), ProtoMember(5, DataFormat = DataFormat.FixedSize), Key(4)] double Double,
      [property: BonMember(6), ProtoMember(6, DataFormat = DataFormat.FixedSize), Key(5)] bool Bool,
-     [property: BonMember(7), ProtoMember(7, DataFormat = DataFormat.FixedSize), Key(6)] int Int4);
+     [property: BonMember(7), ProtoMember(7, DataFormat = DataFormat.FixedSize), Key(6)] int Int4 = 0);
 
