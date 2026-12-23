@@ -38,7 +38,7 @@ var blob = new FileSystemBlob("layouts", readOnly: true);     // never write
 - The default path `layouts` is relative to the *working directory*, which is not necessarily the folder of your executable. Use an absolute path in services.
 - The file is created automatically when it does not exist, unless `readOnly` is `true`.
 - With `readOnly: true` an `InvalidOperationException` ("This blob is read only.") is thrown if the context contains structures that are not yet in the file. This is a good way to guarantee that production never changes the file: generate the file in development or on a build server, and deploy it with the application.
-- The file is opened exclusively while it is read or written, so it is not meant to be shared by processes that run at the same time. With `readOnly: true` the file is only opened for reading, so multiple processes can share it and no write permission is needed.
+- The file can be read by multiple callers and processes at the same time, but it is opened exclusively while layouts are added. Opening the file while another process adds layouts, or adding layouts while another process reads the file, throws an `IOException`. So the file is not meant to be shared by processes that run at the same time, unless they all use `readOnly: true`. Then the file is only opened for reading, and no write permission is needed.
 
 ### `AzureBlob`
 

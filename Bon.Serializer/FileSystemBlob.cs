@@ -18,7 +18,7 @@ public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IB
             throw new InvalidOperationException("This blob is read only.");
         }
 
-        using var fileStream = GetFileStream();
+        using var fileStream = GetFileStream(forAppending: true);
 
         if (await GetEntityTag(fileStream).ConfigureAwait(false) != entityTag)
         {
@@ -34,7 +34,7 @@ public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IB
 
     public async Task<EntityTag> LoadToAsync(Stream stream)
     {
-        using var fileStream = GetFileStream();
+        using var fileStream = GetFileStream(forAppending: false);
         await fileStream.CopyToAsync(stream).ConfigureAwait(false);
         fileStream.Position = 0;
 
@@ -43,7 +43,7 @@ public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IB
 
     public async Task<EntityTag> GetEntityTagAsync()
     {
-        using var fileStream = GetFileStream();
+        using var fileStream = GetFileStream(forAppending: false);
 
         return await GetEntityTag(fileStream).ConfigureAwait(false);
     }
@@ -56,16 +56,24 @@ public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IB
         return new(Convert.ToBase64String(hash));
     }
 
-    protected virtual Stream GetFileStream()
+    /// <summary>
+    /// Opens the file.
+    /// Multiple readers can have the file open at the same time, but appending requires exclusive access.
+    /// </summary>
+    protected virtual Stream GetFileStream(bool forAppending)
     {
-        if (!readOnly)
+        if (forAppending)
         {
             return new FileStream(_path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         }
 
+        if (!readOnly)
+        {
+            return new FileStream(_path, FileMode.OpenOrCreate, FileAccess.Read, FileShare.Read);
+        }
+
         try
         {
-            // Do not ask for write access, as the application might not have it.
             return new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
         }
         catch (FileNotFoundException)

@@ -208,6 +208,17 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     }
 
     [Fact]
+    public async Task CanBeReadWhileAnotherReaderHasTheFileOpen()
+    {
+        await File.WriteAllBytesAsync(_path, [4, 5]);
+        using var otherReader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var blob = new FileSystemBlob(_path);
+
+        Assert.Equal(HashOf([4, 5]), await blob.GetEntityTagAsync());
+        Assert.Equal(HashOf([4, 5]), await blob.LoadToAsync(new MemoryStream()));
+    }
+
+    [Fact]
     public async Task FileIsNotLockedBetweenCalls()
     {
         var blob = new FileSystemBlob(_path);
@@ -264,6 +275,18 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
         await File.WriteAllBytesAsync(_path, [.. await File.ReadAllBytesAsync(_path), .. GetClassV1Layout(layoutCount + 1)]);
 
         await serializer.LoadLatestLayoutsAsync();
+
+        Assert.Equal(layoutCount + 1, serializer.LayoutCount);
+    }
+
+    [Fact]
+    public async Task LatestLayoutsCanBeLoadedByMultipleCallersAtTheSameTime()
+    {
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        var layoutCount = serializer.LayoutCount;
+        await File.WriteAllBytesAsync(_path, [.. await File.ReadAllBytesAsync(_path), .. GetClassV1Layout(layoutCount + 1)]);
+
+        await Task.WhenAll(Enumerable.Range(0, 100).Select(_ => Task.Run(serializer.LoadLatestLayoutsAsync)));
 
         Assert.Equal(layoutCount + 1, serializer.LayoutCount);
     }
