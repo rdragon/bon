@@ -40,26 +40,18 @@ namespace Bon.SourceGeneration.Definitions
         /// </summary>
         public bool HasOnDeserialized { get; }
 
-        /// <summary>
-        /// Whether every type argument is replaced by a concrete type.
-        /// Non-generic types are always considered concrete.
-        /// </summary>
-        public bool IsConcreteType { get; }
-
         public RecordDefinition(
             string type,
             IReadOnlyList<Member> members,
             bool isValueType,
             bool hasValidConstructor,
             bool hasOnDeserialized,
-            bool isConcreteType,
             bool isNullable) :
             this(
                 type,
                 new Contents { Members = members, HasValidConstructor = hasValidConstructor },
                 isValueType,
                 hasOnDeserialized,
-                isConcreteType,
                 isNullable)
         {
         }
@@ -69,12 +61,10 @@ namespace Bon.SourceGeneration.Definitions
             Contents contents,
             bool isValueType,
             bool hasOnDeserialized,
-            bool isConcreteType,
             bool isNullable) : base(type, GetSchemaType(isNullable), isValueType)
         {
             _contents = contents;
             HasOnDeserialized = hasOnDeserialized;
-            IsConcreteType = isConcreteType;
         }
 
         private static SchemaType GetSchemaType(bool isNullable) =>
@@ -87,7 +77,6 @@ namespace Bon.SourceGeneration.Definitions
                 return false;
             }
 
-            // IsConcreteType is determined by Type.
             if (HasValidConstructor != other.HasValidConstructor ||
                 HasOnDeserialized != other.HasOnDeserialized)
             {
@@ -141,7 +130,6 @@ namespace Bon.SourceGeneration.Definitions
                 _contents,
                 IsValueType,
                 HasOnDeserialized,
-                IsConcreteType,
                 !IsNullable);
 
         /// <summary>

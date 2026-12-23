@@ -11,12 +11,12 @@ Bon only serializes what you explicitly mark. This page describes the attributes
 - [Interfaces and abstract classes: `[BonInclude]`](#interfaces-and-abstract-classes-boninclude)
 - [`OnDeserialized`](#ondeserialized)
 - [Enums](#enums)
-- [Generic classes](#generic-classes)
+- [Generic types](#generic-types)
 - [Supported types](#supported-types)
 
 ## The serializer context
 
-The source generator needs one place to put the code it generates. That place is a `partial` class marked with `[BonSerializerContext]`:
+The source generator needs one place to put the code it generates. That place is a `partial` class (or record class) marked with `[BonSerializerContext]`:
 
 ```cs
 namespace MyApp;
@@ -52,7 +52,7 @@ The context only searches its own project for these types. A type in another pro
 
 ## `[BonMember]`
 
-`[BonMember(id)]` marks a public or internal property or field as serialized. **Members without the attribute are ignored.** (`[BonIgnore]` exists to document an ignored member explicitly, but it has no other effect, and it cannot be combined with `[BonMember]`.)
+`[BonMember(id)]` marks a public or internal property or field as serialized. It cannot be static, and a property needs a public or internal getter. **Members without the attribute are ignored.** (`[BonIgnore]` exists to document an ignored member explicitly, but it has no other effect, and it cannot be combined with `[BonMember]`.)
 
 ```cs
 [BonObject]
@@ -120,6 +120,8 @@ After you remove a member you must not reuse its ID, because old data may still 
 class Customer { ... }   // using ID 3 or 5 on a member does not compile
 ```
 
+The attribute can be used on classes and structs.
+
 ## Interfaces and abstract classes: `[BonInclude]`
 
 An interface or abstract class needs to list the implementations that can be serialized, each with an ID:
@@ -164,9 +166,26 @@ An enum is serialized as its underlying type. Names are not stored, so renaming 
 
 An enum that is used as a member of a `[BonObject]` type is picked up automatically. An enum that you only serialize directly (for example `serializer.Serialize(Color.Red)`) must be marked `[BonObject]`, otherwise `Serialize` throws an `InvalidOperationException` saying that no writer could be constructed. This means you cannot serialize enums that you do not own, such as `DayOfWeek`, on their own. Wrap them in a `[BonObject]` type, or use them as a member.
 
-## Generic classes
+## Generic types
 
-Generic classes work, but only *closed* types that appear in at least one non-generic `[BonObject]` type, or in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context, can be serialized. If a serializable type has a member of type `Node<int>`, then `Node<int>` can be serialized, also on its own. `Node<long>` cannot, unless it appears somewhere as well.
+Generic classes, structs, interfaces and abstract classes work, but only *closed* types that appear in at least one non-generic `[BonObject]` type, or in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context, can be serialized. If a serializable type has a member of type `Node<int>`, then `Node<int>` can be serialized, also on its own. `Node<long>` cannot, unless it appears somewhere as well. The same applies to types that are nested in a generic type, such as `Outer<int>.Color`.
+
+The `[BonInclude]` attributes of a generic interface or abstract class apply to every closed form that is used, so every listed type must implement all of them:
+
+```cs
+[BonObject]
+[BonInclude(1, typeof(IntBox))]
+interface IBox<T>;
+
+[BonObject] record IntBox([property: BonMember(1)] int Value) : IBox<int>;
+
+[BonObject]
+class Shelf
+{
+    [BonMember(1)] public IBox<int>? First { get; set; }
+    // A member of type IBox<string> does not compile, because IntBox does not implement it.
+}
+```
 
 ## Supported types
 

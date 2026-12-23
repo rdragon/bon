@@ -17,7 +17,6 @@ namespace Bon.SourceGeneration.Definitions.Factories
         public RecordDefinition GetRecordDefinitionWithoutMembers(SymbolInfo symbolInfo)
         {
             var symbol = symbolInfo.Symbol;
-            var isConcreteType = IsConcreteType(symbol);
             var isValueType = symbol.IsValueType;
             var isNullable = symbolInfo.IsNullable;
             var hasOnDeserialized = HasOnDeserialized(symbolInfo);
@@ -30,24 +29,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 isValueType,
                 false,
                 hasOnDeserialized,
-                isConcreteType,
                 isNullable);
-        }
-
-        /// <summary>
-        /// Whether the type arguments of the type and of the types it is nested in are all known.
-        /// </summary>
-        private static bool IsConcreteType(ITypeSymbol symbol)
-        {
-            for (var type = symbol as INamedTypeSymbol; type != null; type = type.ContainingType)
-            {
-                if (type.TypeArguments.Any(argument => argument is ITypeParameterSymbol))
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         private bool HasOnDeserialized(SymbolInfo symbolInfo)
@@ -62,11 +44,6 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
         public void AddMembers(RecordDefinition definition, INamedTypeSymbol symbol)
         {
-            if (!definition.IsConcreteType)
-            {
-                return;
-            }
-
             var bonObjectAttribute = RequireBonObjectAttribute(symbol);
             var members = GetMembers(symbol, out var ignoredRequiredSymbol);
             var hasValidConstructor = SetConstructorIndices(symbol, members, bonObjectAttribute, out var constructor);
@@ -287,14 +264,20 @@ namespace Bon.SourceGeneration.Definitions.Factories
         {
             if (declarations[0] is IFieldSymbol field)
             {
-                return !field.IsReadOnly && !field.IsConst;
+                return !field.IsReadOnly;
             }
 
-            // An override does not have to repeat the setter.
+            return HasAccessibleAccessor(declarations, property => property.SetMethod);
+        }
+
+        /// <param name="declarations">The declarations of a property. See <see cref="GetDeclarations"/>.</param>
+        private bool HasAccessibleAccessor(IReadOnlyList<ISymbol> declarations, Func<IPropertySymbol, IMethodSymbol> getAccessor)
+        {
+            // An override does not have to repeat both accessors.
             return declarations
-                .Select(declaration => ((IPropertySymbol)declaration).SetMethod)
-                .Where(setter => setter != null)
-                .TryGetFirst(out var firstSetter) && _definitionFactory.IsAccessible(firstSetter);
+                .Select(declaration => getAccessor((IPropertySymbol)declaration))
+                .Where(accessor => accessor != null)
+                .TryGetFirst(out var firstAccessor) && _definitionFactory.IsAccessible(firstAccessor);
         }
 
         /// <summary>
@@ -362,6 +345,22 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 throw new SourceGenerationException(
                     $"The BonMember attribute can only be used on public or internal members. Error in member '{symbol}'.{hint}",
                     3348,
+                    symbol);
+            }
+
+            if (symbol.IsStatic)
+            {
+                throw new SourceGenerationException(
+                    $"The BonMember attribute cannot be used on static members. Error in member '{symbol}'.",
+                    2085,
+                    symbol);
+            }
+
+            if (symbol is IPropertySymbol && !HasAccessibleAccessor(declarations, property => property.GetMethod))
+            {
+                throw new SourceGenerationException(
+                    $"Member '{symbol}' does not have an accessible getter.",
+                    5713,
                     symbol);
             }
 

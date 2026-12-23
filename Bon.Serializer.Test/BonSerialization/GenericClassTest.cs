@@ -31,6 +31,22 @@ public sealed class GenericClassTest : BonSerializerTestBase
         Assert.Equal(value, Serialize(value).DeserializeFast<WithAnnotatedMember<Guid>>());
     }
 
+    [Fact]
+    public void GenericInterfaceAndAbstractClassAndNestedEnum()
+    {
+        var value = new WithGenericInterfaces(new IntBox(1), new IntCrate(2), GenericOuter<int>.InnerEnum.B);
+
+        Assert.Equal(value, Serialize(value).DeserializeFast<WithGenericInterfaces>());
+    }
+
+    [Fact]
+    public void GenericInterfaceOnItsOwn()
+    {
+        IGenericBox<int> value = new IntBox(1);
+
+        Assert.Equal(value, Serialize(value).DeserializeFast<IGenericBox<int>>());
+    }
+
     // The type argument determines whether the member is nullable, not the question mark.
     [Fact] public void AnnotatedIntIsNotNullable() => Assert.Equal(typeof(int), GetValueSchemaType<int>());
     [Fact] public void AnnotatedNullableIntIsNullable() => Assert.Equal(typeof(int?), GetValueSchemaType<int?>());

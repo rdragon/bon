@@ -86,7 +86,7 @@ public sealed class BonIncludeTypeAttribute : Attribute
 /// Indicates that some IDs are reserved and cannot be used as member IDs.
 /// For example, these are IDs of deleted members.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
 public sealed class BonReservedMembersAttribute : Attribute
 {
     /// <param name="ids">

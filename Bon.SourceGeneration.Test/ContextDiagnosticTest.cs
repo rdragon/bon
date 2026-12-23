@@ -13,6 +13,26 @@ public sealed class ContextDiagnosticTest : DiagnosticTestBase
         Assert.Empty(result.GeneratedSources);
     }
 
+    [Theory]
+    [InlineData("partial record Context")]
+    [InlineData("partial record class Context")]
+    public void ContextCanBeRecord(string declaration)
+    {
+        var result = GeneratorRunner.Run($"[BonSerializerContext] public {declaration} : IBonSerializerContext;");
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Empty(result.CompilationErrors);
+        Assert.Contains("partial record Context", Assert.Single(result.GeneratedSources).Value);
+    }
+
+    [Fact]
+    public void RecordContextThatIsNotPartialIsRejected()
+    {
+        var result = GeneratorRunner.Run("[BonSerializerContext] public record Context : IBonSerializerContext;");
+
+        Assert.Equal("BON9622", Assert.Single(result.Diagnostics).Id);
+    }
+
     [Fact]
     public void ContextGeneratesCodeInItsNamespace()
     {

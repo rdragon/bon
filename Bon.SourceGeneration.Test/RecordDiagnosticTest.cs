@@ -57,6 +57,42 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             public sealed class NotMarked { }
             """, "Type 'TestNamespace.NotMarked' must have a BonObjectAttribute.");
 
+    // Types with type parameters
+
+    [Fact]
+    public void PrivateGenericTypeIsRejected() =>
+        RequireError(1124, """
+            public class Outer { [BonObject] private sealed class Hidden<T> { [BonMember(1)] public T? X { get; set; } } }
+            """, "should be public or internal");
+
+    [Fact]
+    public void OnlyClosedFormsOfTypesInsideGenericTypesAreIncluded()
+    {
+        var result = RequireSuccess("""
+            public static class Outer<T>
+            {
+                [BonObject] public enum Color { Red }
+                [BonObject] public sealed class Inner { [BonMember(1)] public T? X { get; set; } }
+            }
+
+            [BonObject]
+            public sealed class A
+            {
+                [BonMember(1)] public Outer<int>.Color Color { get; set; }
+                [BonMember(2)] public Outer<int>.Inner? Inner { get; set; }
+            }
+            """);
+
+        var code = result.GeneratedSources["Context.g.cs"];
+        Assert.Contains("Outer<int>.Color", code);
+        Assert.Contains("Outer<int>.Inner", code);
+        Assert.DoesNotContain("Outer<T>", code);
+    }
+
+    [Fact]
+    public void UnusedEnumInsideGenericClassIsAccepted() =>
+        RequireSuccess("public static class Outer<T> { [BonObject] public enum Color { Red } }");
+
     // BON6948
 
     [Fact]
@@ -116,6 +152,13 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         """);
 
     [Fact]
+    public void ReservedMemberIdInStructIsRejected() =>
+        RequireError(6697, """
+            [BonObject, BonReservedMembers(2)]
+            public struct A { [BonMember(2)] public int X { get; set; } }
+            """, "Cannot used reserved ID 2 in type 'TestNamespace.A'.");
+
+    [Fact]
     public void EmptyReservedMembersAreAccepted() => RequireSuccess("""
         [BonObject, BonReservedMembers]
         public sealed class A { [BonMember(1)] public int X { get; set; } }
@@ -160,6 +203,38 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         {
             [BonMember(1)] internal int X { get; set; }
             [BonMember(2)] internal int Y;
+        }
+        """);
+
+    // BON2085
+
+    [Theory]
+    [InlineData("public static int X { get; set; }")]
+    [InlineData("public static int X;")]
+    [InlineData("public const int X = 1;")]
+    public void BonMemberOnStaticMemberIsRejected(string member) =>
+        RequireError(2085, $$"""[BonObject] public sealed class A { [BonMember(1)] {{member}} }""",
+            "The BonMember attribute cannot be used on static members. Error in member 'TestNamespace.A.X'.");
+
+    // BON5713
+
+    [Theory]
+    [InlineData("public int X { set { } }")]
+    [InlineData("public int X { private get; set; }")]
+    [InlineData("public int X { protected get; set; }")]
+    public void MemberWithoutAccessibleGetterIsRejected(string member) =>
+        RequireError(5713, $$"""[BonObject] public class A { [BonMember(1)] {{member}} }""",
+            "Member 'TestNamespace.A.X' does not have an accessible getter.");
+
+    [Fact]
+    public void InternalAndInheritedGettersAreAccepted() => RequireSuccess("""
+        public abstract class Base { [BonMember(1)] public virtual int X { get; set; } }
+
+        [BonObject]
+        public sealed class A : Base
+        {
+            public override int X { set { } }
+            [BonMember(2)] public int Y { internal get; set; }
         }
         """);
 

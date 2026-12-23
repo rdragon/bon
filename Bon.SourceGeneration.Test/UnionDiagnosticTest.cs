@@ -36,6 +36,21 @@ public sealed class UnionDiagnosticTest : DiagnosticTestBase
         [BonObject] public struct Point : IShape { }
         """);
 
+    [Fact]
+    public void UnusedGenericInterfaceIsAccepted() => RequireSuccess("""
+        [BonObject, BonInclude(1, typeof(Dog))] public interface IAnimal<T> { }
+        [BonObject] public sealed class Dog : IAnimal<int> { }
+        """);
+
+    [Fact]
+    public void IncludedTypeMustImplementTheClosedFormThatIsUsed() =>
+        RequireError(3974, """
+            [BonObject, BonInclude(1, typeof(Dog))] public interface IAnimal<T> { }
+            [BonObject] public sealed class Dog : IAnimal<int> { }
+            [BonObject] public sealed class A { [BonMember(1)] public required IAnimal<string> Animal { get; set; } }
+            """,
+            "The type 'TestNamespace.Dog' must be a non-abstract class or struct implementing 'TestNamespace.IAnimal<string>'.");
+
     // BON8876
 
     [Fact]

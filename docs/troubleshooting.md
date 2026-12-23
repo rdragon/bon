@@ -13,13 +13,15 @@ The source generator reports problems with your types as compiler errors with an
 | --- | --- | --- |
 | BON1124 | Type should be public or internal. | Make the type `public` or `internal`. Nested private types are not supported. |
 | BON1761 | Type must have a `BonObjectAttribute`. | A type that you use as a member type, or in `[BonInclude]`, needs `[BonObject]`. Types that Bon does not support at all, such as `HashSet<T>` or `Uri`, end up here as well. |
+| BON2085 | The `BonMember` attribute cannot be used on static members. | Remove `[BonMember]`, or make the member an instance member. This also applies to `const` fields. |
 | BON2677 | The class does not have an accessible empty constructor nor a constructor with the correct parameter names and types. | Add a parameterless constructor, or a constructor with one parameter per serialized member (same name, same type). See [Creating instances](defining-types.md#creating-instances-setters-and-constructors). |
 | BON3183 | Multiple IDs for type `X` of interface `Y` found. | List an implementation once in the `[BonInclude]` attributes. |
 | BON3348 | The `BonMember` attribute can only be used on public or internal members. | Make the member public or internal. If it is declared in another project, make it public or use `[InternalsVisibleTo]`. |
-| BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. |
+| BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. For a [generic interface](defining-types.md#generic-types), the type must implement every closed form that is used, such as `X<int>`. |
 | BON4471 | Member cannot be serialized because it is hidden. | A member hides a serialized member of a base class. Rename one of them, or give the new member the same ID to replace the inherited one. |
 | BON5347 | Negative member IDs are not supported. | Use IDs of 0 or more. |
-| BON6172 | Member does not have an accessible setter. | Add a public or internal `set` or `init` accessor, or add a constructor that takes all serialized members. A field must not be `const`, and can only be `readonly` if there is such a constructor. |
+| BON5713 | Member does not have an accessible getter. | Add a public or internal `get` accessor. If the member is declared in another project, make the getter public or use `[InternalsVisibleTo]`. |
+| BON6172 | Member does not have an accessible setter. | Add a public or internal `set` or `init` accessor, or add a constructor that takes all serialized members. A field can only be `readonly` if there is such a constructor. |
 | BON6697 | Cannot use reserved ID. | The ID is listed in `[BonReservedMembers]`. Choose another ID. |
 | BON6948 | Multiple members with ID `n` found. | Give every member of the type a unique ID. |
 | BON7305 | The type in the `BonIncludeType` attribute must have type arguments. | Use a closed type, such as `typeof(Node<int>)` instead of `typeof(Node<>)`. |

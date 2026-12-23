@@ -20,7 +20,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             var maybeDefinitions = context.SyntaxProvider.ForAttributeWithMetadataName(
                 "Bon.Serializer.BonObjectAttribute",
                 (_, _1) => true,
-                TransformBonObject);
+                TransformBonObject).Where(maybe => maybe != null);
 
             var maybeContextClasses = context.SyntaxProvider.ForAttributeWithMetadataName(
                 "Bon.Serializer.BonSerializerContextAttribute",
@@ -35,7 +35,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             var definitions = maybeDefinitions
                 .Where(maybe => maybe.HasData)
                 .Select((maybe, _) => maybe.Data)
-                .Where(definition => (definition as RecordDefinition)?.IsConcreteType != false)
                 .Collect();
 
             var includedDefinitions = maybeIncludedDefinitions
@@ -59,14 +58,29 @@ namespace Bon.SourceGeneration.CodeGenerators
             context.RegisterImplementationSourceOutput(diagnostics4, ReportDiagnostic);
         }
 
+        /// <summary>
+        /// Returns the definition of the type, or null if the type has type parameters.
+        /// No code can be generated for a type with type parameters. The closed forms of the type, such as Node&lt;int&gt;, are found
+        /// via the types that refer to them.
+        /// </summary>
         private Maybe<IDefinition> TransformBonObject(GeneratorAttributeSyntaxContext context, CancellationToken _)
         {
-            return TryExecute((symbol, sourceGenerator) =>
+            var maybe = TryExecute((symbol, sourceGenerator) =>
             {
+                DefinitionFactory.RequireAccessibleType(symbol);
+
+                // This is also true for a non-generic type inside a generic type.
+                if (symbol.IsGenericType)
+                {
+                    return null;
+                }
+
                 sourceGenerator._factory.Start(symbol.ContainingAssembly);
 
-                return sourceGenerator._factory.GetDefinition((INamedTypeSymbol)symbol);
-            }, context.TargetSymbol);
+                return sourceGenerator._factory.GetDefinition(symbol);
+            }, (INamedTypeSymbol)context.TargetSymbol);
+
+            return maybe.HasData && maybe.Data is null ? null : maybe;
         }
 
         /// <summary>
@@ -108,7 +122,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private Maybe<ContextClass> TransformBonSerializerContext(GeneratorAttributeSyntaxContext context, CancellationToken _)
         {
-            var isPartialClass = ((ClassDeclarationSyntax)context.TargetNode).Modifiers.Any(SyntaxKind.PartialKeyword);
+            var isPartialClass = ((TypeDeclarationSyntax)context.TargetNode).Modifiers.Any(SyntaxKind.PartialKeyword);
 
             if (!isPartialClass)
             {
@@ -133,8 +147,8 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             return TryExecute((symbol, _1) =>
             {
-                return new ContextClass(symbol.ContainingNamespace.ToString(), symbol.Name, debugOutputDirectory);
-            }, context.TargetSymbol);
+                return new ContextClass(symbol.ContainingNamespace.ToString(), symbol.Name, symbol.IsRecord, debugOutputDirectory);
+            }, (INamedTypeSymbol)context.TargetSymbol);
         }
 
         private Maybe<CodeGeneratorOutput> TryGetOutput(

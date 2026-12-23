@@ -59,7 +59,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 "",
                 $"namespace {contextClass.NamespaceName};",
                 "",
-                $"sealed partial class {contextClass.ClassName} : global::Bon.Serializer.IBonSerializerContext",
+                $"sealed partial {(contextClass.IsRecord ? "record" : "class")} {contextClass.ClassName} : global::Bon.Serializer.IBonSerializerContext",
                 "{",
                 "public global::Bon.Serializer.ISourceGenerationContext SourceGenerationContext => MySourceGenerationContext.Default;",
                 "",
