@@ -36,13 +36,13 @@ internal readonly struct StringSource : INativeSource
         T.TryParse(NativeReader.ReadString(reader), GetStyles<T>(), CultureInfo.InvariantCulture, out var number) ? number : null;
 
     /// <summary>
-    /// These are the default styles of each type, except that an exponent is also allowed for a decimal.
-    /// Otherwise the text of a double, such as 1E+20, could not be read as a decimal.
+    /// Every type that can have a fraction accepts the same text, so that the text of a double, such as 1E+20, can be read as a decimal.
+    /// Thousands separators are not allowed. Otherwise "1,5", which is 1.5 in many cultures, would be read as 15.
     /// </summary>
     private static NumberStyles GetStyles<T>() =>
-        typeof(T) == typeof(float) || typeof(T) == typeof(double) ? NumberStyles.Float | NumberStyles.AllowThousands :
-        typeof(T) == typeof(decimal) ? NumberStyles.Number | NumberStyles.AllowExponent :
-        NumberStyles.Integer;
+        typeof(T) == typeof(float) || typeof(T) == typeof(double) || typeof(T) == typeof(decimal)
+            ? NumberStyles.Float
+            : NumberStyles.Integer;
 }
 
 internal readonly struct NumberSource<TReader, TNumber> : INativeSource

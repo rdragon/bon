@@ -43,7 +43,9 @@ public sealed class StringConverterTest : BonSerializerTestBase
     [InlineData("1.5", 1.5)]
     [InlineData("+1.5", 1.5)]
     [InlineData(" \r\n\t1.5\r\n\t ", 1.5)]
-    [InlineData("1,000", 1000.0)]
+    [InlineData("1,5", null)]
+    [InlineData("1,000", null)]
+    [InlineData("1,000.5", null)]
     [InlineData("1.7976931348623157E+308", double.MaxValue)]
     [InlineData("Infinity", double.PositiveInfinity)]
     public void StringToNullableDouble(string input, double? expected) => DeserializeSlow(input, expected);
@@ -90,10 +92,35 @@ public sealed class StringConverterTest : BonSerializerTestBase
     }
 
     [Theory]
+    [InlineData("1.5", 1.5f)]
+    [InlineData("1.5e3", 1500f)]
+    [InlineData("1,5", null)]
+    [InlineData("1,000", null)]
+    [InlineData("1,000.5", null)]
+    public void StringToFloat(string input, float? expected)
+    {
+        DeserializeSlow(input, expected);
+        DeserializeSlow(input, expected ?? 0);
+    }
+
+    [Theory]
+    [InlineData("1.5", true)]
+    [InlineData("1,5", null)]
+    public void StringToBool(string input, bool? expected)
+    {
+        DeserializeSlow(input, expected);
+        DeserializeSlow(input, expected ?? false);
+    }
+
+    [Theory]
     [InlineData("1E+20", "100000000000000000000")]
     [InlineData("1E-05", "0.00001")]
     [InlineData("1.5e3", "1500")]
-    [InlineData("1,000.5", "1000.5")]
+    [InlineData("1000.5", "1000.5")]
+    [InlineData("1,5", null)]
+    [InlineData("1,000", null)]
+    [InlineData("1,000.5", null)]
+    [InlineData("5-", null)]
     [InlineData(" -1.5 ", "-1.5")]
     [InlineData("1E+30", null)]
     [InlineData("NaN", null)]

@@ -51,7 +51,7 @@ When the type in the message differs from the type of the member, Bon converts t
 | --- | --- | --- |
 | Any number | Any number | The closest value that fits. `300` to `byte` is `255`, `-1` to `uint` is `0`, `3.9` to `int` is `3`. See [below](#numbers-are-limited-to-the-range-of-the-new-type). |
 | Number | `string` | Formatted with the invariant culture: `3.7` is `"3.7"`. |
-| `string` | Number | Parsed with the invariant culture, leading and trailing white space is allowed. If it cannot be parsed the result is `0` (or `null` for nullable targets). Strings are parsed as exactly the target type: `"3.7"` to `double` is `3.7`, but `"3.7"` to `int` and `"300"` to `byte` are `0`. An exponent, as in `"1E+20"`, is allowed for `float`, `double` and `decimal`. |
+| `string` | Number | Parsed with the invariant culture, leading and trailing white space is allowed. If it cannot be parsed the result is `0` (or `null` for nullable targets). Strings are parsed as exactly the target type: `"3.7"` to `double` is `3.7`, but `"3.7"` to `int` and `"300"` to `byte` are `0`. An exponent, as in `"1E+20"`, is allowed for `float`, `double` and `decimal`. Thousands separators are not accepted: `"1,000"` and `"1,5"` are `0`. |
 | `bool` | Number | `false` is `0`, `true` is `1`. |
 | Number | `bool` | `0` is `false`, everything else is `true`, including `NaN`. |
 | `bool` | `string` | `"0"` or `"1"`. |
