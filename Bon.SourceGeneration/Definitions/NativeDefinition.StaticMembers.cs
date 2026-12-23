@@ -26,13 +26,13 @@ namespace Bon.SourceGeneration.Definitions
             Add("float", SchemaType.Float);
             Add("double", SchemaType.Double);
             Add("decimal", SchemaType.NullableDecimal);
-            Add("System.Guid", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
+            Add("global::System.Guid", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
             Add("char", SchemaType.WholeNumber);
-            Add("System.DateTime", SchemaType.Long);
-            Add("System.DateTimeOffset", SchemaType.Long);
-            Add("System.TimeSpan", SchemaType.Long);
-            Add("System.DateOnly", SchemaType.Int);
-            Add("System.TimeOnly", SchemaType.Long);
+            Add("global::System.DateTime", SchemaType.Long);
+            Add("global::System.DateTimeOffset", SchemaType.Long);
+            Add("global::System.TimeSpan", SchemaType.Long);
+            Add("global::System.DateOnly", SchemaType.Int);
+            Add("global::System.TimeOnly", SchemaType.Long);
 
             Add("bool?", SchemaType.WholeNumber);
             Add("byte?", SchemaType.WholeNumber);
@@ -46,13 +46,13 @@ namespace Bon.SourceGeneration.Definitions
             Add("float?", SchemaType.FractionalNumber);
             Add("double?", SchemaType.FractionalNumber);
             Add("decimal?", SchemaType.NullableDecimal);
-            Add("System.Guid?", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
+            Add("global::System.Guid?", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
             Add("char?", SchemaType.WholeNumber);
-            Add("System.DateTime?", SchemaType.SignedWholeNumber);
-            Add("System.DateTimeOffset?", SchemaType.SignedWholeNumber);
-            Add("System.TimeSpan?", SchemaType.SignedWholeNumber);
-            Add("System.DateOnly?", SchemaType.SignedWholeNumber);
-            Add("System.TimeOnly?", SchemaType.SignedWholeNumber);
+            Add("global::System.DateTime?", SchemaType.SignedWholeNumber);
+            Add("global::System.DateTimeOffset?", SchemaType.SignedWholeNumber);
+            Add("global::System.TimeSpan?", SchemaType.SignedWholeNumber);
+            Add("global::System.DateOnly?", SchemaType.SignedWholeNumber);
+            Add("global::System.TimeOnly?", SchemaType.SignedWholeNumber);
         }
 
         private static void Add(string type, SchemaType schemaType = default, bool isValueType = true, string schemaIdentifier = null)

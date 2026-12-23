@@ -179,6 +179,38 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
     [InlineData("SchemaType")]
     [InlineData("BonInput")]
     [InlineData("Read")]
+    [InlineData("NativeSerializer")]
+    [InlineData("System")]
+    [InlineData("Bon")]
+    [InlineData("TestNamespace")]
     public void TypeWithNameThatTheGeneratedCodeUses(string name) => RequireSuccess(
         $$"""[BonObject] public sealed class {{name}} { [BonMember(1)] public int X { get; set; } }""");
+
+    /// <summary>
+    /// Inside the namespace the class hides the namespace with the same name.
+    /// </summary>
+    [Theory]
+    [InlineData("TestNamespace")]
+    [InlineData("System")]
+    public void AllKindsOfTypesNextToTypeWithNameOfNamespace(string name) => RequireSuccess($$"""
+        [BonObject] public sealed class {{name}} { [BonMember(1)] public int X { get; set; } }
+        [BonObject] public enum E { X }
+        [BonObject] [BonInclude(1, typeof(S))] [BonInclude(2, typeof(C))] public interface I { }
+        [BonObject] public struct S : I { [BonMember(1)] public int X { get; set; } }
+        [BonObject] public sealed record C([property: BonMember(1)] Guid X, [property: BonMember(2)] DateTime? Y) : I;
+        [BonObject] public sealed class G<T> { [BonMember(1)] public T X { get; set; } = default!; public enum Inner { X } }
+        [BonObject] public sealed class A
+        {
+            [BonMember(1)] public {{name}}? M1 { get; set; }
+            [BonMember(2)] public {{name}}[]? M2 { get; set; }
+            [BonMember(3)] public Dictionary<Guid, List<{{name}}?>>? M3 { get; set; }
+            [BonMember(4)] public ({{name}} A, TimeSpan? B)? M4 { get; set; }
+            [BonMember(5)] public G<{{name}}>? M5 { get; set; }
+            [BonMember(6)] public G<int>.Inner? M6 { get; set; }
+            [BonMember(7)] public E? M7 { get; set; }
+            [BonMember(8)] public S? M8 { get; set; }
+            [BonMember(9)] public I? M9 { get; set; }
+            [BonMember(10)] public IEnumerable<DateOnly>? M10 { get; set; }
+        }
+        """);
 }

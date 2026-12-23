@@ -24,7 +24,7 @@ namespace Bon.SourceGeneration.Definitions
 
         // No need to override Equals and GetHashCode because the base implementation is sufficient.
 
-        public string GetWriteMethodName() => "NativeSerializer.Write" + TypeAlphanumeric;
+        public string GetWriteMethodName() => "global::Bon.Serializer.Serialization.NativeSerializer.Write" + TypeAlphanumeric;
 
         public NativeDefinition SwapNullability() => IsReferenceType ? this : GetNativeDefinition(Helper.SwapNullability(Type, IsValueType));
 
@@ -47,13 +47,13 @@ namespace Bon.SourceGeneration.Definitions
                 case "float": return prefix + "Float";
                 case "double": return prefix + "Double";
                 case "decimal": return prefix + "Decimal";
-                case "System.Guid": return prefix + "Guid";
+                case "global::System.Guid": return prefix + "Guid";
                 case "char": return prefix + "Char";
-                case "System.DateTime": return prefix + "DateTime";
-                case "System.DateTimeOffset": return prefix + "DateTimeOffset";
-                case "System.TimeSpan": return prefix + "TimeSpan";
-                case "System.DateOnly": return prefix + "DateOnly";
-                case "System.TimeOnly": return prefix + "TimeOnly";
+                case "global::System.DateTime": return prefix + "DateTime";
+                case "global::System.DateTimeOffset": return prefix + "DateTimeOffset";
+                case "global::System.TimeSpan": return prefix + "TimeSpan";
+                case "global::System.DateOnly": return prefix + "DateOnly";
+                case "global::System.TimeOnly": return prefix + "TimeOnly";
                 default: throw new ArgumentOutOfRangeException(nameof(type), type, null);
             }
         }

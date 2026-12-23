@@ -78,7 +78,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             if (members.Select(member => member.Definition.Type).Where(type => !types.Add(type)).TryGetFirst(out var duplicateType))
             {
                 throw new SourceGenerationException(
-                    $"Multiple IDs for type '{duplicateType}' of {GetName(symbol)} found.",
+                    $"Multiple IDs for type '{duplicateType.Replace("global::", "")}' of {GetName(symbol)} found.",
                     3183,
                     symbol);
             }

@@ -9,10 +9,10 @@ namespace Bon.SourceGeneration.Definitions
     {
         /// <summary>
         /// The type that this definition represents.
-        /// A value like "ExampleNamespace.ExampleClass?" or "int" or "System.IEnumerable&lt;string?&gt;".
+        /// A value like "global::ExampleNamespace.ExampleClass" or "int?" or "global::System.Collections.Generic.List&lt;string&gt;".
         /// Two definitions with the same <see cref="Type"/> are considered equal (assuming they were created from the same version
         /// of the code).
-        /// Reference types always end with a question mark.
+        /// Only nullable value types end with a question mark.
         /// </summary>
         string Type { get; }
 

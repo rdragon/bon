@@ -83,7 +83,8 @@ namespace Bon.SourceGeneration
         /// This is the name that is used in the generated code.
         /// For nullable reference types the name does not end with a question mark, as the generated code does
         /// not use the nullable reference type feature.
-        /// Example return values: "int?", "string", "System.Collections.Generic.List<int>".
+        /// The name starts with "global::", because otherwise a type or namespace of the user could hide the first part of the name.
+        /// Example return values: "int?", "string", "global::System.Collections.Generic.List<int>".
         /// </summary>
         public static string GetTypeName(this ITypeSymbol symbol)
         {
@@ -108,7 +109,7 @@ namespace Bon.SourceGeneration
                 }
             }
 
-            return symbol.WithNullableAnnotation(NullableAnnotation.None).ToString();
+            return symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
 
         private static string GetTypeArgumentNames(INamedTypeSymbol symbol) => string.Join(", ", symbol.TypeArguments.Select(GetTypeName));
@@ -120,8 +121,8 @@ namespace Bon.SourceGeneration
         {
             var prefix =
                 symbol.ContainingType != null ? GetGenericTypeName(symbol.ContainingType) + "." :
-                symbol.ContainingNamespace.IsGlobalNamespace ? "" :
-                symbol.ContainingNamespace + ".";
+                symbol.ContainingNamespace.IsGlobalNamespace ? "global::" :
+                symbol.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".";
 
             var suffix = symbol.TypeArguments.Length > 0 ? $"<{GetTypeArgumentNames(symbol)}>" : "";
 
