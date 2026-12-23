@@ -84,7 +84,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
         }
 
-        private static IEnumerable<BonIncludeAttribute> GetBonIncludeAttributes(INamedTypeSymbol symbol)
+        private IEnumerable<BonIncludeAttribute> GetBonIncludeAttributes(INamedTypeSymbol symbol)
         {
             foreach (var attribute in symbol.GetAttributes())
             {
@@ -106,7 +106,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
                     if (type.TypeKind != TypeKind.Class && type.TypeKind != TypeKind.Struct ||
                         type.IsAbstract ||
-                        !IsAssignableTo(type, symbol))
+                        !_definitionFactory.IsAssignableTo(type, symbol))
                     {
                         throw new SourceGenerationException(
                             $"The type '{type}' must be a non-abstract class or struct implementing '{symbol}'.",
@@ -117,31 +117,6 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     yield return new BonIncludeAttribute(memberId, type);
                 }
             }
-        }
-
-        private static bool IsAssignableTo(ITypeSymbol source, ITypeSymbol target)
-        {
-            if (target.TypeKind == TypeKind.Interface)
-            {
-                return source.AllInterfaces.Any(interfaceSymbol => SymbolEqualityComparer.Default.Equals(interfaceSymbol, target));
-            }
-
-            return Inherits(source, target);
-        }
-
-        private static bool Inherits(ITypeSymbol symbol, ITypeSymbol baseSymbol)
-        {
-            while (symbol != null)
-            {
-                if (SymbolEqualityComparer.Default.Equals(symbol, baseSymbol))
-                {
-                    return true;
-                }
-
-                symbol = symbol.BaseType;
-            }
-
-            return false;
         }
 
         private sealed class BonIncludeAttribute

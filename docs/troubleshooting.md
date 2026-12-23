@@ -17,7 +17,7 @@ The source generator reports problems with your types as compiler errors with an
 | BON2677 | The class does not have an accessible empty constructor nor a constructor with the correct parameter names and types. | Add a parameterless constructor, or a constructor with one parameter per serialized member (same name, same type). See [Creating instances](defining-types.md#creating-instances-setters-and-constructors). |
 | BON3183 | Multiple IDs for type `X` of interface `Y` found. | List an implementation once in the `[BonInclude]` attributes. |
 | BON3348 | The `BonMember` attribute can only be used on public or internal members. | Make the member public or internal. If it is declared in another project, make it public or use `[InternalsVisibleTo]`. |
-| BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. For a [generic interface](defining-types.md#generic-types), the type must implement every closed form that is used, such as `X<int>`. |
+| BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. For a [generic interface](defining-types.md#generic-types), the type must be assignable to every closed form that is used, such as `X<int>`. |
 | BON4471 | Member cannot be serialized because it is hidden. | A member hides a serialized member of a base class. Rename one of them, or give the new member the same ID to replace the inherited one. |
 | BON5347 | Negative member IDs are not supported. | Use IDs of 0 or more. |
 | BON5713 | Member does not have an accessible getter. | Add a public or internal `get` accessor. If the member is declared in another project, make the getter public or use `[InternalsVisibleTo]`. |

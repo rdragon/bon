@@ -170,7 +170,7 @@ An enum that is used as a member of a `[BonObject]` type is picked up automatica
 
 Generic classes, structs, interfaces and abstract classes work, but only *closed* types that appear in at least one non-generic `[BonObject]` type, or in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context, can be serialized. If a serializable type has a member of type `Node<int>`, then `Node<int>` can be serialized, also on its own. `Node<long>` cannot, unless it appears somewhere as well. The same applies to types that are nested in a generic type, such as `Outer<int>.Color`.
 
-The `[BonInclude]` attributes of a generic interface or abstract class apply to every closed form that is used, so every listed type must implement all of them:
+The `[BonInclude]` attributes of a generic interface or abstract class apply to every closed form that is used, so every listed type must be assignable to all of them. For example, a class that implements `IBox<Dog>` can also be used for `IBox<IAnimal>` if the interface is declared as `IBox<out T>`:
 
 ```cs
 [BonObject]

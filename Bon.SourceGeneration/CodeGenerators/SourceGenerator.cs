@@ -75,7 +75,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                     return null;
                 }
 
-                sourceGenerator._factory.Start(symbol.ContainingAssembly);
+                sourceGenerator._factory.Start(context.SemanticModel.Compilation);
 
                 return sourceGenerator._factory.GetDefinition(symbol);
             }, (INamedTypeSymbol)context.TargetSymbol);
@@ -98,11 +98,11 @@ namespace Bon.SourceGeneration.CodeGenerators
                 .Select(argument => argument.Value)
                 .OfType<ITypeSymbol>()
                 .Where(type => type.TypeKind != TypeKind.Error)
-                .Select(type => GetIncludedDefinition(type, contextSymbol))
+                .Select(type => GetIncludedDefinition(type, contextSymbol, context.SemanticModel.Compilation))
                 .ToImmutableArray();
         }
 
-        private Maybe<IDefinition> GetIncludedDefinition(ITypeSymbol type, ISymbol contextSymbol)
+        private Maybe<IDefinition> GetIncludedDefinition(ITypeSymbol type, ISymbol contextSymbol, Compilation compilation)
         {
             return TryExecute((symbol, sourceGenerator) =>
             {
@@ -114,7 +114,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                         contextSymbol);
                 }
 
-                sourceGenerator._factory.Start(contextSymbol.ContainingAssembly);
+                sourceGenerator._factory.Start(compilation);
 
                 return sourceGenerator._factory.GetDefinition(symbol);
             }, type);

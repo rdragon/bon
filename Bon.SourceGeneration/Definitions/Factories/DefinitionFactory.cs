@@ -16,9 +16,9 @@ namespace Bon.SourceGeneration.Definitions.Factories
         private readonly Dictionary<string, IDefinition> _definitions = new Dictionary<string, IDefinition>();
 
         /// <summary>
-        /// The assembly that will contain the generated code.
+        /// The compilation that will contain the generated code.
         /// </summary>
-        private IAssemblySymbol _assembly;
+        private Compilation _compilation;
 
         private readonly RecordDefinitionFactory _recordDefinitionFactory;
         private readonly UnionDefinitionFactory _unionDefinitionFactory;
@@ -32,11 +32,11 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// <summary>
         /// Should be called before the definition of a type with a BonObject attribute is requested.
         /// </summary>
-        /// <param name="assembly">The assembly that will contain the generated code.</param>
-        public void Start(IAssemblySymbol assembly)
+        /// <param name="compilation">The compilation that will contain the generated code.</param>
+        public void Start(Compilation compilation)
         {
             _definitions.Clear();
-            _assembly = assembly;
+            _compilation = compilation;
         }
 
         /// <summary>
@@ -55,8 +55,19 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
 
             return symbol.IsAccessible() &&
-                (SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, _assembly) ||
-                symbol.ContainingAssembly.GivesAccessTo(_assembly));
+                (SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, _compilation.Assembly) ||
+                symbol.ContainingAssembly.GivesAccessTo(_compilation.Assembly));
+        }
+
+        /// <summary>
+        /// Whether C# allows a value of the source type to be assigned to a variable of the target type.
+        /// User-defined conversions are not considered, because they create another object.
+        /// </summary>
+        public bool IsAssignableTo(ITypeSymbol source, ITypeSymbol target)
+        {
+            var conversion = _compilation.ClassifyCommonConversion(source, target);
+
+            return conversion.IsImplicit && !conversion.IsUserDefined;
         }
 
         /// <summary>

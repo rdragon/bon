@@ -51,6 +51,33 @@ public sealed class UnionDiagnosticTest : DiagnosticTestBase
             """,
             "The type 'TestNamespace.Dog' must be a non-abstract class or struct implementing 'TestNamespace.IAnimal<string>'.");
 
+    [Theory]
+    [InlineData("interface IBox<T>", "IBox<(int X, int Y)>", "IBox<(int, int)>")]
+    [InlineData("abstract class BoxBase<T>", "BoxBase<(int X, int Y)>", "BoxBase<(int, int)>")]
+    [InlineData("interface IBox<out T>", "IBox<Dog>", "IBox<IAnimal>")]
+    public void IncludedTypeOnlyHasToBeAssignable(string declaration, string implemented, string used) => RequireSuccess($$"""
+        [BonObject, BonInclude(1, typeof(Dog))] public interface IAnimal { }
+        [BonObject] public sealed class Dog : IAnimal { }
+        [BonObject, BonInclude(1, typeof(Box))] public {{declaration}} { }
+        [BonObject] public sealed class Box : {{implemented}} { }
+        [BonObject] public sealed class A { [BonMember(1)] public {{used}}? Box { get; set; } }
+        """);
+
+    [Fact]
+    public void UserDefinedConversionIsNotEnough() =>
+        RequireError(3974, """
+            [BonObject, BonInclude(1, typeof(Dog))] public abstract class Animal { }
+            [BonObject] public sealed class Dog { public static implicit operator Animal?(Dog dog) => null; }
+            """, "implementing 'TestNamespace.Animal'");
+
+    [Fact]
+    public void OpenGenericIncludedTypeIsRejected() =>
+        RequireError(3974, """
+            [BonObject, BonInclude(1, typeof(Box<>))] public interface IBox<T> { }
+            [BonObject] public sealed class Box<T> : IBox<T> { }
+            [BonObject] public sealed class A { [BonMember(1)] public IBox<int>? Box { get; set; } }
+            """, "implementing 'TestNamespace.IBox<int>");
+
     // BON8876
 
     [Fact]

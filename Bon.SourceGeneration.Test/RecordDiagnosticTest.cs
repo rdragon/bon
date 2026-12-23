@@ -485,6 +485,14 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         [BonObject] public sealed class A : Base { [BonMember(1)] public new long X { get; set; } }
         """);
 
+    [Theory]
+    [InlineData("public int X { protected get; set; }")]
+    [InlineData("public static int X { get; set; }")]
+    public void ReplacedMemberDoesNotHaveToBeReadable(string member) => RequireSuccess($$"""
+        public abstract class Base { [BonMember(1)] {{member}} }
+        [BonObject] public sealed class A : Base { [BonMember(1)] public new int X { get; set; } }
+        """);
+
     [Fact]
     public void PrivateMemberDoesNotHideInheritedMember() => RequireSuccess("""
         public abstract class Base { [BonMember(1)] public int X { get; set; } }

@@ -250,6 +250,23 @@ namespace Bon.SourceGeneration.Definitions.Factories
         private Member CreateMember(IReadOnlyList<ISymbol> declarations, int id)
         {
             var symbol = declarations[0];
+
+            if (symbol.IsStatic)
+            {
+                throw new SourceGenerationException(
+                    $"The BonMember attribute cannot be used on static members. Error in member '{symbol}'.",
+                    2085,
+                    symbol);
+            }
+
+            if (symbol is IPropertySymbol && !HasAccessibleAccessor(declarations, property => property.GetMethod))
+            {
+                throw new SourceGenerationException(
+                    $"Member '{symbol}' does not have an accessible getter.",
+                    5713,
+                    symbol);
+            }
+
             var type = (symbol as IPropertySymbol)?.Type ?? ((IFieldSymbol)symbol).Type;
             var definition = _definitionFactory.GetDefinition(type);
 
@@ -345,22 +362,6 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 throw new SourceGenerationException(
                     $"The BonMember attribute can only be used on public or internal members. Error in member '{symbol}'.{hint}",
                     3348,
-                    symbol);
-            }
-
-            if (symbol.IsStatic)
-            {
-                throw new SourceGenerationException(
-                    $"The BonMember attribute cannot be used on static members. Error in member '{symbol}'.",
-                    2085,
-                    symbol);
-            }
-
-            if (symbol is IPropertySymbol && !HasAccessibleAccessor(declarations, property => property.GetMethod))
-            {
-                throw new SourceGenerationException(
-                    $"Member '{symbol}' does not have an accessible getter.",
-                    5713,
                     symbol);
             }
 
