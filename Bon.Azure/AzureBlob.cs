@@ -58,19 +58,16 @@ public sealed class AzureBlob(string connectionString, string container, string 
     {
         var client = GetAppendBlobClient();
 
-        Response rawResponse;
         var response = await client.ExistsAsync().ConfigureAwait(false);
 
-        if (response.Value)
+        if (!response.Value)
         {
-            rawResponse = response.GetRawResponse();
-        }
-        else
-        {
-            rawResponse = (await client.CreateIfNotExistsAsync().ConfigureAwait(false)).GetRawResponse();
+            // This returns null if another process has just created the blob, so the entity tag is requested separately.
+            await client.CreateIfNotExistsAsync().ConfigureAwait(false);
+            response = await client.ExistsAsync().ConfigureAwait(false);
         }
 
-        return GetEntityTag(rawResponse);
+        return GetEntityTag(response.GetRawResponse());
     }
 
     private async Task CreateHistoryBlobAsync()
