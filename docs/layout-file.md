@@ -51,7 +51,7 @@ var blob = new AzureBlob(connectionString, container: "bon", folder: "myapp");
 ```
 
 - The container must exist. The layout file is an append blob named `<folder>/main`.
-- After every successful update a copy is saved as `<folder>/history/<year>/<timestamp>`, so you can always go back.
+- After every successful update a copy is saved as `<folder>/history/<year>/<timestamp>`, so you can go back. If making the copy fails, the update itself still succeeds, and the copy of the next update contains everything.
 - Multiple writers are safe, see [Concurrency](#concurrency).
 - Note that the `Bon` package depends on `Azure.Storage.Blobs`, also if you do not use `AzureBlob`.
 

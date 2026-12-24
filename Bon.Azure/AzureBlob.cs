@@ -30,7 +30,7 @@ public sealed class AzureBlob(string connectionString, string container, string 
         try
         {
             var response = await client.AppendBlockAsync(stream, options).ConfigureAwait(false);
-            await CreateHistoryBlobAsync();
+            await TryCreateHistoryBlobAsync().ConfigureAwait(false);
 
             return GetEntityTag(response.GetRawResponse());
         }
@@ -70,12 +70,25 @@ public sealed class AzureBlob(string connectionString, string container, string 
         return GetEntityTag(response.GetRawResponse());
     }
 
-    private async Task CreateHistoryBlobAsync()
+    /// <summary>
+    /// Saves a copy of the blob.
+    /// A failure is ignored, because the layouts have already been saved and the next copy will contain them as well.
+    /// An exception would prevent the application from starting because of a missing backup. It would also be thrown only once: after a
+    /// restart there are no new layouts, so no copy is attempted. The Azure client already retries temporary errors.
+    /// </summary>
+    private async Task TryCreateHistoryBlobAsync()
     {
         var sourceBlob = GetAppendBlobClient();
         var targetBlob = GetHistoryBlobClient();
 
-        await targetBlob.StartCopyFromUriAsync(sourceBlob.Uri).ConfigureAwait(false);
+        try
+        {
+            await targetBlob.StartCopyFromUriAsync(sourceBlob.Uri).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Ignored, see the summary.
+        }
     }
 
     private AppendBlobClient GetAppendBlobClient() => new(connectionString, container, folder + "/main");
