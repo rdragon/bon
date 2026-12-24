@@ -406,7 +406,10 @@ namespace Bon.SourceGeneration.Definitions.Factories
                         break;
                     }
 
-                    if (parameter.Type.GetTypeName() != member.Definition.Type)
+                    // The generated code passes the arguments without a modifier, which does not work for ref and out parameters
+                    // and gives a warning for ref readonly parameters.
+                    if (!(parameter.RefKind == RefKind.None || parameter.RefKind == RefKind.In) ||
+                        parameter.Type.GetTypeName() != member.Definition.Type)
                     {
                         break;
                     }

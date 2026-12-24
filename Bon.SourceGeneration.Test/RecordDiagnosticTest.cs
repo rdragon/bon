@@ -369,6 +369,44 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             }
             """, "does not have an accessible empty constructor nor a constructor with the correct");
 
+    [Theory]
+    [InlineData("public A(ref int x) { X = x; }")]
+    [InlineData("public A(out int x) { x = 0; }")]
+    [InlineData("public A(ref readonly int x) { X = x; }")]
+    public void ConstructorWithRefParameterIsRejected(string constructor) =>
+        RequireError(2677, $$"""
+            [BonObject]
+            public sealed class A
+            {
+                {{constructor}}
+                [BonMember(1)] public int X { get; set; }
+            }
+            """, "does not have an accessible empty constructor nor a constructor with the correct");
+
+    [Theory]
+    [InlineData("public A(ref int x) { X = x; }")]
+    [InlineData("public A(out int x) { x = 0; }")]
+    [InlineData("public A(ref readonly int x) { X = x; }")]
+    public void ConstructorWithRefParameterIsIgnoredIfThereIsAnEmptyConstructor(string constructor) => RequireSuccess($$"""
+        [BonObject]
+        public sealed class A
+        {
+            public A() { }
+            {{constructor}}
+            [BonMember(1)] public int X { get; set; }
+        }
+        """);
+
+    [Fact]
+    public void ConstructorWithInParameterIsAccepted() => RequireSuccess("""
+        [BonObject]
+        public sealed class A
+        {
+            public A(in int x) { X = x; }
+            [BonMember(1)] public int X { get; }
+        }
+        """);
+
     [Fact]
     public void ForcedNonEmptyConstructorThatDoesNotMatchIsRejected() =>
         RequireError(2677, """
