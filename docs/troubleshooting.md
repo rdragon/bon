@@ -96,8 +96,10 @@ Converts a message to JSON, without needing the type. The JSON contains no names
 Console.WriteLine(serializer.BonToJson(bytes));
 // {"body":[42],"schema":{"SchemaType":"NullableRecord","LayoutId":1}}
 
-byte[] same = serializer.JsonToBon(json);   // and back
+byte[] copy = serializer.JsonToBon(json);   // and back
 ```
+
+The copy contains the same values, but not always the same bytes: a `float?` is written back as a `double?`, because the JSON does not tell them apart. If you then read it as a `string`, you get `"3.700000047683716"` instead of `"3.7"`.
 
 Layouts that the serializer does not know throw an exception. Call `LoadLatestLayoutsAsync` first if the message comes from another application.
 

@@ -32,6 +32,7 @@ internal static class JsonToBonSerializer
             case SchemaType.ULong: NativeSerializer.WriteULong(writer, ExpectNotNull(jsonNode).GetValue<ulong>()); break;
             case SchemaType.Float: NativeSerializer.WriteFloat(writer, (float)GetDouble(ExpectNotNull(jsonNode))); break;
             case SchemaType.Double: NativeSerializer.WriteDouble(writer, GetDouble(ExpectNotNull(jsonNode))); break;
+            // The JSON does not tell whether the number was a float or a double, so a float? is written back as a double?.
             case SchemaType.FractionalNumber: NativeSerializer.WriteNullableDouble(writer, jsonNode is null ? null : GetDouble(jsonNode)); break;
             case SchemaType.NullableDecimal: NativeSerializer.WriteNullableDecimal(writer, jsonNode?.GetValue<decimal>()); break;
             case SchemaType.WholeNumber: WholeNumberSerializer.Write(writer, jsonNode?.GetValue<ulong>()); break;
