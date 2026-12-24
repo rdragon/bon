@@ -44,6 +44,8 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             AppendClassBody(
                 "#nullable disable",
+                "// The generated code has to use the types and members of the user, also if they have the Obsolete attribute.",
+                "#pragma warning disable CS0612, CS0618",
                 "",
                 "// v3",
                 "using System;",

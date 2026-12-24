@@ -13,7 +13,28 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
     {
         var result = RequireSuccess("[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } }");
 
-        Assert.Empty(result.MissingComments);
+        Assert.Empty(result.Warnings);
+    }
+
+    /// <summary>
+    /// Otherwise a project that treats warnings as errors cannot mark a serialized member as obsolete.
+    /// </summary>
+    [Fact]
+    public void ObsoleteTypesAndMembersGiveNoWarnings()
+    {
+        var result = RequireSuccess("""
+            [BonObject] public sealed class A
+            {
+                [BonMember(1), Obsolete] public int X { get; set; }
+                [BonMember(2), Obsolete("Use X")] public int Y { get; set; }
+                [BonMember(3)] public B? Z { get; set; }
+                [BonMember(4)] public E E { get; set; }
+            }
+            [BonObject, Obsolete("Use A")] public sealed record B([property: BonMember(1), Obsolete] int X);
+            [Obsolete] public enum E { X }
+            """);
+
+        Assert.Empty(result.Warnings);
     }
 
     [Theory]

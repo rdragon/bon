@@ -70,7 +70,7 @@ internal static class GeneratorRunner
             generatorDiagnostics,
             driver.GetRunResult().GeneratedTrees.ToDictionary(tree => Path.GetFileName(tree.FilePath), tree => tree.ToString()),
             diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray(),
-            diagnostics.Where(diagnostic => diagnostic.Id == "CS1591" && diagnostic.Location.SourceTree != syntaxTree).ToArray());
+            diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning && diagnostic.Location.SourceTree != syntaxTree).ToArray());
     }
 
     /// <summary>
@@ -134,12 +134,12 @@ internal static class GeneratorRunner
 /// <param name="Diagnostics">The diagnostics reported by the generator.</param>
 /// <param name="GeneratedSources">The generated source files by file name.</param>
 /// <param name="CompilationErrors">The compiler errors of the input together with the generated code.</param>
-/// <param name="MissingComments">The compiler warnings about missing XML comments in the generated code.</param>
+/// <param name="Warnings">The compiler warnings in the generated code.</param>
 internal sealed record GeneratorResult(
     IReadOnlyList<Diagnostic> Diagnostics,
     IReadOnlyDictionary<string, string> GeneratedSources,
     IReadOnlyList<Diagnostic> CompilationErrors,
-    IReadOnlyList<Diagnostic> MissingComments)
+    IReadOnlyList<Diagnostic> Warnings)
 {
     public IEnumerable<string> ErrorIds => Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id);
 }
