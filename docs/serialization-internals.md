@@ -14,7 +14,7 @@ Serialization is a lot simpler than deserialization. There is only one schema in
 
 Some details:
 
-- The writer is chosen by the static type `T`, never by `value.GetType()`. The only place where the runtime type matters is a [union](#unions), where the writer looks at the actual type to choose the implementation.
+- The writer is chosen by the static type `T`, never by `value.GetType()`. Only the writer of a [union](#unions) looks at the actual type to choose the implementation. The writer of a class throws if the actual type is a derived class, because the members of the derived class would be lost.
 - Nothing is buffered or inspected before writing. The value is walked once, and every byte goes to the stream right away.
 - The `byte[]` overload of `Serialize` is the stream overload with a `MemoryStream`.
 - The schema of `T` is found in `SchemaStore.GetOrAddSchema`. The schemas of `[BonObject]` types (and their layout IDs) are registered when the serializer is created, from the generated `LoadSchemas` method. Schemas of arrays, dictionaries and tuples are built from the schemas of their elements the first time they are needed. A dictionary gets the schema of an array of two-element tuples, which is how it is written. If no schema can be found, an `InvalidOperationException` suggests a missing `[BonObject]`. See [the layout file](layout-file.md) for how layout IDs come to exist.
@@ -43,7 +43,7 @@ There are two methods for each type, because a nullable value type is a differen
 
 ### Generated writers
 
-The source generator writes a static method per type, in the generated context class. This is why serializing your own types is fast: no reflection, no lookups, no type checks. A `Person` with an `int`, a `string`, a `List<int>` and an `Address` produces this (trimmed, the real names are numbers):
+The source generator writes a static method per type, in the generated context class. This is why serializing your own types is fast: no reflection and no lookups. A `Person` with an `int`, a `string`, a `List<int>` and an `Address` produces this (trimmed, the real names are numbers):
 
 ```cs
 public static void Write1(BinaryWriter writer, Person value)
@@ -60,6 +60,10 @@ public static void WriteNullable1(BinaryWriter writer, Person maybeValue)
     {
         NativeSerializer.WriteByte(writer, NULL);
         return;
+    }
+    if (value.GetType() != typeof(Person))
+    {
+        NativeWriter.ThrowDerivedType(value, typeof(Person));
     }
     NativeSerializer.WriteByte(writer, NOT_NULL);
 

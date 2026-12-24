@@ -86,6 +86,30 @@ public sealed class InheritedMembersTest : BonSerializerTestBase
         }
     }
 
+    [Fact]
+    public void DerivedClassIsNotWrittenAsItsNonAbstractBaseClass()
+    {
+        RequireFailure<Tool>(new Drill());
+        RequireFailure<Tool[]>([new Tool(), new Drill()]);
+        RequireFailure<(int, Tool)>((1, new Drill()));
+        RequireFailure(new WithTool { Tool = new Drill() });
+
+        void RequireFailure<T>(T value)
+        {
+            var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.Serialize(value));
+
+            Assert.Contains($"Cannot serialize '{typeof(Drill)}' as '{typeof(Tool)}'", exception.Message);
+        }
+    }
+
+    [Fact]
+    public void NonAbstractBaseClassIsWrittenAsItself()
+    {
+        var tool = Serialize(new WithTool { Tool = new Tool { Weight = 1 } }).DeserializeFast<WithTool>()?.Tool;
+
+        Assert.Equal(1, Assert.IsType<Tool>(tool).Weight);
+    }
+
     private static void RequireVehicle(VehicleBase? value)
     {
         var vehicle = Assert.IsType<Vehicle>(value);

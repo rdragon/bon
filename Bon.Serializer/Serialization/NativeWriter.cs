@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace Bon.Serializer.Serialization;
 
@@ -17,6 +18,18 @@ public static class NativeWriter
         {
             throw new InvalidOperationException("The value is nested too deeply. Perhaps it refers to itself?");
         }
+    }
+
+    /// <summary>
+    /// Called when a value has a type that derives from the class that it should be written as.
+    /// This is a separate method to keep the generated methods small.
+    /// </summary>
+    [DoesNotReturn]
+    public static void ThrowDerivedType(object value, Type type)
+    {
+        throw new InvalidOperationException(
+            $"Cannot serialize '{value.GetType()}' as '{type}' because the members of the derived class would be lost. " +
+            $"Use an interface or abstract class with [BonInclude] attributes instead of '{type}'.");
     }
 
     public static void WriteString(BinaryWriter writer, string? value)

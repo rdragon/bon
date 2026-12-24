@@ -120,6 +120,17 @@ namespace Bon.SourceGeneration.CodeGenerators
             WriteNull(method);
             method.Add("return;");
             method.Add("}");
+
+            if (definition.IsReferenceType)
+            {
+                // Without this check the members of a derived class would silently be lost.
+                // The non-nullable writer does not need the check, because the writer of a union has already checked the type.
+                method.Add($"if (value.GetType() != typeof({definition.Type}))");
+                method.Add("{");
+                method.Add($"global::Bon.Serializer.Serialization.NativeWriter.ThrowDerivedType(value, typeof({definition.Type}));");
+                method.Add("}");
+            }
+
             WriteNotNull(method);
             method.AddEmptyLine();
 

@@ -85,6 +85,7 @@ class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   //
 ```
 
 - The base class only needs `[BonObject]` if you also serialize values as the base class itself.
+- A value must have exactly the declared type. If a member of type `Product` holds an instance of a class that derives from `Product`, then `Serialize` throws an `InvalidOperationException`, because the members of the derived class would be lost. To serialize different classes, declare the member as an [interface or abstract class](#interfaces-and-abstract-classes-boninclude).
 - A class shares its member IDs with its base classes. Using the same ID in both is a compile error, and `[BonReservedMembers]` on a base class also applies to the derived classes. Adding a member to a base class adds it to every derived class, so leave room for new IDs.
 - If you override a member you do not need to repeat the attribute. If you do repeat it, the ID on the override is used. Putting `[BonIgnore]` on an override of a serialized member is a compile error.
 - Hiding a serialized member with `new` is a compile error, unless the new member has the same ID. In that case only the new member is serialized.
