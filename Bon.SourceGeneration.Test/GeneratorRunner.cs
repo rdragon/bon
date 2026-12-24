@@ -41,7 +41,9 @@ internal static class GeneratorRunner
     public static GeneratorResult Run(string code, string? libraryCode = null)
     {
         var references = libraryCode is null ? References.Value : [.. References.Value, CompileLibrary(libraryCode)];
-        var syntaxTree = CSharpSyntaxTree.ParseText(Header + code, new CSharpParseOptions(LanguageVersion.Latest));
+        // The compiler only reports missing XML comments if the documentation mode is Diagnose.
+        var parseOptions = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.Diagnose);
+        var syntaxTree = CSharpSyntaxTree.ParseText(Header + code, parseOptions);
         var compilation = CSharpCompilation.Create(
             "GeneratorInput",
             [syntaxTree],
@@ -56,16 +58,19 @@ internal static class GeneratorRunner
                 "The test input does not compile:" + Environment.NewLine + string.Join(Environment.NewLine, inputErrors.Select(e => e.ToString())));
         }
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(CreateGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([CreateGenerator().AsSourceGenerator()], parseOptions: parseOptions);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics);
 
         // Run the generator again after an unrelated change. This compares the new definitions to the cached ones.
-        driver = driver.RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("class Unrelated;", syntaxTree.Options as CSharpParseOptions)));
+        driver = driver.RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("class Unrelated;", parseOptions)));
+
+        var diagnostics = outputCompilation.GetDiagnostics();
 
         return new GeneratorResult(
             generatorDiagnostics,
             driver.GetRunResult().GeneratedTrees.ToDictionary(tree => Path.GetFileName(tree.FilePath), tree => tree.ToString()),
-            outputCompilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray());
+            diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray(),
+            diagnostics.Where(diagnostic => diagnostic.Id == "CS1591" && diagnostic.Location.SourceTree != syntaxTree).ToArray());
     }
 
     /// <summary>
@@ -129,10 +134,12 @@ internal static class GeneratorRunner
 /// <param name="Diagnostics">The diagnostics reported by the generator.</param>
 /// <param name="GeneratedSources">The generated source files by file name.</param>
 /// <param name="CompilationErrors">The compiler errors of the input together with the generated code.</param>
+/// <param name="MissingComments">The compiler warnings about missing XML comments in the generated code.</param>
 internal sealed record GeneratorResult(
     IReadOnlyList<Diagnostic> Diagnostics,
     IReadOnlyDictionary<string, string> GeneratedSources,
-    IReadOnlyList<Diagnostic> CompilationErrors)
+    IReadOnlyList<Diagnostic> CompilationErrors,
+    IReadOnlyList<Diagnostic> MissingComments)
 {
     public IEnumerable<string> ErrorIds => Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id);
 }

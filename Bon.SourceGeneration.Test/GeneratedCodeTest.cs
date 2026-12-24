@@ -5,6 +5,17 @@ namespace Bon.SourceGeneration.Test;
 /// </summary>
 public sealed class GeneratedCodeTest : DiagnosticTestBase
 {
+    /// <summary>
+    /// Otherwise a project that generates a documentation file gets warnings that the user cannot fix.
+    /// </summary>
+    [Fact]
+    public void PublicMembersHaveXmlComments()
+    {
+        var result = RequireSuccess("[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } }");
+
+        Assert.Empty(result.MissingComments);
+    }
+
     [Theory]
     [InlineData("int[][]")]
     [InlineData("int[]?[]?[]")]
