@@ -138,6 +138,7 @@ interface IAnimal;
 ```
 
 - The implementation must be a non-abstract class or struct that implements the interface (or derives from the abstract class), and must itself have `[BonObject]`.
+- `[BonInclude]` on a non-abstract class is a compile error.
 - IDs must be unique per interface, and each implementation can only be listed once. The same ID can be used on different interfaces.
 - The ID is written (as a variable-width integer) in front of every serialized value, so use small numbers.
 - The type you pass to `Serialize<T>` determines how the value is written. `serializer.Serialize<IAnimal>(cat)` writes an `IAnimal` and can be read as an `IAnimal`. `serializer.Serialize(cat)` writes a `Cat`, which cannot be read as an `IAnimal`. The same applies to members: declare the member as `IAnimal`.

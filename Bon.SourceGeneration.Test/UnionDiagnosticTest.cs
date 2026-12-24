@@ -144,6 +144,17 @@ public sealed class UnionDiagnosticTest : DiagnosticTestBase
         public interface IAnimal { }
         """ + Animals);
 
+    // BON4052
+
+    [Fact]
+    public void BonIncludeOnNonAbstractClassIsRejected() =>
+        RequireError(4052, """
+            [BonObject, BonInclude(1, typeof(Dog))]
+            public class Animal { }
+            [BonObject] public sealed class Dog : Animal { }
+            """,
+            "The BonInclude attribute can only be used on interfaces and abstract classes. Error in type 'TestNamespace.Animal'.");
+
     // BON3974
 
     [Fact]

@@ -20,6 +20,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
             if (!(symbol.TypeKind == TypeKind.Interface || symbol.TypeKind == TypeKind.Class && symbol.IsAbstract))
             {
+                ForbidBonInclude(symbol);
+
                 return null;
             }
 
@@ -55,6 +57,20 @@ namespace Bon.SourceGeneration.Definitions.Factories
             RequireUniqueTypes(members, symbol);
 
             return unionDefinition;
+        }
+
+        /// <summary>
+        /// Without this check the attribute would have no effect, and a value of the listed type would silently lose its own members.
+        /// </summary>
+        private static void ForbidBonInclude(ITypeSymbol symbol)
+        {
+            if (symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "BonIncludeAttribute"))
+            {
+                throw new SourceGenerationException(
+                    $"The BonInclude attribute can only be used on interfaces and abstract classes. Error in type '{symbol}'.",
+                    4052,
+                    symbol);
+            }
         }
 
         private static void RequireUniqueIds(IReadOnlyList<UnionMember> members, ITypeSymbol symbol)
