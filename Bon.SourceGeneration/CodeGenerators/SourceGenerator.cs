@@ -132,6 +132,14 @@ namespace Bon.SourceGeneration.CodeGenerators
                     context.TargetSymbol));
             }
 
+            if (context.TargetSymbol.ContainingType != null || ((INamedTypeSymbol)context.TargetSymbol).IsGenericType)
+            {
+                return new Maybe<ContextClass>(DiagnosticHelper.GetError(
+                    7436,
+                    $"The class '{context.TargetSymbol}' cannot be nested in another type or have type parameters.",
+                    context.TargetSymbol));
+            }
+
             string debugOutputDirectory = null;
 
             var attributes = context.TargetSymbol.GetAttributes();

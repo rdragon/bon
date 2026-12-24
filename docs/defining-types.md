@@ -26,6 +26,7 @@ partial class BonSerializerContext : IBonSerializerContext { }
 ```
 
 - The class must be `partial`, and it must be in a **namespace** (a class in the global namespace produces invalid generated code).
+- The class cannot be nested in another type or have type parameters.
 - Use **one context per project**. It contains every type with `[BonObject]` in the project, and the types that those refer to. The generated file is named after the class, so two contexts with the same name in one project do not work.
 - You pass an instance to `BonSerializer.CreateAsync`, see [the layout file](layout-file.md).
 - `[BonIncludeType(typeof(X))]` on the context class adds a type that the generator does not find by itself, see [below](#including-other-types-bonincludetype).

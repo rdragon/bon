@@ -33,6 +33,17 @@ public sealed class ContextDiagnosticTest : DiagnosticTestBase
         Assert.Equal("BON9622", Assert.Single(result.Diagnostics).Id);
     }
 
+    [Theory]
+    [InlineData("public partial class Outer { [BonSerializerContext] public partial class Context : IBonSerializerContext { } }")]
+    [InlineData("[BonSerializerContext] public partial class Context<T> : IBonSerializerContext { }")]
+    public void NestedOrGenericContextIsRejected(string code)
+    {
+        var result = GeneratorRunner.Run(code);
+
+        Assert.Equal("BON7436", Assert.Single(result.Diagnostics).Id);
+        Assert.Empty(result.GeneratedSources);
+    }
+
     [Fact]
     public void ContextGeneratesCodeInItsNamespace()
     {
