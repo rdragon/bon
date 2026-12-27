@@ -35,6 +35,7 @@ partial class DeserializerStore
         AddNativeReader(Schema.FractionalNumber, static input => FractionalNumberSerializer.Read(input.Reader));
         AddNativeReader(Schema.Char, static input => NativeSerializer.ReadNullableChar(input.Reader));
         AddNativeReader(Schema.Date, static input => NativeSerializer.ReadNullableDateOnly(input.Reader));
+        AddNativeReader(Schema.Guid, static input => NativeSerializer.ReadNullableGuid(input.Reader));
     }
 
     private void AddNativeReader<T>(Schema sourceSchema, Read<T> reader)

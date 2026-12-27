@@ -33,6 +33,7 @@ public sealed class LimitedSchemaPrinterTest
     [InlineData(SchemaType.FractionalNumber, "FractionalNumber?")]
     [InlineData(SchemaType.Char, "char?")]
     [InlineData(SchemaType.Date, "date?")]
+    [InlineData(SchemaType.Guid, "guid?")]
     public void PrintsNativeSchemaTypes(SchemaType schemaType, string expected)
     {
         Assert.Equal(expected, LimitedSchemaPrinter.PrintSchemaType(schemaType));

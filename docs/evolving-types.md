@@ -61,18 +61,19 @@ When the type in the message differs from the type of the member, Bon converts t
 | --- | --- | --- |
 | Any number | Any number | The closest value that fits. `300` to `byte` is `255`, `-1` to `uint` is `0`, `3.9` to `int` is `3`. See [below](#numbers-are-limited-to-the-range-of-the-new-type). |
 | Number | `string` | Formatted with the invariant culture: `3.7` is `"3.7"`. |
-| `string` | Number | Parsed with the invariant culture, leading and trailing white space is allowed. If it cannot be parsed the result is `0` (or `null` for nullable targets). Strings are parsed as exactly the target type: `"3.7"` to `double` is `3.7`, but `"3.7"` to `int` and `"300"` to `byte` are `0`. An exponent, as in `"1E+20"`, is allowed for `float`, `double` and `decimal`. Thousands separators are not accepted: `"1,000"` and `"1,5"` are `0`. |
+| `string` | Number | Parsed with the invariant culture, leading and trailing white space is allowed. If it cannot be parsed the result is `0` (or `null` for nullable targets). The number is then converted like any other number: `"3.7"` to `int` is `3` and `"300"` to `byte` is `255`. An exponent is allowed, as in `"1E+20"`. Thousands separators are not accepted: `"1,000"` and `"1,5"` are `0`. |
 | `bool` | Number | `false` is `0`, `true` is `1`. |
 | Number | `bool` | `0` is `false`, everything else is `true`, including `NaN`. |
 | `bool` | `string` | `"0"` or `"1"`. |
-| `string` | `bool` | The string is parsed as a `double`, which is then converted: `"0"` is `false`, `"1"` and any other number is `true`. `"true"` and `"false"` are not recognized and give `false` (or `null` for nullable targets). |
+| `string` | `bool` | `"true"` and `"false"` are recognized in any casing. A number is converted like any other number: `"0"` is `false`, `"1"` and any other number is `true`. Any other text gives `false` (or `null` for nullable targets). |
 | Enum | Other enum, number | The underlying number is converted like any other number. |
 | Number or numeric `string` | enum | The number is the enum value. Enum names are not parsed: `"Tue"` gives value `0`. |
 | Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). For `DateOnly`, a number that is too large to be a number of days is a number of ticks, see [below](#dates). A number that is not a valid date or time becomes `default`. For `TimeSpan` every number of ticks is valid, so a number that is too large or too small becomes `TimeSpan.MaxValue` or `TimeSpan.MinValue`. |
 | Date or time | Number, `string`, other date or time | The number of ticks (or days for `DateOnly`) is converted like any other number. So a `DateTime` becomes a `string` with the number of ticks, and a date such as `"2024-01-02"` cannot be read as a `DateTime`. Converting between `DateOnly` and `DateTime` or `DateTimeOffset` keeps the date, see [below](#dates). |
 | `char` | `string`, and back | The text is kept: `'A'` becomes `"A"`, and `"A"` becomes `'A'`. A string that is not exactly one `char` long, such as `""` or `"65"`, becomes `'\0'` (or `null` for nullable targets). Half of a surrogate pair is lost when the `string` is serialized again, because UTF-8 cannot represent it: it becomes `'\uFFFD'`. |
 | `char` | Number, `bool`, enum, date or time, and back | The character code is converted like any other number: `'A'` becomes `65`, and `65` becomes `'A'`. |
-| `byte[]` or another collection of `byte` | `Guid`, and back | The 16 bytes of the `Guid`. If there are not exactly 16 bytes the result is `Guid.Empty` (or `null` for nullable targets). Other collections cannot be read as a `Guid`. |
+| `Guid` | `string`, and back | The usual text: `"01020304-0506-0708-090a-0b0c0d0e0fff"`. Every format that `Guid.Parse` accepts can be read. Any other text gives `Guid.Empty` (or `null` for nullable targets). |
+| `byte[]` or another collection of `byte` | `Guid`, and back | The 16 bytes of the `Guid`. If there are not exactly 16 bytes the result is `Guid.Empty` (or `null` for nullable targets). Other collections cannot be read as a `Guid`. A `byte[]` that contains a `Guid` is not converted to a `string`. |
 | Nullable | Non-nullable | `null` becomes `default`. |
 | Non-nullable | Nullable | The value is kept. |
 | Collection of `A` | Collection of `B` | Every element is converted with these rules. If the target is a set, elements that are or become the same are stored once. |

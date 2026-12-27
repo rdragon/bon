@@ -61,7 +61,7 @@ public sealed class NullableConversionTest : BonSerializerTestBase
     [Fact] public void FloatToNullableFloat() => DeserializeSlow(Float, NullableFloat);
     [Fact] public void DoubleToNullableDouble() => DeserializeSlow(Double, NullableDouble);
     [Fact] public void DecimalToNullableDecimal() => DeserializeFast(Decimal, NullableDecimal);
-    [Fact] public void GuidToNullableGuid() => DeserializeSlow(Guid, NullableGuid);
+    [Fact] public void GuidToNullableGuid() => DeserializeFast(Guid, NullableGuid);
     [Fact] public void DayOfWeekToNullableDayOfWeek() => DeserializeSlow(DayOfWeek, NullableDayOfWeek);
 
     [Fact] public void HoldsHouseToHoldsNullableHouse() => DeserializeSlow(HoldsHouse, HoldsNullableHouse);

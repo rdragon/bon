@@ -34,6 +34,10 @@ internal static class NativeDeserializer
             SchemaType.Char => TryCreate<CharSource>(targetType),
             // The body is the same as that of a WholeNumber. The number is the day number.
             SchemaType.Date => TryCreate<NumberSource<WholeNumberReader, ulong>>(targetType),
+            // A Guid can also be read as a collection of bytes, but not by this class.
+            SchemaType.Guid => targetType == typeof(string)
+                ? (Read<string?>)(static input => NativeReader.ReadGuid(input.Reader)?.ToString())
+                : null,
             _ => null,
         };
     }

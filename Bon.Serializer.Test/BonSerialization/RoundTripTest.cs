@@ -90,8 +90,8 @@ public sealed class RoundTripTest : BonSerializerTestBase
     [Fact] public void NullableDecimalRoundTrip() => RoundTripFast(NullableDecimal);
     [Fact] public void DefaultNullableDecimalRoundTrip() => RoundTripFast(DefaultNullableDecimal);
     [Fact] public void GuidRoundTrip() => RoundTripSlow(Guid);
-    [Fact] public void NullableGuidRoundTrip() => RoundTripSlow(NullableGuid);
-    [Fact] public void DefaultNullableGuidRoundTrip() => RoundTripSlow(DefaultNullableGuid);
+    [Fact] public void NullableGuidRoundTrip() => RoundTripFast(NullableGuid);
+    [Fact] public void DefaultNullableGuidRoundTrip() => RoundTripFast(DefaultNullableGuid);
 
     [Fact] public void WithStringRoundTrip() => RoundTripFast(WithString);
     [Fact] public void DefaultWithStringRoundTrip() => RoundTripFast(DefaultWithString);

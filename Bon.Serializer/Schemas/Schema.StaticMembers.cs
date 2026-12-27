@@ -41,6 +41,7 @@ partial class Schema
     public static Schema FractionalNumber { get; } = ForceCreate(SchemaType.FractionalNumber);
     public static Schema Char { get; } = ForceCreate(SchemaType.Char);
     public static Schema Date { get; } = ForceCreate(SchemaType.Date);
+    public static Schema Guid { get; } = ForceCreate(SchemaType.Guid);
     public static Schema ByteArray { get; } = Create(SchemaType.Array, [Byte]);
 
     public static Schema GetNativeSchema(SchemaType schemaType)
@@ -64,6 +65,7 @@ partial class Schema
             SchemaType.FractionalNumber => FractionalNumber,
             SchemaType.Char => Char,
             SchemaType.Date => Date,
+            SchemaType.Guid => Guid,
         };
     }
 

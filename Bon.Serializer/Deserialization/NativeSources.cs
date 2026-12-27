@@ -14,7 +14,8 @@ internal interface INativeSource
     static abstract string? ReadString(BinaryReader reader);
 
     /// <summary>
-    /// The number 0 is false and everything else is true, including NaN. A string is first parsed as a double.
+    /// The number 0 is false and everything else is true, including NaN.
+    /// A string is "true" or "false" (in any casing), or else it is parsed as a number.
     /// A char is treated as its character code.
     /// </summary>
     static abstract bool? ReadBool(BinaryReader reader);
@@ -28,7 +29,7 @@ internal interface INativeSource
     /// <summary>
     /// A number results in the closest number that fits in the target type. Fractions are truncated if the target is an integer.
     /// NaN results in null if the target type is an integer or decimal, because these types cannot represent it.
-    /// A string is parsed as the target type and results in null if that fails.
+    /// A string is parsed as a number, which is then converted like any other number. It results in null if it is not a number.
     /// A char is treated as its character code.
     /// </summary>
     static abstract T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T>;
@@ -38,12 +39,37 @@ internal readonly struct StringSource : INativeSource
 {
     public static string? ReadString(BinaryReader reader) => NativeReader.ReadString(reader);
 
-    public static bool? ReadBool(BinaryReader reader) => ReadNumber<double>(reader) is { } number ? number != 0 : null;
+    public static bool? ReadBool(BinaryReader reader)
+    {
+        var text = NativeReader.ReadString(reader);
+
+        return
+            bool.TryParse(text, out var value) ? value :
+            TryParse<double>(text, out var number) ? number != 0 :
+            null;
+    }
 
     public static char? ReadChar(BinaryReader reader) => NativeReader.ReadString(reader) is [var value] ? value : null;
 
-    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
-        T.TryParse(NativeReader.ReadString(reader), GetStyles<T>(), CultureInfo.InvariantCulture, out var number) ? number : null;
+    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T>
+    {
+        var text = NativeReader.ReadString(reader);
+
+        if (TryParse<T>(text, out var number))
+        {
+            return number;
+        }
+
+        // The text can still be a number that has a fraction or that does not fit in the target type.
+        // A decimal is tried first, because a double cannot represent every long.
+        return
+            TryParse<decimal>(text, out var decimalNumber) ? NumberConverter.Convert<decimal, T>(decimalNumber) :
+            TryParse<double>(text, out var doubleNumber) ? NumberConverter.Convert<double, T>(doubleNumber) :
+            null;
+    }
+
+    private static bool TryParse<T>(string? text, out T number) where T : struct, INumber<T> =>
+        T.TryParse(text, GetStyles<T>(), CultureInfo.InvariantCulture, out number);
 
     /// <summary>
     /// Every type that can have a fraction accepts the same text, so that the text of a double, such as 1E+20, can be read as a decimal.

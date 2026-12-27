@@ -35,14 +35,14 @@ internal sealed class ConvertingDeserializer
         AddFactory<TimeSpan, long>(x => x.ToTimeSpan());
         AddFactory<DateOnly, long>(x => x.ToDateOnly());
         AddFactory<TimeOnly, long>(x => x.ToTimeOnly());
-        AddGuidFactory(x => x?.ToGuid() ?? default);
+        AddGuidFactory(x => x ?? default);
 
         AddDateTimeFactory<DateTime?, long?, DateOnly?>(x => x?.TryToDateTime(), x => x?.ToDateTime());
         AddDateTimeFactory<DateTimeOffset?, long?, DateOnly?>(x => x?.TryToDateTimeOffset(), x => x?.ToDateTimeOffset());
         AddFactory<TimeSpan?, long?>(x => x?.ToTimeSpan());
         AddFactory<DateOnly?, long?>(x => x?.TryToDateOnly());
         AddFactory<TimeOnly?, long?>(x => x?.TryToTimeOnly());
-        AddGuidFactory(x => x?.ToGuid());
+        AddGuidFactory(x => x);
     }
 
     /// <summary>
@@ -56,13 +56,14 @@ internal sealed class ConvertingDeserializer
     }
 
     /// <summary>
-    /// A Guid can only be read from an array of bytes. Without this check any array would be converted to bytes first.
+    /// A Guid can only be read from a Guid, a string or an array of bytes.
     /// </summary>
-    private void AddGuidFactory<T>(Func<byte[]?, T> func)
+    private void AddGuidFactory<T>(Func<Guid?, T> func)
     {
-        AddFactory(func);
-        var factory = _factories[typeof(T)];
-        _factories[typeof(T)] = schema => schema.Equals(Schema.ByteArray) ? factory(schema) : null;
+        _factories[typeof(T)] = schema =>
+            schema.SchemaType == SchemaType.String ? (Read<T>)(input => func(NativeReader.ReadString(input.Reader).TryParseGuid())) :
+            schema.SchemaType == SchemaType.Guid || schema.Equals(Schema.ByteArray) ? (Read<T>)(input => func(NativeReader.ReadGuid(input.Reader))) :
+            null;
     }
 
     /// <summary>

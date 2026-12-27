@@ -39,6 +39,7 @@ internal static class BonToJsonDeserializer
             // The character code is used, because a JSON string cannot represent half of a surrogate pair.
             SchemaType.Char => JsonValue.Create((ushort?)NativeSerializer.ReadNullableChar(reader)),
             SchemaType.Date => JsonValue.Create(WholeNumberSerializer.Read(reader)),
+            SchemaType.Guid => JsonValue.Create(NativeSerializer.ReadNullableGuid(reader)?.ToString()),
         };
     }
 

@@ -288,6 +288,7 @@ internal static class ExtensionMethods
 
     public static DateOnly ToDateOnly(this long value) => value.TryToDateOnly() ?? default;
     public static TimeOnly ToTimeOnly(this long value) => value.TryToTimeOnly() ?? default;
+    public static Guid? TryParseGuid(this string? value) => Guid.TryParse(value, out var guid) ? guid : null;
     public static Guid? ToGuid(this byte[]? value) => value?.Length == 16 ? new(value) : null;
 
     public static string ToHexString(this byte[] bytes) =>
@@ -326,6 +327,7 @@ internal static class ExtensionMethods
         SchemaType.FractionalNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.Char => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.Date => SchemaFlags.IsNative | SchemaFlags.IsNullable,
+        SchemaType.Guid => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.Array => SchemaFlags.IsNullable,
         SchemaType.Tuple2 => SchemaFlags.IsTuple,
         SchemaType.NullableTuple2 => SchemaFlags.IsTuple | SchemaFlags.IsNullable,

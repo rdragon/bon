@@ -37,7 +37,7 @@ Whatever the source, a writer for a given type must produce exactly the same byt
 
 ### Native writers
 
-The **native types** are all [supported types](defining-types.md#supported-types) that are not generic, not a collection and not your own: numbers, `string`, `bool`, `char`, `Guid` and the date and time types. The schema of a native type is usually a native schema, but `Guid` has the schema of a `byte[]`.
+The **native types** are all [supported types](defining-types.md#supported-types) that are not generic, not a collection and not your own: numbers, `string`, `bool`, `char`, `Guid` and the date and time types. The schema of a native type is a native schema.
 
 `NativeSerializer` has a `Write...` method for every native type, and for its nullable form: `WriteInt` and `WriteNullableInt`, `WriteString`, `WriteGuid`, `WriteDateTime`, and so on. They are registered in `AddNativeWriters`, and the generated code calls them directly. The generator builds the method name from the type name (`"NativeSerializer.Write" + type`), so the names are not free to choose.
 

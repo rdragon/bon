@@ -128,6 +128,11 @@
         /// </summary>
         Date = 25,
 
+        /// <summary>
+        /// A <c>Guid?</c> representation that is 1 or 17 bytes long.
+        /// </summary>
+        Guid = 26,
+
         // Also update at bookmark 662349317 when adding a value.
     }
 }

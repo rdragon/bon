@@ -188,8 +188,8 @@ namespace Bon.SourceGeneration
             // nullable, but both decimal and decimal? use this schema type. Here nullability describes the C# type of a
             // definition, and decimal is not nullable. Native definitions do not use this method for that reason: they derive
             // their nullability from their type name (see NativeDefinition), and enum definitions take it from their underlying
-            // native definition. SchemaType.Char and SchemaType.Date are missing for the same reason: both
-            // char and char? use Char, and both DateOnly and DateOnly? use Date.
+            // native definition. SchemaType.Char, SchemaType.Date and SchemaType.Guid are missing for the
+            // same reason: for example, both char and char? use Char.
             return
                 schemaType == SchemaType.WholeNumber ||
                 schemaType == SchemaType.SignedWholeNumber ||

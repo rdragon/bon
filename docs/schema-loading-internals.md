@@ -67,7 +67,7 @@ While the serializer is created, three classes keep track of the schemas and lay
 
 `SchemaLoader.RunAsync` runs the following steps. If the last step fails because someone else appended to the layout file in the meantime, everything is cleared and the steps run again. After three attempts it throws an `IOException`.
 
-1. **Native schemas.** `SchemaStore.AddNativeSchemas` links every [native type](serialization-internals.md#native-writers) to its schema.
+1. **Native schemas.** `SchemaStore.AddNativeSchemas` links every [native type](serialization-internals.md#native-writers) to its schema. With the option `writeGuidAsByteArray` of `CreateAsync` the schema of a `Guid` is that of a `byte[]`.
 2. **Load the layouts from the layout file.** `LayoutFileConnection.LoadLayoutsAsync` downloads the layout file, remembers its entity tag and reads the layouts with a `LayoutReader`. See [below](#reading-layouts).
 3. **Load the schemas of the source generation context.** The generated `LoadSchemas` method creates the schemas and calls `OnSchemaLoaded` for each of them. See [below](#schemas-from-the-source-generator).
 4. **Link every generated custom schema to a layout.** Either an existing layout from the layout file, or a new one. See [groups of layouts](#groups-of-layouts).
@@ -95,6 +95,8 @@ The generated `LoadSchemas` method creates a schema for every type that the gene
 3. Call `onSchemaLoaded(typeof(...), schema)` for records, unions and enums only. Arrays and tuples are not pushed, because they can be created later, when needed, and they have no layout to save.
 
 `OnSchemaLoaded` adds the schema to the `SchemaStore`. Enums are added for that reason only: the store has to know how to go from the enum type to its schema. Records and unions (the custom schemas) are also collected in a list, and are linked to a layout in step 4, when all of them are known.
+
+With the option `writeGuidAsByteArray`, `OnSchemaLoaded` also replaces the `Guid` schema by that of a `byte[]` in the members of the custom schemas. This happens before step 4, so the layouts contain the replaced schemas. The readers and writers do not depend on the option, because the body is the same.
 
 For records `OnSchemaLoaded` also runs the `MemberAccessChecker`. The compiler does not show the generator the inaccessible members of other projects, so the generator cannot report a `[BonMember]` on such a member. The checker finds these members with reflection, and throws if there is one. It skips types that are declared in the assembly of the context, because the generator sees all members of those types. It also skips types from assemblies that do not reference Bon. This happens before step 6, so no wrong layouts are saved.
 

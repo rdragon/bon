@@ -280,6 +280,19 @@ public sealed class BytesTest : BonSerializerTestBase
     [Fact] public void NullableShortBytes() => RequireSameSerialization((long?)NullableShort, NullableShort);
     [Fact] public void NullableIntBytes1() => RequireSameSerialization((long?)NullableInt, NullableInt);
 
+    // Guid and Guid? have their own schema type, but the body is the same as that of a byte array.
+
+    [Fact]
+    public void GuidBytes()
+    {
+        var guid = new Guid("01020304-0506-0708-090a-0b0c0d0e0fff");
+        byte[] expected = [(byte)SchemaType.Guid, 0x10, 4, 3, 2, 1, 6, 5, 8, 7, 9, 10, 11, 12, 13, 14, 15, 255];
+
+        Assert.Equal(expected, BonSerializer.Serialize(guid));
+        Assert.Equal(expected, BonSerializer.Serialize((Guid?)guid));
+        Assert.Equal([(byte)SchemaType.Guid, 0xFF], BonSerializer.Serialize((Guid?)null));
+    }
+
     // DateTime, DateTimeOffset, TimeSpan, TimeOnly are serialized as long.
 
     [Fact] public void DateTimeBytes() => RequireSameSerialization(TestHelper.DateTime.ToUniversalTime().Ticks, TestHelper.DateTime, ForbidSchemaTypeOptimization);

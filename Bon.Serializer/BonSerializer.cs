@@ -47,7 +47,16 @@ public sealed partial class BonSerializer
     /// <param name="layoutFile">
     /// The layout file that is used to keep track of the known layouts.
     /// </param>
-    public static async Task<BonSerializer> CreateAsync(IBonSerializerContext bonSerializerContext, ILayoutFile layoutFile)
+    /// <param name="writeGuidAsByteArray">
+    /// If true then a <see cref="Guid"/> is written with the schema of a byte array instead of its own schema type.
+    /// Set this to true as long as there are applications that use the same layout file or messages with a version of Bon that
+    /// does not know the schema type <see cref="SchemaType.Guid"/>.
+    /// Both formats can always be read, but a byte array cannot be read as a string.
+    /// </param>
+    public static async Task<BonSerializer> CreateAsync(
+        IBonSerializerContext bonSerializerContext,
+        ILayoutFile layoutFile,
+        bool writeGuidAsByteArray = false)
     {
         LayoutStore layoutStore = new();
         LayoutFileConnection layoutFileConnection = new(layoutFile, layoutStore);
@@ -55,7 +64,12 @@ public sealed partial class BonSerializer
         WriterStore writerStore = new();
         DeserializerStore deserializerStore = new(schemaStore);
         BonFacade bonFacade = new(deserializerStore, writerStore);
-        SchemaLoader schemaLoader = new(layoutFileConnection, layoutStore, schemaStore, bonSerializerContext.SourceGenerationContext);
+        SchemaLoader schemaLoader = new(
+            layoutFileConnection,
+            layoutStore,
+            schemaStore,
+            bonSerializerContext.SourceGenerationContext,
+            writeGuidAsByteArray);
 
         var foundNewLayouts = await schemaLoader.RunAsync().ConfigureAwait(false);
         writerStore.AddNativeWriters();

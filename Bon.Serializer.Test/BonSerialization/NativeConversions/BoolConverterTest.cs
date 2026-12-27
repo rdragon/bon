@@ -48,8 +48,11 @@ public sealed class BoolConverterTest : BonSerializerTestBase
     [InlineData("3.7", true)]
     [InlineData("NaN", true)]
     [InlineData("", false)]
+    [InlineData("abc", false)]
     [InlineData("false", false)]
-    [InlineData("True", false)]
+    [InlineData("true", true)]
+    [InlineData("True", true)]
+    [InlineData(" TRUE ", true)]
     public void StringToBool(string input, bool expected) => DeserializeSlow(input, expected);
 
     [Theory]
@@ -60,7 +63,9 @@ public sealed class BoolConverterTest : BonSerializerTestBase
     [InlineData(" 1 ", true)]
     [InlineData("2", true)]
     [InlineData("", null)]
-    [InlineData("false", null)]
-    [InlineData("True", null)]
+    [InlineData("abc", null)]
+    [InlineData("false", false)]
+    [InlineData("true", true)]
+    [InlineData("True", true)]
     public void StringToNullableBool(string input, bool? expected) => DeserializeSlow(input, expected);
 }

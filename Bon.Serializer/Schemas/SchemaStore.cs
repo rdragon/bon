@@ -25,7 +25,8 @@ internal sealed class SchemaStore
     public Schema GetOrAddSchema(Type type) => _schemas.TryGetValue(type, out var schema) ?
         schema : GetOrAddSchema(type, CreateSchema(type));
 
-    public void AddNativeSchemas()
+    /// <param name="guidSchema">The schema that will be used when serializing a <see cref="Guid"/>.</param>
+    public void AddNativeSchemas(Schema guidSchema)
     {
         // Bookmark 659516266 (native serialization)
         // All non-generic types for which the source generation context does not provide a schema should be added here.
@@ -44,7 +45,7 @@ internal sealed class SchemaStore
         AddSchema(typeof(float), Schema.Float);
         AddSchema(typeof(double), Schema.Double);
         AddSchema(typeof(decimal), Schema.NullableDecimal);
-        AddSchema(typeof(Guid), Schema.ByteArray);
+        AddSchema(typeof(Guid), guidSchema);
         AddSchema(typeof(char), Schema.Char);
         AddSchema(typeof(DateTime), Schema.Long);
         AddSchema(typeof(DateTimeOffset), Schema.Long);
@@ -64,7 +65,7 @@ internal sealed class SchemaStore
         AddSchema(typeof(float?), Schema.FractionalNumber);
         AddSchema(typeof(double?), Schema.FractionalNumber);
         AddSchema(typeof(decimal?), Schema.NullableDecimal);
-        AddSchema(typeof(Guid?), Schema.ByteArray);
+        AddSchema(typeof(Guid?), guidSchema);
         AddSchema(typeof(char?), Schema.Char);
         AddSchema(typeof(DateTime?), Schema.SignedWholeNumber);
         AddSchema(typeof(DateTimeOffset?), Schema.SignedWholeNumber);

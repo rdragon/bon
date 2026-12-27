@@ -58,11 +58,12 @@ Examples (a `Person` class with one `int` member `Age` has layout 1):
 | 16 | `WholeNumber` | `byte?`, `ushort?`, `uint?`, `ulong?`, `bool?` | 1, 2, 3, 5 or 9 |
 | 17 | `SignedWholeNumber` | `sbyte?`, `short?`, `int?`, `long?`, `DateTime?`, `DateTimeOffset?`, `TimeSpan?`, `TimeOnly?` | 1, 2, 3, 5 or 9 |
 | 18 | `FractionalNumber` | `float?`, `double?` | 1, 5 or 9 |
-| 19 | `Array` | arrays, lists, dictionaries, `Guid` and the other collection types | see [below](#arrays-and-dictionaries) |
+| 19 | `Array` | arrays, lists, dictionaries and the other collection types | see [below](#arrays-and-dictionaries) |
 | 20 / 21 | `Tuple2` / `NullableTuple2` | `(T1, T2)` / `(T1, T2)?` | |
 | 22 / 23 | `Tuple3` / `NullableTuple3` | `(T1, T2, T3)` / `(T1, T2, T3)?` | |
 | 24 | `Char` | `char`, `char?` | 1, 2 or 3 |
 | 25 | `Date` | `DateOnly`, `DateOnly?` | 1, 2, 3 or 5 |
+| 26 | `Guid` | `Guid`, `Guid?` | 1 if null, otherwise 17 |
 
 On this page and the internals pages, a **record** is a value with schema type `Record` or `NullableRecord`: any class or struct marked with `[BonObject]`, not only a C# `record`. A **union** is a value with schema type `Union`: an interface or abstract class.
 
@@ -108,7 +109,7 @@ Example: a `Cat` with `Age = 3` serialized as `IAnimal` where `Cat` has ID 1: `0
 An array starts with the number of elements as a variable-width integer (`FF` if the array is `null`), followed by the elements.
 
 - All collection types (`T[]`, `List<T>`, `IEnumerable<T>`, ...) have the same format.
-- A `byte[]` is an array of `Byte`, and a `Guid` is a `byte[]` with 16 elements.
+- A `byte[]` is an array of `Byte`. A `Guid` has its own schema type, but its body is that of a `byte[]` with 16 elements. With the option `writeGuidAsByteArray` of `CreateAsync` the schema is also that of a `byte[]`.
 - A dictionary is an array of `Tuple2` with the key and the value.
 
 Example: `new Dictionary<int, int> { [1] = 2 }` is `13 14 09 09` (header) + `01` (count) + `01 00 00 00 02 00 00 00` (body).

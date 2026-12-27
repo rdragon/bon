@@ -101,6 +101,7 @@ internal sealed partial class DeserializerStore(
             KeyValuePairHelper.TryCreateDeserializer(this, sourceSchema, targetType) ??
             ConvertingDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
             NativeDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
+            TryCreateGuidToCollectionDeserializer<T>(sourceSchema, targetSchema) ??
             CollectionDeserializer.TryCreateDeserializer<T>(sourceSchema) ??
             DictionaryDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
             Tuple2Deserializer.TryCreateDeserializer(sourceSchema, targetType) ??
@@ -109,6 +110,12 @@ internal sealed partial class DeserializerStore(
             UnionDeserializer.TryCreateDeserializer<T>(sourceSchema, targetSchema) ??
             GetSkipper<T>(sourceSchema);
     }
+
+    /// <summary>
+    /// The body of a Guid is the same as that of an array of bytes, so it can be read as any collection that can be read from such an array.
+    /// </summary>
+    private Read<T>? TryCreateGuidToCollectionDeserializer<T>(Schema sourceSchema, Schema targetSchema) =>
+        sourceSchema.SchemaType == SchemaType.Guid && targetSchema.IsArray ? GetDeserializer<T>(Schema.ByteArray) : null;
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the schema and returns the default value for the target type.

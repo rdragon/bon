@@ -26,7 +26,7 @@ namespace Bon.SourceGeneration.Definitions
             Add("float", SchemaType.Float);
             Add("double", SchemaType.Double);
             Add("decimal", SchemaType.NullableDecimal);
-            Add("global::System.Guid", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
+            Add("global::System.Guid", SchemaType.Guid);
             Add("char", SchemaType.Char);
             Add("global::System.DateTime", SchemaType.Long);
             Add("global::System.DateTimeOffset", SchemaType.Long);
@@ -46,7 +46,7 @@ namespace Bon.SourceGeneration.Definitions
             Add("float?", SchemaType.FractionalNumber);
             Add("double?", SchemaType.FractionalNumber);
             Add("decimal?", SchemaType.NullableDecimal);
-            Add("global::System.Guid?", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
+            Add("global::System.Guid?", SchemaType.Guid);
             Add("char?", SchemaType.Char);
             Add("global::System.DateTime?", SchemaType.SignedWholeNumber);
             Add("global::System.DateTimeOffset?", SchemaType.SignedWholeNumber);
@@ -55,9 +55,9 @@ namespace Bon.SourceGeneration.Definitions
             Add("global::System.TimeOnly?", SchemaType.SignedWholeNumber);
         }
 
-        private static void Add(string type, SchemaType schemaType = default, bool isValueType = true, string schemaIdentifier = null)
+        private static void Add(string type, SchemaType schemaType, bool isValueType = true)
         {
-            schemaIdentifier = schemaIdentifier ?? $"global::Bon.Serializer.Schemas.Schema.{schemaType}";
+            var schemaIdentifier = $"global::Bon.Serializer.Schemas.Schema.{schemaType}";
             _definitions[type] = new NativeDefinition(type, schemaType, isValueType, schemaIdentifier);
         }
 

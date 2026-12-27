@@ -147,10 +147,15 @@ internal sealed class RecordDeserializer(
             return sourceSchema.IsArray && sourceSchema.SchemaArguments[0].IsTuple2;
         }
 
-        // A Guid has the schema of a byte array, but it cannot be read from other arrays.
+        // A Guid is native, but it can only be converted to and from a string or bytes.
         if (targetType == typeof(Guid) || targetType == typeof(Guid?))
         {
-            return sourceSchema.Equals(Schema.ByteArray);
+            return sourceSchema.SchemaType is SchemaType.Guid or SchemaType.String || sourceSchema.Equals(Schema.ByteArray);
+        }
+
+        if (sourceSchema.SchemaType == SchemaType.Guid)
+        {
+            return targetType == typeof(string) || targetSchema.IsArray;
         }
 
         return

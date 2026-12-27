@@ -8,7 +8,8 @@ internal sealed class SchemaLoader(
      LayoutFileConnection layoutFileConnection,
      LayoutStore layoutStore,
      SchemaStore schemaStore,
-     ISourceGenerationContext sourceGenerationContext)
+     ISourceGenerationContext sourceGenerationContext,
+     bool writeGuidAsByteArray)
 {
     /// <summary>
     /// The custom schemas from the source generation context.
@@ -62,7 +63,7 @@ internal sealed class SchemaLoader(
 
     private async Task<bool> RunNowAsync()
     {
-        schemaStore.AddNativeSchemas();
+        schemaStore.AddNativeSchemas(writeGuidAsByteArray ? Schema.ByteArray : Schema.Guid);
         await layoutFileConnection.LoadLayoutsAsync().ConfigureAwait(false);
         sourceGenerationContext.LoadSchemas(OnSchemaLoaded);
         FindLayouts();
@@ -152,7 +153,28 @@ internal sealed class SchemaLoader(
             _memberAccessChecker.ForbidHiddenMembers(type);
         }
 
+        if (writeGuidAsByteArray)
+        {
+            schema.Members = schema.Members.Select(member => new SchemaMember(member.Id, ReplaceGuid(member.Schema))).ToArray();
+        }
+
         _generatedSchemas.Add(schema);
+    }
+
+    /// <summary>
+    /// Replaces the Guid schema by the schema of a byte array, also inside arrays and tuples.
+    /// The generated readers and writers can still be used, because the body is the same.
+    /// Custom schemas are returned as is, because <see cref="OnSchemaLoaded"/> is called for each of them.
+    /// </summary>
+    private static Schema ReplaceGuid(Schema schema)
+    {
+        if (schema.SchemaType == SchemaType.Guid)
+        {
+            return Schema.ByteArray;
+        }
+
+        return schema.SchemaArguments.Count == 0 ?
+            schema : Schema.Create(schema.SchemaType, schema.SchemaArguments.Select(ReplaceGuid).ToArray());
     }
 
     private void ClearAll()
