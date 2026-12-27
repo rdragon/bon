@@ -139,7 +139,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
                 [BonMember(1)] public int X { get; set; }
                 [BonMember(3)] public string? Y { get; set; }
             }
-            """, "Cannot used reserved ID 3 in type 'TestNamespace.A'.");
+            """, "Cannot use reserved ID 3 in type 'TestNamespace.A'.");
 
     [Fact]
     public void MemberIdsThatAreNotReservedAreAccepted() => RequireSuccess("""
@@ -156,7 +156,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         RequireError(6697, """
             [BonObject, BonReservedMembers(2)]
             public struct A { [BonMember(2)] public int X { get; set; } }
-            """, "Cannot used reserved ID 2 in type 'TestNamespace.A'.");
+            """, "Cannot use reserved ID 2 in type 'TestNamespace.A'.");
 
     [Fact]
     public void EmptyReservedMembersAreAccepted() => RequireSuccess("""
@@ -492,7 +492,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             [BonReservedMembers(2)]
             public abstract class Base { [BonMember(1)] public int X { get; set; } }
             [BonObject] public sealed class A : Base { [BonMember(2)] public int Y { get; set; } }
-            """, "Cannot used reserved ID 2 in type 'TestNamespace.A'.");
+            """, "Cannot use reserved ID 2 in type 'TestNamespace.A'.");
 
     [Fact]
     public void ConstructorWithoutInheritedMemberIsRejected() =>

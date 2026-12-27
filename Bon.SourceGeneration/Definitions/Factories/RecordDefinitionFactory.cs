@@ -253,7 +253,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             if (members.Where(member => !member.IsVirtual && reservedIds.Contains(member.Id)).TryGetFirst(out var badMember))
             {
                 throw new SourceGenerationException(
-                    $"Cannot used reserved ID {badMember.Id} in type '{symbol}'.",
+                    $"Cannot use reserved ID {badMember.Id} in type '{symbol}'.",
                     6697,
                     symbol);
             }
