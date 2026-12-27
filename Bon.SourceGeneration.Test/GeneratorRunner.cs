@@ -31,19 +31,21 @@ internal static class GeneratorRunner
         return paths.Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)).ToArray();
     }
 
-    private const string Header = "using Bon.Serializer;\nusing System;\nusing System.Collections.Generic;\nnamespace TestNamespace;\n";
+    private const string Usings = "using Bon.Serializer;\nusing System;\nusing System.Collections.Generic;\n";
+    private const string Header = Usings + "namespace TestNamespace;\n";
 
     /// <summary>
     /// Runs the generator on the provided code.
     /// The code is placed in a namespace and has access to the namespaces of Bon, System and System.Collections.Generic.
     /// </summary>
     /// <param name="libraryCode">Optional code of another project that is referenced by the code.</param>
-    public static GeneratorResult Run(string code, string? libraryCode = null)
+    /// <param name="inGlobalNamespace">Whether to place the code in the global namespace instead.</param>
+    public static GeneratorResult Run(string code, string? libraryCode = null, bool inGlobalNamespace = false)
     {
         var references = libraryCode is null ? References.Value : [.. References.Value, CompileLibrary(libraryCode)];
         // The compiler only reports missing XML comments if the documentation mode is Diagnose.
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.Diagnose);
-        var syntaxTree = CSharpSyntaxTree.ParseText(Header + code, parseOptions);
+        var syntaxTree = CSharpSyntaxTree.ParseText((inGlobalNamespace ? Usings : Header) + code, parseOptions);
         var compilation = CSharpCompilation.Create(
             "GeneratorInput",
             [syntaxTree],

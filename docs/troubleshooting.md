@@ -38,7 +38,6 @@ The source generator reports problems with your types as compiler errors with an
 
 ### The generated code does not compile
 
-- Make sure the context class is in a **namespace**. A context in the global namespace produces invalid code.
 - Make sure there is only one context class per project, and that it has a unique name in that project.
 - If you reference Bon as a project and not as a package, the generator has to be referenced as an analyzer:
 

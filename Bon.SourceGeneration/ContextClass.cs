@@ -2,6 +2,9 @@
 {
     readonly struct ContextClass
     {
+        /// <summary>
+        /// Null if the class is in the global namespace.
+        /// </summary>
         public string NamespaceName { get; }
 
         public string ClassName { get; }

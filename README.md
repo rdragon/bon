@@ -31,8 +31,6 @@ A fast and compact binary serializer for C#.
    partial class BonSerializerContext : IBonSerializerContext { }
    ```
 
-   The class must be in a namespace.
-
 4. Create a serializer and use it:
 
    ```cs

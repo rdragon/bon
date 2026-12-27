@@ -155,7 +155,9 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             return TryExecute((symbol, _1) =>
             {
-                return new ContextClass(symbol.ContainingNamespace.ToString(), symbol.Name, symbol.IsRecord, debugOutputDirectory);
+                var namespaceName = symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToString();
+
+                return new ContextClass(namespaceName, symbol.Name, symbol.IsRecord, debugOutputDirectory);
             }, (INamedTypeSymbol)context.TargetSymbol);
         }
 

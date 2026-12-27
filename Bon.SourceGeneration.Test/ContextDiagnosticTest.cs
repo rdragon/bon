@@ -55,6 +55,29 @@ public sealed class ContextDiagnosticTest : DiagnosticTestBase
     }
 
     [Fact]
+    public void ContextCanBeInGlobalNamespace()
+    {
+        var result = GeneratorRunner.Run("""
+            [BonObject] public enum E { X }
+            [BonObject] [BonDerivedType(1, typeof(S))] public interface I { }
+            [BonObject] public struct S : I { [BonMember(1)] public int X { get; set; } }
+            [BonObject] public sealed class G<T> { [BonMember(1)] public T X { get; set; } = default!; }
+            [BonObject] public sealed class A
+            {
+                [BonMember(1)] public E? M1 { get; set; }
+                [BonMember(2)] public I? M2 { get; set; }
+                [BonMember(3)] public Dictionary<Guid, List<S?>>? M3 { get; set; }
+                [BonMember(4)] public G<A>? M4 { get; set; }
+            }
+            """ + "\n" + Context, inGlobalNamespace: true);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Empty(result.CompilationErrors);
+        Assert.Empty(result.Warnings);
+        Assert.Contains("partial class Context", Assert.Single(result.GeneratedSources).Value);
+    }
+
+    [Fact]
     public void ObjectsWithoutContextGenerateNothing()
     {
         var result = GeneratorRunner.Run("[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } }");
