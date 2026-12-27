@@ -13,18 +13,15 @@ namespace Bon.SourceGeneration
     /// </summary>
     internal sealed class Accessor : IEquatable<Accessor>
     {
-        /// <summary>
-        /// The name of the method. A type parameter of the user cannot have this name, because the class declares both.
-        /// </summary>
         public const string MethodName = "InvokeAccessor";
 
         /// <summary>
-        /// The type parameters of the class, e.g. "&lt;T&gt;", or an empty string.
+        /// The type parameters of the class, e.g. "&lt;T1&gt;", or an empty string.
         /// </summary>
         public string TypeParameters { get; }
 
         /// <summary>
-        /// The constraints of the type parameters, e.g. " where T : class", or an empty string.
+        /// The constraints of the type parameters, e.g. " where T1 : class", or an empty string.
         /// </summary>
         public string Constraints { get; }
 
@@ -52,7 +49,15 @@ namespace Bon.SourceGeneration
 
             var typeParameters = types.SelectMany(type => type.OriginalDefinition.TypeParameters).ToArray();
             var typeArguments = types.SelectMany(type => type.TypeArguments).Select(type => type.GetTypeName());
-            var names = GetUniqueNames(typeParameters);
+
+            // The names of the user are not used, because they could clash with the name of the class or the method, or with
+            // each other: a nested type can reuse the name of a type parameter of its outer type.
+            var names = new Dictionary<ISymbol, string>(SymbolEqualityComparer.Default);
+
+            foreach (var parameter in typeParameters)
+            {
+                names.Add(parameter, $"T{names.Count + 1}");
+            }
 
             TypeParameters = ToList(typeParameters.Select(parameter => names[parameter]));
             TypeArguments = ToList(typeArguments);
@@ -89,38 +94,6 @@ namespace Bon.SourceGeneration
 
                     return $"public static extern {original.ContainingType.GetTypeName(names)} {MethodName}({string.Join(", ", parameters)});";
                 });
-        }
-
-        /// <summary>
-        /// A nested type can reuse the name of a type parameter of its outer type, but one class cannot declare that name
-        /// twice. A number is added to the later ones.
-        /// </summary>
-        private static IReadOnlyDictionary<ISymbol, string> GetUniqueNames(IReadOnlyList<ITypeParameterSymbol> parameters)
-        {
-            var names = new Dictionary<ISymbol, string>(SymbolEqualityComparer.Default);
-            var usedNames = new HashSet<string>(parameters.Select(parameter => parameter.Name));
-            var seenNames = new HashSet<string>();
-
-            foreach (var parameter in parameters)
-            {
-                var name = parameter.Name;
-
-                if (!seenNames.Add(name))
-                {
-                    var number = 2;
-
-                    while (!usedNames.Add(parameter.Name + number))
-                    {
-                        number++;
-                    }
-
-                    name = parameter.Name + number;
-                }
-
-                names.Add(parameter, name.EscapeKeyword());
-            }
-
-            return names;
         }
 
         private static string GetAttribute(string kind, string arguments) =>

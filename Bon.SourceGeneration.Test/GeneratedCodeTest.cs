@@ -68,6 +68,17 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         Assert.Empty(result.Warnings);
     }
 
+    /// <summary>
+    /// The generated code has a class Accessor1 with a method InvokeAccessor.
+    /// </summary>
+    [Theory]
+    [InlineData("Accessor1")]
+    [InlineData("InvokeAccessor")]
+    public void TypeParameterNamedAfterAccessor(string name) => RequireSuccess($$"""
+        [BonObject] public sealed class A<{{name}}> { [BonMember(1)] public {{name}}? X { get; init; } }
+        [BonObject] public sealed class B { [BonMember(1)] public A<int>? X { get; set; } }
+        """);
+
     [Theory]
     [InlineData("int[][]")]
     [InlineData("int[]?[]?[]")]
