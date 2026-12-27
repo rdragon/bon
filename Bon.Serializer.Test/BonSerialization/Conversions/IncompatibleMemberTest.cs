@@ -58,6 +58,40 @@ public sealed class IncompatibleMemberTest : BonSerializerTestBase
     }
 
     [Fact]
+    public void OtherCollectionsReadAsGuidKeepTheInitializer()
+    {
+        var source = new StoredCollections { A = [Object], B = new() { [1] = 2 }, C = [.. Enumerable.Range(0, 16)], D = [Object], Last = 7 };
+
+        var result = Serialize(source).DeserializeSlow<WithInitializedGuids>()!;
+
+        Assert.Equal(IncompatibleWithObject.InitialGuid, result.A);
+        Assert.Equal(IncompatibleWithObject.InitialGuid, result.B);
+        Assert.Equal(IncompatibleWithObject.InitialGuid, result.C);
+        Assert.Equal(IncompatibleWithObject.InitialGuid, result.D);
+        Assert.Equal(7, result.Last);
+    }
+
+    [Fact]
+    public void BytesReadAsGuidAreSet()
+    {
+        var guid = Guid.NewGuid();
+        var source = new StoredBytes { A = guid.ToByteArray(), B = [.. guid.ToByteArray()], C = [1], D = [1], Last = 7 };
+
+        var result = Serialize(source).DeserializeSlow<WithInitializedGuids>()!;
+
+        // The types are compatible, only the values of C and D are not a Guid.
+        Assert.Equal((guid, guid, Guid.Empty, null), (result.A, result.B, result.C, result.D));
+        Assert.Equal(7, result.Last);
+    }
+
+    [Fact]
+    public void OtherCollectionReadAsGuidIsDefault()
+    {
+        Assert.Equal(Guid.Empty, Serialize(Enumerable.Range(1, 16).ToArray()).DeserializeSlow<Guid>());
+        Assert.Null(Serialize(Enumerable.Range(1, 16).ToArray()).DeserializeSlow<Guid?>());
+    }
+
+    [Fact]
     public void SetterOfIncompatibleMemberIsNotCalled()
     {
         // The setter throws if it is called with null.
@@ -171,6 +205,36 @@ public sealed class WithInitializedDictionary
 {
     [BonMember(1)] public IReadOnlyDictionary<int, int> Dictionary { get; set; } = new Dictionary<int, int> { [1] = 1 };
     [BonMember(2)] public long Last { get; set; }
+}
+
+[BonObject]
+public sealed class StoredCollections
+{
+    [BonMember(1)] public List<StoredObject> A { get; set; } = [];
+    [BonMember(2)] public Dictionary<int, int> B { get; set; } = [];
+    [BonMember(3)] public int[] C { get; set; } = [];
+    [BonMember(4)] public List<StoredObject> D { get; set; } = [];
+    [BonMember(5)] public int Last { get; set; }
+}
+
+[BonObject]
+public sealed class StoredBytes
+{
+    [BonMember(1)] public byte[] A { get; set; } = [];
+    [BonMember(2)] public List<byte> B { get; set; } = [];
+    [BonMember(3)] public byte[] C { get; set; } = [];
+    [BonMember(4)] public byte[] D { get; set; } = [];
+    [BonMember(5)] public int Last { get; set; }
+}
+
+[BonObject]
+public sealed class WithInitializedGuids
+{
+    [BonMember(1)] public Guid A { get; set; } = IncompatibleWithObject.InitialGuid;
+    [BonMember(2)] public Guid B { get; set; } = IncompatibleWithObject.InitialGuid;
+    [BonMember(3)] public Guid C { get; set; } = IncompatibleWithObject.InitialGuid;
+    [BonMember(4)] public Guid? D { get; set; } = IncompatibleWithObject.InitialGuid;
+    [BonMember(5)] public long Last { get; set; }
 }
 
 [BonObject]

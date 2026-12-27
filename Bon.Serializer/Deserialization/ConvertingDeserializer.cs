@@ -13,8 +13,9 @@ internal sealed class ConvertingDeserializer
     /// Contains a factory for each output type.
     /// The factory returns a method of type <see cref="Read{T}"/>.
     /// The method reads binary data formatted according to the provided schema and outputs a value of the target type.
+    /// The factory returns null if data with the provided schema cannot be converted.
     /// </summary>
-    private readonly Dictionary<Type, Func<Schema, Delegate>> _factories = [];
+    private readonly Dictionary<Type, Func<Schema, Delegate?>> _factories = [];
 
     public ConvertingDeserializer(DeserializerStore deserializerStore)
     {
@@ -34,14 +35,14 @@ internal sealed class ConvertingDeserializer
         AddFactory<TimeSpan, long>(x => x.ToTimeSpan());
         AddFactory<DateOnly, long>(x => x.ToDateOnly());
         AddFactory<TimeOnly, long>(x => x.ToTimeOnly());
-        AddFactory<Guid, byte[]?>(x => x?.ToGuid() ?? default);
+        AddGuidFactory(x => x?.ToGuid() ?? default);
 
         AddDateTimeFactory<DateTime?, long?, DateOnly?>(x => x?.TryToDateTime(), x => x?.ToDateTime());
         AddDateTimeFactory<DateTimeOffset?, long?, DateOnly?>(x => x?.TryToDateTimeOffset(), x => x?.ToDateTimeOffset());
         AddFactory<TimeSpan?, long?>(x => x?.ToTimeSpan());
         AddFactory<DateOnly?, long?>(x => x?.TryToDateOnly());
         AddFactory<TimeOnly?, long?>(x => x?.TryToTimeOnly());
-        AddFactory<Guid?, byte[]?>(x => x?.ToGuid());
+        AddGuidFactory(x => x?.ToGuid());
     }
 
     /// <summary>
@@ -55,11 +56,21 @@ internal sealed class ConvertingDeserializer
     }
 
     /// <summary>
+    /// A Guid can only be read from an array of bytes. Without this check any array would be converted to bytes first.
+    /// </summary>
+    private void AddGuidFactory<T>(Func<byte[]?, T> func)
+    {
+        AddFactory(func);
+        var factory = _factories[typeof(T)];
+        _factories[typeof(T)] = schema => schema.Equals(Schema.ByteArray) ? factory(schema) : null;
+    }
+
+    /// <summary>
     /// Also called by the source generation context, which adds factories for enum types.
     /// </summary>
     public void AddFactory<T1, T2>(Func<T2, T1> func) => _factories[typeof(T1)] = CreateFactory(func);
 
-    private Func<Schema, Delegate> CreateFactory<T1, T2>(Func<T2, T1> func)
+    private Func<Schema, Delegate?> CreateFactory<T1, T2>(Func<T2, T1> func)
     {
         return schema =>
         {

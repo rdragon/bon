@@ -147,6 +147,12 @@ internal sealed class RecordDeserializer(
             return sourceSchema.IsArray && sourceSchema.SchemaArguments[0].IsTuple2;
         }
 
+        // A Guid has the schema of a byte array, but it cannot be read from other arrays.
+        if (targetType == typeof(Guid) || targetType == typeof(Guid?))
+        {
+            return sourceSchema.Equals(Schema.ByteArray);
+        }
+
         return
             sourceSchema.IsNative && targetSchema.IsNative ||
             sourceSchema.IsArray && targetSchema.IsArray ||

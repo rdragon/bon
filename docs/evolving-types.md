@@ -72,6 +72,7 @@ When the type in the message differs from the type of the member, Bon converts t
 | Date or time | Number, `string`, other date or time | The number of ticks (or days for `DateOnly`) is converted like any other number. So a `DateTime` becomes a `string` with the number of ticks, and a date such as `"2024-01-02"` cannot be read as a `DateTime`. Converting between `DateOnly` and `DateTime` or `DateTimeOffset` keeps the date, see [below](#dates). |
 | `char` | `string`, and back | The text is kept: `'A'` becomes `"A"`, and `"A"` becomes `'A'`. A string that is not exactly one `char` long, such as `""` or `"65"`, becomes `'\0'` (or `null` for nullable targets). Half of a surrogate pair is lost when the `string` is serialized again, because UTF-8 cannot represent it: it becomes `'\uFFFD'`. |
 | `char` | Number, `bool`, enum, date or time, and back | The character code is converted like any other number: `'A'` becomes `65`, and `65` becomes `'A'`. |
+| `byte[]` or another collection of `byte` | `Guid`, and back | The 16 bytes of the `Guid`. If there are not exactly 16 bytes the result is `Guid.Empty` (or `null` for nullable targets). Other collections cannot be read as a `Guid`. |
 | Nullable | Non-nullable | `null` becomes `default`. |
 | Non-nullable | Nullable | The value is kept. |
 | Collection of `A` | Collection of `B` | Every element is converted with these rules. If the target is a set, elements that are or become the same are stored once. |
