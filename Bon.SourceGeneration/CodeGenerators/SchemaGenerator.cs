@@ -6,7 +6,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 {
     /// <summary>
     /// Generates for each and every definition it can find a schema (except the native definitions).
-    /// It then publishes the schemas of all found <see cref="ICriticalDefinition"/>s.
+    /// It then publishes the schemas of all found <see cref="IGeneratedOnlyDefinition"/>s.
     /// </summary>
     internal sealed class SchemaGenerator
     {
@@ -35,7 +35,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 UpdateSchema(definition);
             }
 
-            foreach (var definition in definitions.OfType<ICriticalDefinition>())
+            foreach (var definition in definitions.OfType<IGeneratedOnlyDefinition>())
             {
                 PushSchema(definition);
             }

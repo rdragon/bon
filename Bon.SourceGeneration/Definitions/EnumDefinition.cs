@@ -1,6 +1,6 @@
 ﻿namespace Bon.SourceGeneration.Definitions
 {
-    internal sealed class EnumDefinition : Definition, ICriticalDefinition
+    internal sealed class EnumDefinition : Definition, IGeneratedOnlyDefinition
     {
         /// <summary>
         /// Has the same nullability as the enum definition.
@@ -15,7 +15,7 @@
 
         // No need to override Equals and GetHashCode because the base implementation is sufficient.
 
-        public ICriticalDefinition SwapNullability() =>
+        public IGeneratedOnlyDefinition SwapNullability() =>
             new EnumDefinition(Helper.SwapNullability(Type, IsValueType), UnderlyingDefinition.SwapNullability());
     }
 }

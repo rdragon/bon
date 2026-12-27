@@ -5,7 +5,7 @@
 /// For example, if an output of type DateTime is expected, this deserializer first obtains a deserializer
 /// for the output type long and then transforms the output of that deserializer to a DateTime.
 /// </summary>
-internal sealed class WeakDeserializer
+internal sealed class ConvertingDeserializer
 {
     private readonly DeserializerStore _deserializerStore;
 
@@ -16,7 +16,7 @@ internal sealed class WeakDeserializer
     /// </summary>
     private readonly Dictionary<Type, Func<Schema, Delegate>> _factories = [];
 
-    public WeakDeserializer(DeserializerStore deserializerStore)
+    public ConvertingDeserializer(DeserializerStore deserializerStore)
     {
         _deserializerStore = deserializerStore;
         AddNativeFactories();

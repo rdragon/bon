@@ -85,7 +85,7 @@ internal sealed class SchemaStore
 
     private Schema CreateSchema(Type type)
     {
-        if (WeakTypeHelper.TryGetHelper(type)?.WireType is Type wireType)
+        if (KeyValuePairHelper.TryGetConversion(type)?.WireType is Type wireType)
         {
             return CreateSchema(wireType);
         }

@@ -5,7 +5,7 @@
 /// The layouts are loaded from and saved to the provided layout file.
 /// </summary>
 /// <param name="layoutFile">The layout file to load the layouts from and save the layouts to.</param>
-internal sealed class LayoutStorage(ILayoutFile layoutFile, LayoutStore layoutStore)
+internal sealed class LayoutFileConnection(ILayoutFile layoutFile, LayoutStore layoutStore)
 {
     /// <summary>
     /// The entity tag of the data that was loaded from the storage.

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Bon.SourceGeneration.CodeGenerators
 {
     /// <summary>
-    /// Generates for each enum two weak deserializer factories (one for the nullable and one for the non-nullable version). 
+    /// Generates for each enum two converting deserializer factories (one for the nullable and one for the non-nullable version). 
     /// </summary>
     internal sealed class EnumDataGenerator
     {
@@ -30,7 +30,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             var type = definition.Type;
             var underlyingType = definition.UnderlyingDefinition.Type;
 
-            _codeGenerator.AddStatement($"bonFacade.AddWeakDeserializerFactory<{type}, {underlyingType}>(x => ({type})x);");
+            _codeGenerator.AddStatement($"bonFacade.AddConvertingDeserializerFactory<{type}, {underlyingType}>(x => ({type})x);");
         }
     }
 }

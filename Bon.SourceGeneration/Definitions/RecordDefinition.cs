@@ -7,7 +7,7 @@ namespace Bon.SourceGeneration.Definitions
     /// <summary>
     /// Represents a class or struct.
     /// </summary>
-    internal sealed class RecordDefinition : Definition, ICustomDefinition, ICriticalDefinition
+    internal sealed class RecordDefinition : Definition, ICustomDefinition, IGeneratedOnlyDefinition
     {
         /// <summary>
         /// The part of the definition that is set after the definition has been created.
@@ -124,7 +124,7 @@ namespace Bon.SourceGeneration.Definitions
 
         public override string TypeForWriter => IsReferenceType && !IsNullable ? $"global::Bon.Serializer.NotNull<{Type}>" : Type;
 
-        public ICriticalDefinition SwapNullability() =>
+        public IGeneratedOnlyDefinition SwapNullability() =>
             new RecordDefinition(
                 Helper.SwapNullability(Type, IsValueType),
                 _contents,

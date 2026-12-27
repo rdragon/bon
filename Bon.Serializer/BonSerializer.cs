@@ -11,7 +11,7 @@ public sealed partial class BonSerializer
 {
     private readonly LayoutStore _layoutStore;
     private readonly WriterStore _writerStore;
-    private readonly LayoutStorage _layoutStorage;
+    private readonly LayoutFileConnection _layoutFileConnection;
     private readonly DeserializerStore _deserializerStore;
     private readonly SchemaStore _schemaStore;
 
@@ -23,14 +23,14 @@ public sealed partial class BonSerializer
     private BonSerializer(
         LayoutStore layoutStore,
         WriterStore writerStore,
-        LayoutStorage layoutStorage,
+        LayoutFileConnection layoutFileConnection,
         DeserializerStore deserializerStore,
         SchemaStore schemaStore,
         bool foundNewLayouts)
     {
         _layoutStore = layoutStore;
         _writerStore = writerStore;
-        _layoutStorage = layoutStorage;
+        _layoutFileConnection = layoutFileConnection;
         _deserializerStore = deserializerStore;
         _schemaStore = schemaStore;
         FoundNewLayouts = foundNewLayouts;
@@ -50,12 +50,12 @@ public sealed partial class BonSerializer
     public static async Task<BonSerializer> CreateAsync(IBonSerializerContext bonSerializerContext, ILayoutFile layoutFile)
     {
         LayoutStore layoutStore = new();
-        LayoutStorage layoutStorage = new(layoutFile, layoutStore);
+        LayoutFileConnection layoutFileConnection = new(layoutFile, layoutStore);
         SchemaStore schemaStore = new();
         WriterStore writerStore = new();
         DeserializerStore deserializerStore = new(schemaStore);
         BonFacade bonFacade = new(deserializerStore, writerStore);
-        SchemaLoader schemaLoader = new(layoutStorage, layoutStore, schemaStore, bonSerializerContext.SourceGenerationContext);
+        SchemaLoader schemaLoader = new(layoutFileConnection, layoutStore, schemaStore, bonSerializerContext.SourceGenerationContext);
 
         var foundNewLayouts = await schemaLoader.RunAsync().ConfigureAwait(false);
         writerStore.AddNativeWriters();
@@ -65,7 +65,7 @@ public sealed partial class BonSerializer
         return new BonSerializer(
             layoutStore,
             writerStore,
-            layoutStorage,
+            layoutFileConnection,
             deserializerStore,
             schemaStore,
             foundNewLayouts);
@@ -77,7 +77,7 @@ public sealed partial class BonSerializer
     /// </summary>
     public async Task LoadLatestLayoutsAsync()
     {
-        await _layoutStorage.LoadLatestLayoutsAsync().ConfigureAwait(false);
+        await _layoutFileConnection.LoadLatestLayoutsAsync().ConfigureAwait(false);
     }
 
     /// <summary>

@@ -21,8 +21,8 @@ namespace Bon.SourceGeneration.CodeGenerators
             var enumDataGenerator = new EnumDataGenerator(codeGenerator);
             var readerFactoryGenerator = new ReaderFactoryGenerator(codeGenerator);
 
-            var definitions = GetCriticalDefinitions(foundDefinitions, new HashSet<string>()).ToArray();
-            DebugOutput.PrintDefinitions(definitions.Cast<IDefinition>(), "criticalDefinitions.txt");
+            var definitions = GetGeneratedOnlyDefinitions(foundDefinitions, new HashSet<string>()).ToArray();
+            DebugOutput.PrintDefinitions(definitions.Cast<IDefinition>(), "generatedOnlyDefinitions.txt");
             factoryMethodGenerator.Run(definitions.OfType<RecordDefinition>());
             schemaGenerator.Run(definitions);
             writerGenerator.Run(definitions);
@@ -44,35 +44,35 @@ namespace Bon.SourceGeneration.CodeGenerators
         /// Definitions of enum types that do not have the BonObject attribute but that can be found as a property of another
         /// definition are also returned.
         /// </summary>
-        private static IEnumerable<ICriticalDefinition> GetCriticalDefinitions(IEnumerable<IDefinition> definitions, HashSet<string> types)
+        private static IEnumerable<IGeneratedOnlyDefinition> GetGeneratedOnlyDefinitions(IEnumerable<IDefinition> definitions, HashSet<string> types)
         {
-            return definitions.SelectMany(definition => GetCriticalDefinitions(definition, types));
+            return definitions.SelectMany(definition => GetGeneratedOnlyDefinitions(definition, types));
         }
 
         /// <summary>
-        /// Returns <paramref name="definition"/> if its a valid critical definition (plus its nullable/non-nullable counterpart for
+        /// Returns <paramref name="definition"/> if its a valid generated-only definition (plus its nullable/non-nullable counterpart for
         /// value types) and then recursively loops over the inner definitions of the definition.
         /// </summary>
-        private static IEnumerable<ICriticalDefinition> GetCriticalDefinitions(IDefinition definition, HashSet<string> types)
+        private static IEnumerable<IGeneratedOnlyDefinition> GetGeneratedOnlyDefinitions(IDefinition definition, HashSet<string> types)
         {
-            if (definition is ICriticalDefinition criticalDefinition)
+            if (definition is IGeneratedOnlyDefinition generatedOnlyDefinition)
             {
-                if (!types.Add(criticalDefinition.TypeNonNullable))
+                if (!types.Add(generatedOnlyDefinition.TypeNonNullable))
                 {
                     yield break;
                 }
 
-                yield return criticalDefinition;
+                yield return generatedOnlyDefinition;
 
-                if (criticalDefinition is RecordDefinition || criticalDefinition is EnumDefinition)
+                if (generatedOnlyDefinition is RecordDefinition || generatedOnlyDefinition is EnumDefinition)
                 {
-                    yield return criticalDefinition.SwapNullability();
+                    yield return generatedOnlyDefinition.SwapNullability();
                 }
             }
 
-            foreach (var innerCriticalDefinition in GetCriticalDefinitions(definition.GetInnerDefinitions(), types))
+            foreach (var innerGeneratedOnlyDefinition in GetGeneratedOnlyDefinitions(definition.GetInnerDefinitions(), types))
             {
-                yield return innerCriticalDefinition;
+                yield return innerGeneratedOnlyDefinition;
             }
         }
     }

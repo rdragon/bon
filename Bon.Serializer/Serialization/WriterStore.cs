@@ -20,14 +20,14 @@ internal sealed class WriterStore : IUseReflection
         // This is the same set of types as can be found at bookmark 293228595.
         Add<string>(NativeSerializer.WriteString);
         Add<bool>(NativeSerializer.WriteBool);
-        Add<byte>(NativeSerializer.WriteByte, SimpleWriterType.Byte);
-        Add<sbyte>(NativeSerializer.WriteSByte, SimpleWriterType.SByte);
-        Add<short>(NativeSerializer.WriteShort, SimpleWriterType.Short);
-        Add<ushort>(NativeSerializer.WriteUShort, SimpleWriterType.UShort);
-        Add<int>(NativeSerializer.WriteInt, SimpleWriterType.Int);
-        Add<uint>(NativeSerializer.WriteUInt, SimpleWriterType.UInt);
-        Add<long>(NativeSerializer.WriteLong, SimpleWriterType.Long);
-        Add<ulong>(NativeSerializer.WriteULong, SimpleWriterType.ULong);
+        Add<byte>(NativeSerializer.WriteByte, TopLevelNumberType.Byte);
+        Add<sbyte>(NativeSerializer.WriteSByte, TopLevelNumberType.SByte);
+        Add<short>(NativeSerializer.WriteShort, TopLevelNumberType.Short);
+        Add<ushort>(NativeSerializer.WriteUShort, TopLevelNumberType.UShort);
+        Add<int>(NativeSerializer.WriteInt, TopLevelNumberType.Int);
+        Add<uint>(NativeSerializer.WriteUInt, TopLevelNumberType.UInt);
+        Add<long>(NativeSerializer.WriteLong, TopLevelNumberType.Long);
+        Add<ulong>(NativeSerializer.WriteULong, TopLevelNumberType.ULong);
         Add<float>(NativeSerializer.WriteFloat);
         Add<double>(NativeSerializer.WriteDouble);
         Add<decimal>(NativeSerializer.WriteDecimal);
@@ -60,9 +60,9 @@ internal sealed class WriterStore : IUseReflection
         Add<TimeOnly?>(NativeSerializer.WriteNullableTimeOnly);
     }
 
-    public void Add<T>(Action<BinaryWriter, T> writer, SimpleWriterType simpleWriterType = SimpleWriterType.None)
+    public void Add<T>(Action<BinaryWriter, T> writer, TopLevelNumberType topLevelNumberType = TopLevelNumberType.None)
     {
-        _writers[typeof(T)] = new(writer, simpleWriterType);
+        _writers[typeof(T)] = new(writer, topLevelNumberType);
     }
 
     public void Add(Type type, Delegate writer)
@@ -90,9 +90,9 @@ internal sealed class WriterStore : IUseReflection
     /// </summary>
     private Writer CreateWriter(Type type)
     {
-        if (WeakTypeHelper.TryGetHelper(type) is WeakHelper weakHelper)
+        if (KeyValuePairHelper.TryGetConversion(type) is KeyValuePairConversion conversion)
         {
-            return weakHelper.TransformWriter(CreateWriter(weakHelper.WireType));
+            return conversion.TransformWriter(CreateWriter(conversion.WireType));
         }
 
         if (type.IsSZArray && type.GetElementType() is Type elementType)

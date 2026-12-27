@@ -6,7 +6,7 @@ namespace Bon.SourceGeneration.Definitions
     /// <summary>
     /// Represents either an interface or an abstract class.
     /// </summary>
-    internal sealed class UnionDefinition : Definition, ICustomDefinition, ICriticalDefinition
+    internal sealed class UnionDefinition : Definition, ICustomDefinition, IGeneratedOnlyDefinition
     {
         /// <summary>
         /// All the concrete implementation types of this interface or abstract class ordered by ID.
@@ -27,7 +27,7 @@ namespace Bon.SourceGeneration.Definitions
 
         protected override IEnumerable<IRecursiveEquatable> GetInnerObjects() => Members;
 
-        public ICriticalDefinition SwapNullability() => this;
+        public IGeneratedOnlyDefinition SwapNullability() => this;
     }
 
     internal sealed class UnionMember : IMember

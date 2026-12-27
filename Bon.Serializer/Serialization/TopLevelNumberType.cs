@@ -1,6 +1,6 @@
 ﻿namespace Bon.Serializer.Serialization;
 
-internal enum SimpleWriterType : byte
+internal enum TopLevelNumberType : byte
 {
     None = 0,
     Byte = 1,

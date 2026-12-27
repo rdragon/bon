@@ -10,7 +10,7 @@ internal sealed partial class DeserializerStore(
     private DictionaryDeserializer? _dictionaryDeserializer;
     private Tuple2Deserializer? _tuple2Deserializer;
     private Tuple3Deserializer? _tuple3Deserializer;
-    private WeakDeserializer? _weakDeserializer;
+    private ConvertingDeserializer? _convertingDeserializer;
 
     /// <summary>
     /// Contains all deserializer methods.
@@ -41,7 +41,7 @@ internal sealed partial class DeserializerStore(
     private UnionDeserializer UnionDeserializer => _unionDeserializer ??= new UnionDeserializer(this);
     private Tuple2Deserializer Tuple2Deserializer => _tuple2Deserializer ??= new Tuple2Deserializer(this);
     private Tuple3Deserializer Tuple3Deserializer => _tuple3Deserializer ??= new Tuple3Deserializer(this);
-    private WeakDeserializer WeakDeserializer => _weakDeserializer ??= new WeakDeserializer(this);
+    private ConvertingDeserializer ConvertingDeserializer => _convertingDeserializer ??= new ConvertingDeserializer(this);
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
@@ -98,8 +98,8 @@ internal sealed partial class DeserializerStore(
         var targetSchema = schemaStore.GetOrAddSchema(targetType);
 
         return
-            WeakTypeHelper.TryCreateDeserializer(this, sourceSchema, targetType) ??
-            WeakDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
+            KeyValuePairHelper.TryCreateDeserializer(this, sourceSchema, targetType) ??
+            ConvertingDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
             NativeDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
             CollectionDeserializer.TryCreateDeserializer<T>(sourceSchema) ??
             DictionaryDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
@@ -142,7 +142,7 @@ internal sealed partial class DeserializerStore(
             .InvokeUnwrapped(this, [])!;
     }
 
-    public void AddWeakDeserializerFactory<T1, T2>(Func<T2, T1> func) => WeakDeserializer.AddFactory(func);
+    public void AddConvertingDeserializerFactory<T1, T2>(Func<T2, T1> func) => ConvertingDeserializer.AddFactory(func);
 
     private static Read<T?> GetDefaultValueGetter<T>() => (BonInput _) => default;
 }

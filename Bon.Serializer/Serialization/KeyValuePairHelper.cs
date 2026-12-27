@@ -1,22 +1,22 @@
 ﻿namespace Bon.Serializer.Serialization;
 
-internal static class WeakTypeHelper
+internal static class KeyValuePairHelper
 {
     public static Delegate? TryCreateDeserializer(DeserializerStore deserializerStore, Schema sourceSchema, Type targetType)
     {
-        if (TryGetHelper(targetType) is { } weakHelper)
+        if (TryGetConversion(targetType) is { } conversion)
         {
-            return weakHelper.CreateReader(deserializerStore, sourceSchema);
+            return conversion.CreateReader(deserializerStore, sourceSchema);
         }
 
         return null;
     }
 
-    public static WeakHelper? TryGetHelper(Type type)
+    public static KeyValuePairConversion? TryGetConversion(Type type)
     {
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
         {
-            return typeof(WeakTypeHelper).CallPrivateStaticMethod<WeakHelper>(
+            return typeof(KeyValuePairHelper).CallPrivateStaticMethod<KeyValuePairConversion>(
                 nameof(CreateForKeyValuePair),
                 type.GetGenericArguments());
         }
@@ -27,7 +27,7 @@ internal static class WeakTypeHelper
 
             if (unwrapped.IsGenericType && unwrapped.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
             {
-                return typeof(WeakTypeHelper).CallPrivateStaticMethod<WeakHelper>(
+                return typeof(KeyValuePairHelper).CallPrivateStaticMethod<KeyValuePairConversion>(
                     nameof(CreateForNullableKeyValuePair),
                     unwrapped.GetGenericArguments());
             }
@@ -36,41 +36,41 @@ internal static class WeakTypeHelper
         return null;
     }
 
-    private static WeakHelper CreateForKeyValuePair<TKey, TValue>()
+    private static KeyValuePairConversion CreateForKeyValuePair<TKey, TValue>()
     {
-        return CreateWeakHelper<KeyValuePair<TKey, TValue>, (TKey, TValue)>(
+        return CreateConversion<KeyValuePair<TKey, TValue>, (TKey, TValue)>(
             pair => (pair.Key, pair.Value),
             tuple => new KeyValuePair<TKey, TValue>(tuple.Item1, tuple.Item2));
     }
 
-    private static WeakHelper CreateForNullableKeyValuePair<TKey, TValue>()
+    private static KeyValuePairConversion CreateForNullableKeyValuePair<TKey, TValue>()
     {
-        return CreateWeakHelper<KeyValuePair<TKey, TValue>?, (TKey, TValue)?>(
+        return CreateConversion<KeyValuePair<TKey, TValue>?, (TKey, TValue)?>(
             maybe => maybe is { } pair ? (pair.Key, pair.Value) : null,
             maybe => maybe is { } tuple ? new KeyValuePair<TKey, TValue>(tuple.Item1, tuple.Item2) : null);
     }
 
-    private static WeakHelper CreateWeakHelper<TWeak, TWire>(Func<TWeak, TWire> toWire, Func<TWire, TWeak> toWeak)
+    private static KeyValuePairConversion CreateConversion<TPair, TWire>(Func<TPair, TWire> toWire, Func<TWire, TPair> toPair)
     {
         Writer transformWriter(Writer writer)
         {
             var writeWire = writer.Convert<TWire>().Write;
-            var writeWeak = (BinaryWriter binaryWriter, TWeak value) => writeWire(binaryWriter, toWire(value));
-            return new Writer(writeWeak, writer.SimpleWriterType);
+            var writePair = (BinaryWriter binaryWriter, TPair value) => writeWire(binaryWriter, toWire(value));
+            return new Writer(writePair, writer.TopLevelNumberType);
         }
 
         Delegate createReader(DeserializerStore deserializerStore, Schema schema)
         {
             var readWire = deserializerStore.GetDeserializer<TWire>(schema);
-            var readWeak = (Read<TWeak>)(input => toWeak(readWire(input)));
-            return readWeak;
+            var readPair = (Read<TPair>)(input => toPair(readWire(input)));
+            return readPair;
         }
 
-        return new WeakHelper(typeof(TWire), transformWriter, createReader);
+        return new KeyValuePairConversion(typeof(TWire), transformWriter, createReader);
     }
 }
 
-internal sealed record class WeakHelper(
+internal sealed record class KeyValuePairConversion(
     Type WireType,
     Func<Writer, Writer> TransformWriter,
     Func<DeserializerStore, Schema, Delegate> CreateReader);

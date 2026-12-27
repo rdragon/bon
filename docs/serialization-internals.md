@@ -21,7 +21,7 @@ Some details:
 
 ### Top-level numbers
 
-A writer is a `Writer<T>(Write, SimpleWriterType)`. For the eight integer types (`byte` up to `ulong`) the second part is not `None`. If the value you serialize is one of these, `Serialize<T>` does not use the writer from the store. It uses `SimpleWriter` instead, which picks the smallest schema type that the value fits in and writes the schema type byte followed by the value. That is how `Serialize(42)` becomes `05 2A`, see [the format](format.md#top-level-numbers-are-shrunk). Nullable numbers are not shrunk.
+A writer is a `Writer<T>(Write, TopLevelNumberType)`. For the eight integer types (`byte` up to `ulong`) the second part is not `None`. If the value you serialize is one of these, `Serialize<T>` does not use the writer from the store. It uses `TopLevelNumberWriter` instead, which picks the smallest schema type that the value fits in and writes the schema type byte followed by the value. That is how `Serialize(42)` becomes `05 2A`, see [the format](format.md#top-level-numbers-are-shrunk). Nullable numbers are not shrunk.
 
 The internal option `AllowSchemaTypeOptimization` turns this off, and `IncludeHeader` leaves the header out. They exist for the unit tests.
 
@@ -141,7 +141,7 @@ The type has to match exactly. Otherwise a class that derives from `Cat` but tha
 
 `WriterStore.CreateWriter` creates a writer for a type that no one registered. It only knows the built-in generic shapes. It tries them in this order:
 
-1. **`WeakTypeHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used. The converting wrapper keeps the `SimpleWriterType` of the writer it wraps.
+1. **`KeyValuePairHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used. The converting wrapper keeps the `TopLevelNumberType` of the writer it wraps.
 2. **Arrays**: a `byte[]` gets its own writer. Any other array gets an array writer for its element type.
 3. **Tuples** with two or three items, nullable or not.
 4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array.

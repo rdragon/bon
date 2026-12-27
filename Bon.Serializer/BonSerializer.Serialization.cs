@@ -20,12 +20,12 @@ partial class BonSerializer
     {
         var writer = new BinaryWriter(stream);
 
-        var (writeValue, simpleWriterType) = _writerStore.GetWriter<T>();
+        var (writeValue, topLevelNumberType) = _writerStore.GetWriter<T>();
 
-        if (options?.AllowSchemaTypeOptimization != false && simpleWriterType != SimpleWriterType.None)
+        if (options?.AllowSchemaTypeOptimization != false && topLevelNumberType != TopLevelNumberType.None)
         {
             var output = new BonOutput(writer, options);
-            SimpleWriter.GetWriter<T>(simpleWriterType)(output, value);
+            TopLevelNumberWriter.GetWriter<T>(topLevelNumberType)(output, value);
             return;
         }
 

@@ -5,7 +5,7 @@
 /// This class is only used during the creation of a BonSerializer instance.
 /// </summary>
 internal sealed class SchemaLoader(
-     LayoutStorage layoutStorage,
+     LayoutFileConnection layoutFileConnection,
      LayoutStore layoutStore,
      SchemaStore schemaStore,
      ISourceGenerationContext sourceGenerationContext)
@@ -61,7 +61,7 @@ internal sealed class SchemaLoader(
     private async Task<bool> RunNowAsync()
     {
         schemaStore.AddNativeSchemas();
-        await layoutStorage.LoadLayoutsAsync().ConfigureAwait(false);
+        await layoutFileConnection.LoadLayoutsAsync().ConfigureAwait(false);
         sourceGenerationContext.LoadSchemas(OnSchemaLoaded);
         FindLayouts();
         UpdateSchemas();
@@ -71,7 +71,7 @@ internal sealed class SchemaLoader(
             return true;
         }
 
-        return await layoutStorage.TrySaveAsync(_layoutsToSave).ConfigureAwait(false);
+        return await layoutFileConnection.TrySaveAsync(_layoutsToSave).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -152,7 +152,7 @@ internal sealed class SchemaLoader(
     {
         layoutStore.Clear();
         schemaStore.Clear();
-        layoutStorage.Clear();
+        layoutFileConnection.Clear();
         _generatedSchemas.Clear();
         _layoutsToSave.Clear();
         _schemasToUpdate.Clear();

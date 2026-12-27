@@ -60,7 +60,7 @@ While the serializer is created, three classes keep track of the schemas and lay
 | Class | Contents |
 | --- | --- |
 | `LayoutStore` | All known layouts, in an array. The layout with ID `n` is at index `n - 1`. IDs must be added consecutively. |
-| `LayoutStorage` | The connection to the `ILayoutFile`: the entity tag of the data that was loaded, and the number of bytes that were read. |
+| `LayoutFileConnection` | The connection to the `ILayoutFile`: the entity tag of the data that was loaded, and the number of bytes that were read. |
 | `SchemaStore` | One schema per type, used when serializing. It is only filled from the native types and the source generation context. Schemas read from the layout file or from a message are never added here, because there is no type information in them. |
 
 ## What happens in `CreateAsync`
@@ -68,11 +68,11 @@ While the serializer is created, three classes keep track of the schemas and lay
 `SchemaLoader.RunAsync` runs the following steps. If the last step fails because someone else appended to the layout file in the meantime, everything is cleared and the steps run again. After three attempts it throws an `IOException`.
 
 1. **Native schemas.** `SchemaStore.AddNativeSchemas` links every [native type](serialization-internals.md#native-writers) to its schema.
-2. **Load the layouts from the layout file.** `LayoutStorage.LoadLayoutsAsync` downloads the layout file, remembers its entity tag and reads the layouts with a `LayoutReader`. See [below](#reading-layouts).
+2. **Load the layouts from the layout file.** `LayoutFileConnection.LoadLayoutsAsync` downloads the layout file, remembers its entity tag and reads the layouts with a `LayoutReader`. See [below](#reading-layouts).
 3. **Load the schemas of the source generation context.** The generated `LoadSchemas` method creates the schemas and calls `OnSchemaLoaded` for each of them. See [below](#schemas-from-the-source-generator).
 4. **Link every generated custom schema to a layout.** Either an existing layout from the layout file, or a new one. See [groups of layouts](#groups-of-layouts).
 5. **Give the schemas their real layout IDs.** See [temporary layout IDs](#temporary-layout-ids).
-6. **Save the new layouts.** If step 4 created any new layouts, `LayoutStorage.TrySaveAsync` appends them to the layout file, but only if the entity tag has not changed since step 2. `BonSerializer.FoundNewLayouts` is true if there was something to save.
+6. **Save the new layouts.** If step 4 created any new layouts, `LayoutFileConnection.TrySaveAsync` appends them to the layout file, but only if the entity tag has not changed since step 2. `BonSerializer.FoundNewLayouts` is true if there was something to save.
 
 After this, `CreateAsync` registers the native writers and readers and the generated ones, see [how serialization works](serialization-internals.md#where-writers-come-from).
 
@@ -84,7 +84,7 @@ After this, `CreateAsync` registers the native writers and readers and the gener
 - The layouts that are read are not added to the `LayoutStore` until all of them have been read. A layout file that turns out to be corrupt leaves the store untouched, and other threads never see layouts that are later discarded.
 - The IDs must be 1, 2, 3, ... in order. The timestamp of a batch is read and ignored.
 
-Reading is incremental. `LayoutStorage` remembers how many bytes it has read, and on a later call (`LoadLatestLayoutsAsync`) it still downloads the whole layout file, but it only reads the part after that position. It throws if the layout file has become smaller. This works because the layout file is append-only.
+Reading is incremental. `LayoutFileConnection` remembers how many bytes it has read, and on a later call (`LoadLatestLayoutsAsync`) it still downloads the whole layout file, but it only reads the part after that position. It throws if the layout file has become smaller. This works because the layout file is append-only.
 
 ### Schemas from the source generator
 

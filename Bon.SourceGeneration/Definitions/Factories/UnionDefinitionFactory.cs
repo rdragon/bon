@@ -39,7 +39,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
                 if (definition.IsNullable)
                 {
-                    definition = ((ICriticalDefinition)definition).SwapNullability();
+                    definition = ((IGeneratedOnlyDefinition)definition).SwapNullability();
                 }
 
                 members.Add(new UnionMember(attribute.MemberId, definition));

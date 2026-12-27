@@ -52,12 +52,12 @@ namespace Bon.SourceGeneration.Definitions
 
     /// <summary>
     /// A <see cref="RecordDefinition"/>, <see cref="UnionDefinition"/>, or <see cref="EnumDefinition"/>.
-    /// For these types the source generation is critical.
-    /// Other types can also be created using reflection.
+    /// These types can only be serialized with generated code.
+    /// The writers and schemas of other types can also be created at run time, using reflection.
     /// </summary>
-    internal interface ICriticalDefinition : IDefinition
+    internal interface IGeneratedOnlyDefinition : IDefinition
     {
-        ICriticalDefinition SwapNullability();
+        IGeneratedOnlyDefinition SwapNullability();
     }
 
     /// <summary>

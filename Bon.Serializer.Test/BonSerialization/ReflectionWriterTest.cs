@@ -209,9 +209,9 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
         var store = new WriterStore();
         store.AddNativeWriters();
 
-        var (write, simpleWriterType) = store.GetWriter<byte[]?>();
+        var (write, topLevelNumberType) = store.GetWriter<byte[]?>();
 
-        Assert.Equal(SimpleWriterType.None, simpleWriterType);
+        Assert.Equal(TopLevelNumberType.None, topLevelNumberType);
         Assert.Equal<byte[]>([.. GetCompactIntBytes(3), 10, 20, 30], Write(write, [10, 20, 30]));
         Assert.Equal<byte[]>([.. GetCompactIntBytes(0)], Write(write, []));
         Assert.Equal(NullInt(), Write(write, null));
