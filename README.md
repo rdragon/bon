@@ -69,7 +69,7 @@ Members are identified by their ID, so you can:
 
 - add a member (old data gives the default that you declared) or remove a member (its data is skipped),
 - rename members and types freely,
-- change the type of a member. Numbers, strings, enums, bools, collections and classes convert into each other, in a lenient and non-throwing way,
+- change the type of a member. Numbers, strings, enums and bools convert into each other. Collections are converted element by element and classes member by member. A value that cannot be converted becomes `default`,
 - change nullability, or turn a `List<T>` into a `T[]`.
 
 Never change the ID of a member, and never reuse the ID of a removed member. Use `[BonReservedMembers(3)]` to reserve it. The details, including the conversion rules and a checklist, are in [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md).
@@ -123,7 +123,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 
 Only deserialize trusted data. Bon is not designed to handle hostile input.
 
-Bon does protect against the simplest attack on memory: collection sizes in a message are checked against the number of bytes that are left, so a few bytes cannot make Bon allocate gigabytes. This check is not possible for streams that cannot seek. When you deserialize from such a stream, a message can still claim a collection that is larger than it is.
+Bon does protect against the simplest attacks: a few bytes cannot claim a huge collection and make Bon allocate gigabytes (unless you deserialize from a stream that cannot seek), and deeply nested data gives an exception instead of a stack overflow. If you cannot avoid messages from an untrusted source, read [Untrusted messages](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md#untrusted-messages) for what you have to do yourself.
 
 ## License
 

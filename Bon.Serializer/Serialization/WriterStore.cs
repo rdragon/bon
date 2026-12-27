@@ -71,10 +71,8 @@ internal sealed class WriterStore : IUseReflection
     }
 
     /// <summary>
-    /// Returns a serializer that writes a value of type <typeparamref name="T"/> using the schema corresponding to
-    /// <typeparamref name="T"/> if <typeparamref name="T"/> is a value type.
-    /// If <typeparamref name="T"/> is a reference type, the value is serialized using the non-nullable version of the
-    /// schema corresponding to <typeparamref name="T"/>.
+    /// Returns a writer that writes a value of type <typeparamref name="T"/> using the schema corresponding to <typeparamref name="T"/>.
+    /// If <typeparamref name="T"/> is a reference type, this is the nullable version of the schema, so the value can be null.
     /// </summary>
     public Writer<T> GetWriter<T>()
     {

@@ -58,12 +58,14 @@ The source generator reports problems with your types as compiler errors with an
 | `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [layout file](layout-file.md). |
 | `InvalidOperationException` | This layout file is read only. | A [`FileSystemLayoutFile`](layout-file.md#filesystemlayoutfile) with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
 | `InvalidOperationException` | The layout file has decreased in size. | The [layout file](layout-file.md) was replaced by a smaller one. Restore the latest version. |
+| `InvalidOperationException` | Dictionary was modified. / Set was modified. | The collection changed while it was being serialized, for example because of another thread. |
 | `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the layout file lost the race against other writers. Retry. |
 | `DeserializationFailedException` | n bytes were not read. | The `byte[]` contains more than one message, or trailing data. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
 | `DeserializationFailedException` | Unknown layout ID n. | The layout file is corrupt: a layout refers to a layout that is not in the file. |
 | `DeserializationFailedException` | Invalid element count. | The data is corrupt. |
+| `DeserializationFailedException` | A dictionary key is null. | The key type of the dictionary was changed into an [incompatible type](evolving-types.md), a `(K, V)?[]` that contains `null` is read as a dictionary, or the data is corrupt. |
 | `DeserializationFailedException` | The schema is nested too deeply. | The header contains more than 100 arrays or tuples inside each other. The data is corrupt or malicious. |
 | `DeserializationFailedException` | The data is nested too deeply. | A value of a recursive type, such as a linked list, is nested so deeply that reading it would overflow the stack. |
 | `InvalidOperationException` | The value is nested too deeply. Perhaps it refers to itself? | You serialized an object that contains itself (directly or via other objects), or a very deep structure. Bon does not support references, so store for example an ID instead. |

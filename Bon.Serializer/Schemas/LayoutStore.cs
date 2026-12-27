@@ -21,7 +21,7 @@ internal sealed class LayoutStore
 
     /// <summary>
     /// Creates a new layout based on the provided members and adds it to the store.
-    /// Called by the source generation context.
+    /// Called when a schema of the source generation context has no layout yet.
     /// </summary>
     public Layout CreateLayout(IReadOnlyList<SchemaMember> members)
     {

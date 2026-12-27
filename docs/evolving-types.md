@@ -69,6 +69,8 @@ When the type in the message differs from the type of the member, Bon converts t
 | Enum | Other enum, number | The underlying number is converted like any other number. |
 | Number or numeric `string` | enum | The number is the enum value. Enum names are not parsed: `"Tue"` gives value `0`. |
 | Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). A number that is not a valid date or time becomes `default`. For `TimeSpan` every number of ticks is valid, so a number that is too large or too small becomes `TimeSpan.MaxValue` or `TimeSpan.MinValue`. |
+| Date or time | Number, `string`, other date or time | The number of ticks (or days for `DateOnly`) is converted like any other number. So a `DateTime` becomes a `string` with the number of ticks, a date such as `"2024-01-02"` cannot be read as a `DateTime`, and converting between `DateTime` and `DateOnly` does not keep the date. |
+| `char` | Number, `string`, and back | The character code is converted like any other number: `'A'` becomes `65` or `"65"`, and `"65"` becomes `'A'`. |
 | Nullable | Non-nullable | `null` becomes `default`. |
 | Non-nullable | Nullable | The value is kept. |
 | Collection of `A` | Collection of `B` | Every element is converted with these rules. If the target is a set, elements that are or become the same are stored once. |
