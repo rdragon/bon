@@ -25,7 +25,7 @@ The dictionary starts with:
 6. **`Tuple2Deserializer`** and **`Tuple3Deserializer`**: tuples, element by element.
 7. **`RecordDeserializer`**: classes and structs. See [below](#records).
 8. **`UnionDeserializer`**: interfaces and abstract classes. See [below](#unions).
-9. If none of these apply, the store returns a deserializer that skips the data and returns `default`. This is why a mismatch between the message and the target type almost never makes reading fail. The exception is a dictionary key that ends up `null` (see step 5).
+9. If none of these apply, the store returns a deserializer that skips the data and returns `default`. This is why a mismatch between the message and the target type almost never makes reading fail. The exception is a dictionary key that ends up `null` (see step 5). A record member with an incompatible type does not get this far, see [below](#records).
 
 Most of these use reflection once, to call a generic method with the element or member types. The delegates they return do not use reflection.
 
@@ -44,9 +44,9 @@ static Read<Person> CreateReader0(
 
 The returned reader runs them in order:
 
-- `skipN` skips the members of the source schema that come before target member `N` and do not exist in the target type. It returns nothing. It is `null` when there is nothing to skip.
-- `createReaderN` returns the deserializer for target member `N`. If the source schema has a member with the same ID, this is the normal deserializer for the pair `(source member schema, target member type)`. Otherwise `createReaderN` is `null` and the member is not set. A constructor that has all members still needs an argument for it, which is the default value of the parameter.
-- `skipRest` skips the source members that come after the last target member.
+- `skipN` skips the members of the source schema that come before target member `N` and do not exist in the target type or have an incompatible type there. It returns nothing. It is `null` when there is nothing to skip.
+- `createReaderN` returns the deserializer for target member `N`. If the source schema has a member with the same ID and a compatible type, this is the normal deserializer for the pair `(source member schema, target member type)`. Otherwise `createReaderN` is `null` and the member is not set. A constructor that has all members still needs an argument for it, which is the default value of the parameter.
+- `skipRest` skips the remaining source members.
 
 A type with a constructor that has all members is created after its members have been read. Any other type is created first, and then each member is set as soon as it has been read. C# does not allow generated code to set an `init` property of an existing instance, or to call a constructor without setting the `required` members. For these the generated code uses [`[UnsafeAccessor]`](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.unsafeaccessorattribute) methods.
 
@@ -55,6 +55,8 @@ At the end the reader calls `OnDeserialized`, if the type has one.
 The reader parameters are factories (`Func<Delegate>`) and not readers, because schemas can be recursive: a type can contain itself. The generated reader calls the factories the first time it runs, when the deserializer for the record itself is already in the store.
 
 `RecordDeserializer` walks the source members and target members side by side. Both are sorted by ID. When several source members must be skipped in a row, it combines their skippers into a single delegate. Up to three are combined by hand to avoid a loop. More than three are run in a loop.
+
+`RecordDeserializer.IsCompatible` decides whether a source member has a compatible type, by comparing the kinds of the two schemas: native, array, two-element tuple, three-element tuple, record or union. A dictionary also needs an array of two-element tuples. The check does not create the deserializer of the member, because schemas can be recursive.
 
 If the source schema is nullable, the deserializer first reads the null marker and returns `default` for `null`.
 

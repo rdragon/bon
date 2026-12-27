@@ -69,14 +69,15 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             // Multiple threads can use this reader. The volatile read and write make sure that a thread that sees that the
-            // flag is set, also sees the readers. A reader that seems to be null would mean that the member is missing.
+            // flag is set, also sees the readers. A reader that seems to be null would mean that the member must not be set.
             _codeGenerator.AppendClassBody(
                 "if (!global::System.Threading.Volatile.Read(ref isInitialized))",
                 "{");
 
             for (int i = 0; i < members.Count; i++)
             {
-                // The factory is null if the source schema does not contain the member. The reader then stays null.
+                // The factory is null if the source schema does not contain the member or contains it with an incompatible type.
+                // The reader then stays null.
                 _codeGenerator.AppendClassBody(
                     $"read{i} = (global::Bon.Serializer.Deserialization.Read<{members[i].Definition.Type}>)createReader{i}?.Invoke();");
             }
@@ -85,7 +86,8 @@ namespace Bon.SourceGeneration.CodeGenerators
                 "global::System.Threading.Volatile.Write(ref isInitialized, true);",
                 "}");
 
-            // A member that is missing from the source schema has no reader. Such a member is never set.
+            // A member that is missing from the source schema, or has an incompatible type there, has no reader.
+            // Such a member is never set. The rest of this class calls both cases missing.
             if (definition.HasValidConstructor)
             {
                 AddReadWithConstructorArguments(definition);

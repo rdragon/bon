@@ -11,11 +11,13 @@ internal sealed class RecordDeserializer(
     /// Contains for each record a factory method that creates a deserializer for that record.
     /// 
     /// The deserializer method accepts an array of functions.
-    /// Half of the functions are skippers. These skip members of the source schema that are not present in the target schema.
+    /// Half of the functions are skippers. These skip members of the source schema that are not present in the target schema,
+    /// or that have a type that cannot be converted to the type of the target member.
     /// 
     /// The other half are reader factories. For every member of the target schema there is one reader factory.
     /// It produces a reader that reads the member from the input stream and transforms it to the target type.
-    /// The factory is null when the source schema does not contain a member that corresponds to the target schema member.
+    /// The factory is null when the source schema does not contain a member that corresponds to the target schema member,
+    /// or when the type of that member cannot be converted.
     /// The member is then not set.
     /// 
     /// The reason for using factories instead of readers directly is that schemas can be recursive.
@@ -120,12 +122,38 @@ internal sealed class RecordDeserializer(
 
     private Func<Delegate>? GetReaderFactory(MemberCollection sourceMembers, SchemaMember targetMember, Type targetMemberType)
     {
-        if (sourceMembers.TryPopMember(targetMember.Id) is SchemaMember sourceMember)
+        // An incompatible member is not popped, so the next skipper skips it.
+        if (sourceMembers.TryPeekMember(targetMember.Id) is not SchemaMember sourceMember ||
+            !IsCompatible(sourceMember.Schema, targetMember.Schema, targetMemberType))
         {
-            return () => deserializerStore.GetDeserializer(sourceMember.Schema, targetMemberType);
+            return null;
         }
 
-        return null;
+        sourceMembers.Pop();
+
+        return () => deserializerStore.GetDeserializer(sourceMember.Schema, targetMemberType);
+    }
+
+    /// <summary>
+    /// Returns whether data with the source schema can be converted to the target type.
+    /// If not, then the deserializer for the target type would skip the data and return the default value.
+    /// This method does not create that deserializer, because schemas can be recursive.
+    /// </summary>
+    private static bool IsCompatible(Schema sourceSchema, Schema targetSchema, Type targetType)
+    {
+        // A dictionary has an array schema, but it can only be read from an array of key/value tuples.
+        if (targetType.TryGetTypeArgumentsOfDictionary() is not null)
+        {
+            return sourceSchema.IsArray && sourceSchema.SchemaArguments[0].IsTuple2;
+        }
+
+        return
+            sourceSchema.IsNative && targetSchema.IsNative ||
+            sourceSchema.IsArray && targetSchema.IsArray ||
+            sourceSchema.IsTuple2 && targetSchema.IsTuple2 ||
+            sourceSchema.IsTuple3 && targetSchema.IsTuple3 ||
+            sourceSchema.IsRecord && targetSchema.IsRecord ||
+            sourceSchema.IsUnion && targetSchema.IsUnion;
     }
 
     public sealed class MemberCollection(IReadOnlyList<SchemaMember> members)
@@ -148,22 +176,9 @@ internal sealed class RecordDeserializer(
             }
         }
 
-        public SchemaMember? TryPopMember(int id)
-        {
-            if (_index == members.Count)
-            {
-                return null;
-            }
+        public SchemaMember? TryPeekMember(int id) =>
+            _index < members.Count && members[_index].Id == id ? members[_index] : null;
 
-            var member = members[_index];
-
-            if (member.Id == id)
-            {
-                _index++;
-                return member;
-            }
-
-            return null;
-        }
+        public void Pop() => _index++;
     }
 }

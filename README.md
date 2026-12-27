@@ -69,7 +69,7 @@ Members are identified by their ID, so you can:
 
 - add a member (old data gives the default that you declared) or remove a member (its data is skipped),
 - rename members and types freely,
-- change the type of a member. Numbers, strings, enums and bools convert into each other. Collections are converted element by element and classes member by member. A value that cannot be converted becomes `default`,
+- change the type of a member. Numbers, strings, enums and bools convert into each other. Collections are converted element by element and classes member by member. A member with an incompatible type keeps the default that you declared,
 - change nullability, or turn a `List<T>` into a `T[]`.
 
 Never change the ID of a member, and never reuse the ID of a removed member. Use `[BonReservedMembers(3)]` to reserve it. The details, including the conversion rules and a checklist, are in [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md).

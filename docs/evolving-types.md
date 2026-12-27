@@ -6,7 +6,7 @@ The principles:
 
 - Members are matched by **ID**, not by name.
 - Types are matched by their **structure**, not by their name. A message written as `Person` can be read as `Customer` if the member IDs and types line up.
-- Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and whatever is missing [keeps your default](#added-members-keep-your-default). The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`. The same happens for a `null` in a `(K, V)?[]` that is read as a dictionary, if `default(K)` is `null`.
+- Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and a member without usable data [keeps your default](#added-members-keep-your-default). The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`. The same happens for a `null` in a `(K, V)?[]` that is read as a dictionary, if `default(K)` is `null`.
 - This relies on the [layout file](layout-file.md), which remembers the old structures. Never lose it.
 
 ## Changes to classes and structs
@@ -26,7 +26,7 @@ The principles:
 
 ### Added members keep your default
 
-A member that does not occur in the data is never set. It has the value that the constructor and the initializers give it.
+A member that does not occur in the data is never set. The same holds for a member that occurs with an [incompatible type](#incompatible-types). It has the value that the constructor and the initializers give it.
 
 ```cs
 [BonObject]
@@ -47,7 +47,7 @@ record Options(
 - Otherwise the member keeps the value that the parameterless constructor and the initializers give it.
 - This also holds for `required` and `init` members. Their setter is not called when the data does not contain them.
 
-This only applies to members that are missing. A `null` that is stored in the data is read as `null`. If a member needs another value, make it nullable or repair it in [`OnDeserialized`](defining-types.md#ondeserialized):
+This only applies to members that are missing or have an incompatible type. A `null` that is stored in the data is read as `null`. If a member needs another value, make it nullable or repair it in [`OnDeserialized`](defining-types.md#ondeserialized):
 
 ```cs
 public void OnDeserialized() => Tags ??= [];
@@ -77,11 +77,18 @@ When the type in the message differs from the type of the member, Bon converts t
 | Collection of `A` | Collection of `B` | Every element is converted with these rules. If the target is a set, elements that are or become the same are stored once. |
 | Dictionary | Dictionary | Every key and value is converted with these rules. If several keys become the same key, the last one wins. For example, `300` and `400` both become `255` as a `byte`. |
 | Tuple | Tuple | Every item is converted with these rules. |
-| Class or struct | Class or struct | Members are matched by ID, see above. A member of a type that cannot be converted becomes `default`. |
+| Class or struct | Class or struct | Members are matched by ID, see above. A member with an [incompatible type](#incompatible-types) keeps your default. |
 | `List<T>`, `T[]`, `IEnumerable<T>`, ... | each other | Always compatible. |
 | `Dictionary<K,V>` | `(K, V)[]` or a list of those, and back | Compatible, because a dictionary is stored as an array of key/value tuples. `(K, V)?[]` also works. A `null` in it becomes an entry with the default key and value. |
 
-Everything else is **incompatible** and results in `default` for that value, without an exception. For example a class cannot be read as an `int`, an `int` cannot be read as a class, and a dictionary cannot be read from a plain number.
+### Incompatible types
+
+Everything else is **incompatible**. For example a class cannot be read as an `int`, an `int` cannot be read as a class, and a dictionary cannot be read from a plain number. The data is skipped, without an exception:
+
+- A member is not set, as if it were missing from the data. It [keeps your default](#added-members-keep-your-default).
+- Anything else, such as an element of a collection, an item of a tuple or the result of `Deserialize` itself, becomes `default`.
+
+This is about types, not about values. If the types are compatible but a value cannot be converted, such as the string `"abc"` to an `int`, the member is set to the result in the table above.
 
 This makes conversions lenient on purpose, but it also means that you can lose data silently. Test a migration with real data before you ship it.
 
@@ -107,7 +114,7 @@ Implementations are matched by the ID of their `[BonDerivedType]` attribute.
 - You can add implementations. Old messages never contain them.
 - You can remove an implementation. Reading a message with the removed implementation gives `null`. The same happens when old code reads a message with an implementation it does not know.
 - Do not change the ID of an implementation, and do not reuse the ID of a removed implementation for something else.
-- You cannot change a member from a concrete class to an interface (or back). Value and type no longer match and the result is `null`.
+- You cannot change a member from a concrete class to an interface (or back). These types are [incompatible](#incompatible-types).
 
 ## A checklist before you ship a change
 
