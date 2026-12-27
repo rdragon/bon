@@ -125,14 +125,18 @@ internal sealed class WriterStore : IUseReflection
                 genericTypeDefinition == typeof(ICollection<>) ||
                 genericTypeDefinition == typeof(IReadOnlyList<>) ||
                 genericTypeDefinition == typeof(IReadOnlyCollection<>) ||
-                genericTypeDefinition == typeof(List<>) ||
-                genericTypeDefinition == typeof(HashSet<>) ||
-                genericTypeDefinition == typeof(ISet<>) ||
-                genericTypeDefinition == typeof(IReadOnlySet<>))
+                genericTypeDefinition == typeof(List<>))
             {
                 elementType = genericArguments[0];
 
                 return CreateArrayWriter(elementType);
+            }
+
+            if (genericTypeDefinition == typeof(HashSet<>) ||
+                genericTypeDefinition == typeof(ISet<>) ||
+                genericTypeDefinition == typeof(IReadOnlySet<>))
+            {
+                return CreateSetWriter(genericArguments[0]);
             }
 
             if (genericTypeDefinition == typeof(Dictionary<,>) ||
@@ -177,6 +181,45 @@ internal sealed class WriterStore : IUseReflection
             for (int i = 0; i < count; i++)
             {
                 writeElement(writer, elements[i]);
+            }
+        });
+    }
+
+    private Writer CreateSetWriter(Type elementType)
+    {
+        return (Writer)this.GetPrivateMethod(nameof(CreateSetWriterFor))
+            .MakeGenericMethod(elementType)
+            .InvokeUnwrapped(this, null)!;
+    }
+
+    private Writer CreateSetWriterFor<TElement>()
+    {
+        // See bookmark 791351735 for all places where an array is serialized/deserialized.
+
+        var (writeElement, _) = GetWriter<TElement>();
+
+        return new((BinaryWriter writer, IEnumerable<TElement>? set) =>
+        {
+            if (set is null)
+            {
+                IntSerializer.WriteNull(writer);
+                return;
+            }
+
+            // An ISet<T> is an ICollection<T> and an IReadOnlySet<T> is an IReadOnlyCollection<T>.
+            var count = set is ICollection<TElement> collection ? collection.Count : ((IReadOnlyCollection<TElement>)set).Count;
+            IntSerializer.Write(writer, count);
+            var actualCount = 0;
+
+            foreach (var element in set)
+            {
+                writeElement(writer, element);
+                actualCount++;
+            }
+
+            if (actualCount != count)
+            {
+                throw new InvalidOperationException("Set was modified.");
             }
         });
     }

@@ -114,8 +114,8 @@ What each kind of type generates:
 
 Some less obvious points:
 
-- Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>`, `IEnumerable<T>` and the set types have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements. A `byte[]` is written with a single `writer.Write(bytes)` instead of the loop. So are `ICollection<byte>`, `IReadOnlyCollection<byte>`, `IEnumerable<byte>` and sets of bytes, because they are copied to an array first. `List<byte>`, `IList<byte>` and `IReadOnlyList<byte>` use the loop.
-- A dictionary is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the dictionary), an `InvalidOperationException` ("Dictionary was modified.") is thrown. By then part of the message has already been written to the stream.
+- Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements. A `byte[]` is written with a single `writer.Write(bytes)` instead of the loop. So are `ICollection<byte>`, `IReadOnlyCollection<byte>` and `IEnumerable<byte>`, because they are copied to an array first. `List<byte>`, `IList<byte>`, `IReadOnlyList<byte>` and sets of bytes use a loop.
+- A dictionary or set is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the collection), an `InvalidOperationException` ("Dictionary was modified." or "Set was modified.") is thrown. By then part of the message has already been written to the stream.
 - A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
 
 #### Unions
@@ -144,7 +144,7 @@ The type has to match exactly. Otherwise a class that derives from `Cat` but tha
 1. **`KeyValuePairHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used. The converting wrapper keeps the `TopLevelNumberType` of the writer it wraps.
 2. **Arrays**: a `byte[]` gets its own writer. Any other array gets an array writer for its element type.
 3. **Tuples** with two or three items, nullable or not.
-4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array.
+4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array. The set types have their own writer, which does not copy the set.
 5. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples. The read-only version has its own copy of the code, because the read-only interface is not an `IDictionary`.
 6. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?"). This is the error you get when you serialize a type without `[BonObject]`, or a type that the source generator did not find.
 
@@ -152,4 +152,4 @@ The writers are created by a generic method that is called through reflection (`
 
 If two threads request the same writer at the same time, `GetOrAdd` can create it twice, and one is thrown away. This is harmless.
 
-Like the generated code, the runtime array writer uses the collection as it is if it is an `IReadOnlyList<T>`, and copies it with `ToArray()` otherwise.
+The runtime array writer uses the collection as it is if it is an `IReadOnlyList<T>`, and copies it with `ToArray()` otherwise.

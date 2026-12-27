@@ -221,6 +221,14 @@ namespace Bon.SourceGeneration.CodeGenerators
             method.Add("}");
             method.AddEmptyLine();
 
+            if (definition.CollectionType == CollectionType.Set)
+            {
+                WriteSetElements(method, definition);
+                AddMethod(method);
+
+                return;
+            }
+
             var values = "values";
             var collectionType = definition.CollectionType;
 
@@ -247,6 +255,24 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             AddMethod(method);
+        }
+
+        private void WriteSetElements(List<string> method, ArrayDefinition definition)
+        {
+            method.Add("var count = values.Count;");
+            method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
+            method.Add("var actualCount = 0;");
+            method.AddEmptyLine();
+            method.Add("foreach (var value in values)");
+            method.Add("{");
+            Write(method, definition.ElementDefinition, "value");
+            method.Add("actualCount++;");
+            method.Add("}");
+            method.AddEmptyLine();
+            method.Add("if (actualCount != count)");
+            method.Add("{");
+            method.Add("throw new global::System.InvalidOperationException(\"Set was modified.\");");
+            method.Add("}");
         }
 
         private void AddWriteMethod(DictionaryDefinition definition, int id)

@@ -1,3 +1,5 @@
+using System.Collections;
+
 namespace Bon.Serializer.Test.BonSerialization;
 
 public sealed class HashSetTest : BonSerializerTestBase
@@ -69,6 +71,22 @@ public sealed class HashSetTest : BonSerializerTestBase
         AssertSet(result.IReadOnlySet, (byte)3);
     }
 
+    // A set that only implements IReadOnlySet<T>, so it is not an ICollection<T>.
+
+    [Fact]
+    public void SetThatChangesItsCountIsRejected()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => Serialize<IReadOnlySet<Guid>>(new MisreportingSet<Guid>([GuidA])));
+        Assert.Equal("Set was modified.", exception.Message);
+    }
+
+    [Fact]
+    public void GeneratedWriterRejectsSetThatChangesItsCount()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => Serialize(new WithSets { IReadOnlySet = new MisreportingSet<byte>([1]) }));
+        Assert.Equal("Set was modified.", exception.Message);
+    }
+
     private TTarget? Read<TSource, TTarget>(TSource value) => BonSerializer.Deserialize<TTarget>(Serialize(value).Bytes);
 
     private static void AssertSet<T>(IEnumerable<T>? actual, params T[] expected)
@@ -77,6 +95,23 @@ public sealed class HashSetTest : BonSerializerTestBase
         Assert.Equal(expected.Length, set.Count);
         Assert.True(set.SetEquals(expected));
     }
+}
+
+/// <summary>
+/// Reports one element more than it enumerates.
+/// </summary>
+internal sealed class MisreportingSet<T>(HashSet<T> set) : IReadOnlySet<T>
+{
+    public int Count => set.Count + 1;
+    public IEnumerator<T> GetEnumerator() => set.GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    public bool Contains(T item) => set.Contains(item);
+    public bool IsProperSubsetOf(IEnumerable<T> other) => set.IsProperSubsetOf(other);
+    public bool IsProperSupersetOf(IEnumerable<T> other) => set.IsProperSupersetOf(other);
+    public bool IsSubsetOf(IEnumerable<T> other) => set.IsSubsetOf(other);
+    public bool IsSupersetOf(IEnumerable<T> other) => set.IsSupersetOf(other);
+    public bool Overlaps(IEnumerable<T> other) => set.Overlaps(other);
+    public bool SetEquals(IEnumerable<T> other) => set.SetEquals(other);
 }
 
 [BonObject]

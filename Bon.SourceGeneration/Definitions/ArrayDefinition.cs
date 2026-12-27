@@ -19,8 +19,8 @@ namespace Bon.SourceGeneration.Definitions
 
         /// <summary>
         /// The simplified collection type of this definition.
-        /// If this definition does not support an indexer then the collection type is <see cref="CollectionType.IEnumerable"/>.
-        /// Otherwise the collection type depends on whether a Count or Length property is available.
+        /// If this definition supports an indexer then the collection type depends on whether a Count or Length property is available.
+        /// Otherwise it is <see cref="CollectionType.Set"/> for the set types and <see cref="CollectionType.IEnumerable"/> for the rest.
         /// </summary>
         public CollectionType CollectionType { get; }
 
@@ -75,7 +75,7 @@ namespace Bon.SourceGeneration.Definitions
     }
 
     /// <summary>
-    /// Array, List or IEnumerable.
+    /// Array, List, IEnumerable or Set.
     /// The simplified collection type of an <see cref="ArrayDefinition"/>.
     /// </summary>
     public enum CollectionType
@@ -83,6 +83,7 @@ namespace Bon.SourceGeneration.Definitions
         Array,
         List,
         IEnumerable,
+        Set,
     }
 
     /// <summary>
