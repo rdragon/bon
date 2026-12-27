@@ -19,6 +19,12 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
     [Fact] public void TestDouble() => Run(Double);
     [Fact] public void TestDecimal() => Run(Decimal);
 
+    // A char is written as its character code, because a JSON string cannot represent half of a surrogate pair.
+    [Fact] public void TestChar() => Run('A', "65");
+    [Fact] public void TestSurrogate() => Run('\uD83D', "55357");
+    [Fact] public void TestNullableChar() => Run((char?)'A', "65");
+    [Fact] public void TestDefaultWithNullableChar() => Run(DefaultWithNullableChar, "[null]");
+
     // JSON numbers cannot represent NaN or infinity, so these are written as strings.
     [Fact] public void TestDoubleNaN() => Run(double.NaN, "\"NaN\"");
     [Fact] public void TestDoublePositiveInfinity() => Run(double.PositiveInfinity, "\"Infinity\"");

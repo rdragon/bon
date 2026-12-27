@@ -3,25 +3,33 @@
 namespace Bon.Serializer.Deserialization;
 
 /// <summary>
-/// Reads a native value (a number or a string) that was written with a certain schema type, and converts it to the requested type.
+/// Reads a native value (a number, a string or a char) that was written with a certain schema type, and converts it to the requested type.
 /// The methods are static abstract, so that the JIT compiler can inline the reading and converting into a single method.
 /// </summary>
 internal interface INativeSource
 {
     /// <summary>
-    /// A number results in the text of the number.
+    /// A number results in the text of the number. A char results in a string with only that char.
     /// </summary>
     static abstract string? ReadString(BinaryReader reader);
 
     /// <summary>
     /// The number 0 is false and everything else is true, including NaN. A string is first parsed as a double.
+    /// A char is treated as its character code.
     /// </summary>
     static abstract bool? ReadBool(BinaryReader reader);
+
+    /// <summary>
+    /// A number is a character code, and is first converted to the closest number that fits in a char.
+    /// A string that does not consist of exactly one char results in null.
+    /// </summary>
+    static abstract char? ReadChar(BinaryReader reader);
 
     /// <summary>
     /// A number results in the closest number that fits in the target type. Fractions are truncated if the target is an integer.
     /// NaN results in null if the target type is an integer or decimal, because these types cannot represent it.
     /// A string is parsed as the target type and results in null if that fails.
+    /// A char is treated as its character code.
     /// </summary>
     static abstract T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T>;
 }
@@ -31,6 +39,8 @@ internal readonly struct StringSource : INativeSource
     public static string? ReadString(BinaryReader reader) => NativeReader.ReadString(reader);
 
     public static bool? ReadBool(BinaryReader reader) => ReadNumber<double>(reader) is { } number ? number != 0 : null;
+
+    public static char? ReadChar(BinaryReader reader) => NativeReader.ReadString(reader) is [var value] ? value : null;
 
     public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
         T.TryParse(NativeReader.ReadString(reader), GetStyles<T>(), CultureInfo.InvariantCulture, out var number) ? number : null;
@@ -53,6 +63,8 @@ internal readonly struct NumberSource<TReader, TNumber> : INativeSource
 
     public static bool? ReadBool(BinaryReader reader) => TReader.Read(reader) is { } number ? !TNumber.IsZero(number) : null;
 
+    public static char? ReadChar(BinaryReader reader) => (char?)ReadNumber<ushort>(reader);
+
     public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
         TReader.Read(reader) is { } number ? NumberConverter.Convert<TNumber, T>(number) : null;
 }
@@ -67,8 +79,22 @@ internal readonly struct FractionalNumberSource : INativeSource
 
     public static bool? ReadBool(BinaryReader reader) => FractionalNumberSerializer.Read(reader) is { } number ? number != 0 : null;
 
+    public static char? ReadChar(BinaryReader reader) => (char?)ReadNumber<ushort>(reader);
+
     public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
         FractionalNumberSerializer.Read(reader) is { } number ? NumberConverter.Convert<double, T>(number) : null;
+}
+
+internal readonly struct CharSource : INativeSource
+{
+    public static string? ReadString(BinaryReader reader) => ReadChar(reader)?.ToString();
+
+    public static bool? ReadBool(BinaryReader reader) => ReadChar(reader) is { } value ? value != 0 : null;
+
+    public static char? ReadChar(BinaryReader reader) => NativeSerializer.ReadNullableChar(reader);
+
+    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
+        ReadChar(reader) is { } value ? NumberConverter.Convert<ushort, T>(value) : null;
 }
 
 internal static class NumberConverter

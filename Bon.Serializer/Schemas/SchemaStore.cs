@@ -45,7 +45,7 @@ internal sealed class SchemaStore
         AddSchema(typeof(double), Schema.Double);
         AddSchema(typeof(decimal), Schema.NullableDecimal);
         AddSchema(typeof(Guid), Schema.ByteArray);
-        AddSchema(typeof(char), Schema.WholeNumber);
+        AddSchema(typeof(char), Schema.Char);
         AddSchema(typeof(DateTime), Schema.Long);
         AddSchema(typeof(DateTimeOffset), Schema.Long);
         AddSchema(typeof(TimeSpan), Schema.Long);
@@ -65,7 +65,7 @@ internal sealed class SchemaStore
         AddSchema(typeof(double?), Schema.FractionalNumber);
         AddSchema(typeof(decimal?), Schema.NullableDecimal);
         AddSchema(typeof(Guid?), Schema.ByteArray);
-        AddSchema(typeof(char?), Schema.WholeNumber);
+        AddSchema(typeof(char?), Schema.Char);
         AddSchema(typeof(DateTime?), Schema.SignedWholeNumber);
         AddSchema(typeof(DateTimeOffset?), Schema.SignedWholeNumber);
         AddSchema(typeof(TimeSpan?), Schema.SignedWholeNumber);

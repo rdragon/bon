@@ -36,6 +36,8 @@ internal static class BonToJsonDeserializer
             SchemaType.WholeNumber => JsonValue.Create(WholeNumberSerializer.Read(reader)),
             SchemaType.SignedWholeNumber => JsonValue.Create(WholeNumberSerializer.ReadSigned(reader)),
             SchemaType.FractionalNumber => FractionalNumberSerializer.Read(reader) is { } number ? CreateFloatingPoint(number) : null,
+            // The character code is used, because a JSON string cannot represent half of a surrogate pair.
+            SchemaType.Char => JsonValue.Create((ushort?)NativeSerializer.ReadNullableChar(reader)),
         };
     }
 

@@ -118,6 +118,11 @@
         /// </summary>
         NullableTuple3 = 23,
 
+        /// <summary>
+        /// A <c>char?</c> representation that is 1, 2, or 3 bytes long.
+        /// </summary>
+        Char = 24,
+
         // Also update at bookmark 662349317 when adding a value.
     }
 }

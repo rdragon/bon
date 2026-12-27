@@ -37,6 +37,7 @@ internal static class JsonToBonSerializer
             case SchemaType.NullableDecimal: NativeSerializer.WriteNullableDecimal(writer, jsonNode?.GetValue<decimal>()); break;
             case SchemaType.WholeNumber: WholeNumberSerializer.Write(writer, jsonNode?.GetValue<ulong>()); break;
             case SchemaType.SignedWholeNumber: WholeNumberSerializer.WriteSigned(writer, jsonNode?.GetValue<long>()); break;
+            case SchemaType.Char: NativeSerializer.WriteNullableChar(writer, (char?)jsonNode?.GetValue<ushort>()); break;
         }
     }
 

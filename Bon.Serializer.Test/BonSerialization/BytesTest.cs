@@ -252,12 +252,19 @@ public sealed class BytesTest : BonSerializerTestBase
         .WriteFullInt(Int)
         .ShouldBeBodyFor(WithNullableTuple2);
 
-    // byte?, ushort?, uint?, ulong?, char? are serialized in the same way.
+    // byte?, ushort?, uint?, ulong? are serialized in the same way.
 
     [Fact] public void NullableByteBytes() => RequireSameSerialization((ulong?)NullableByte, NullableByte);
     [Fact] public void NullableUShortBytes() => RequireSameSerialization((ulong?)NullableUShort, NullableUShort);
     [Fact] public void NullableUIntBytes() => RequireSameSerialization((ulong?)NullableUInt, NullableUInt);
-    [Fact] public void NullableCharBytes() => RequireSameSerialization((ulong?)NullableChar, NullableChar);
+
+    // char and char? have their own schema type, but the body is the same as that of a ulong?.
+
+    [Fact] public void CharBytes() => Assert.Equal([(byte)SchemaType.Char, 0x61], BonSerializer.Serialize('a'));
+    [Fact] public void TwoByteCharBytes() => Assert.Equal([(byte)SchemaType.Char, 0x81, 0x00], BonSerializer.Serialize('\u0100'));
+    [Fact] public void ThreeByteCharBytes() => Assert.Equal([(byte)SchemaType.Char, 0xC0, 0xFF, 0xFF], BonSerializer.Serialize(char.MaxValue));
+    [Fact] public void NullableCharBytes() => Assert.Equal([(byte)SchemaType.Char, 0x61], BonSerializer.Serialize((char?)'a'));
+    [Fact] public void DefaultNullableCharBytes() => Assert.Equal([(byte)SchemaType.Char, 0xFF], BonSerializer.Serialize((char?)null));
 
     // sbyte?, short?, int?, long? are serialized in the same way.
 

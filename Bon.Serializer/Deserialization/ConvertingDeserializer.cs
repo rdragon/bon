@@ -28,8 +28,7 @@ internal sealed class ConvertingDeserializer
         // All native types that are not supported by NativeDeserializer (bookmark 212882721) should be added here.
         // They should be mapped to types that are supported.
         // A value should be converted to the same number (or bytes) as when it is written, see the mapping at bookmark 988874999.
-        // The types do not have to be the same. For example, a char is written as a WholeNumber, but read here via a ushort.
-        AddFactory<char, ushort>(x => (char)x);
+        // The types do not have to be the same. For example, a DateOnly? is written as a SignedWholeNumber, but read here via an int?.
         AddFactory<DateTime, long>(x => x.ToDateTime());
         AddFactory<DateTimeOffset, long>(x => x.ToDateTimeOffset());
         AddFactory<TimeSpan, long>(x => x.ToTimeSpan());
@@ -37,7 +36,6 @@ internal sealed class ConvertingDeserializer
         AddFactory<TimeOnly, long>(x => x.ToTimeOnly());
         AddFactory<Guid, byte[]?>(x => x?.ToGuid() ?? default);
 
-        AddFactory<char?, ushort?>(x => (char?)x);
         AddFactory<DateTime?, long?>(x => x?.TryToDateTime());
         AddFactory<DateTimeOffset?, long?>(x => x?.TryToDateTimeOffset());
         AddFactory<TimeSpan?, long?>(x => x?.ToTimeSpan());

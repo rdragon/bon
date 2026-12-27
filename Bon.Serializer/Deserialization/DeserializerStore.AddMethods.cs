@@ -33,6 +33,7 @@ partial class DeserializerStore
         AddNativeReader(Schema.WholeNumber, static input => WholeNumberSerializer.Read(input.Reader));
         AddNativeReader(Schema.SignedWholeNumber, static input => WholeNumberSerializer.ReadSigned(input.Reader));
         AddNativeReader(Schema.FractionalNumber, static input => FractionalNumberSerializer.Read(input.Reader));
+        AddNativeReader(Schema.Char, static input => NativeSerializer.ReadNullableChar(input.Reader));
     }
 
     private void AddNativeReader<T>(Schema sourceSchema, Read<T> reader)

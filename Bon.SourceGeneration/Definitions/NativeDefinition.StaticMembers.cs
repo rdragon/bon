@@ -27,7 +27,7 @@ namespace Bon.SourceGeneration.Definitions
             Add("double", SchemaType.Double);
             Add("decimal", SchemaType.NullableDecimal);
             Add("global::System.Guid", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
-            Add("char", SchemaType.WholeNumber);
+            Add("char", SchemaType.Char);
             Add("global::System.DateTime", SchemaType.Long);
             Add("global::System.DateTimeOffset", SchemaType.Long);
             Add("global::System.TimeSpan", SchemaType.Long);
@@ -47,7 +47,7 @@ namespace Bon.SourceGeneration.Definitions
             Add("double?", SchemaType.FractionalNumber);
             Add("decimal?", SchemaType.NullableDecimal);
             Add("global::System.Guid?", schemaIdentifier: "global::Bon.Serializer.Schemas.Schema.ByteArray");
-            Add("char?", SchemaType.WholeNumber);
+            Add("char?", SchemaType.Char);
             Add("global::System.DateTime?", SchemaType.SignedWholeNumber);
             Add("global::System.DateTimeOffset?", SchemaType.SignedWholeNumber);
             Add("global::System.TimeSpan?", SchemaType.SignedWholeNumber);

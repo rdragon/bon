@@ -106,6 +106,8 @@ byte[] copy = serializer.JsonToBon(json);   // and back
 
 The copy contains the same values, but not always the same bytes: a `float?` is written back as a `double?`, because the JSON does not tell them apart. If you then read it as a `string`, you get `"3.700000047683716"` instead of `"3.7"`.
 
+A `char` is written as its character code: `'A'` is `65`. A JSON string cannot represent half of a surrogate pair, so a string would not keep every `char`.
+
 Layouts that the serializer does not know throw an exception. Call `LoadLatestLayoutsAsync` first if the message comes from another application.
 
 ### `DescribeHeader`, `DescribeBody`, `DescribeSchema`

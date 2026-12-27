@@ -1,7 +1,7 @@
 ﻿namespace Bon.Serializer.Deserialization;
 
 /// <summary>
-/// Creates deserializers that read a native value (a number or a string) as another native type.
+/// Creates deserializers that read a native value (a number, a string or a char) as another native type.
 /// The conversion rules can be found at <see cref="INativeSource"/>.
 /// </summary>
 internal static class NativeDeserializer
@@ -31,6 +31,7 @@ internal static class NativeDeserializer
             SchemaType.WholeNumber => TryCreate<NumberSource<WholeNumberReader, ulong>>(targetType),
             SchemaType.SignedWholeNumber => TryCreate<NumberSource<SignedWholeNumberReader, long>>(targetType),
             SchemaType.FractionalNumber => TryCreate<FractionalNumberSource>(targetType),
+            SchemaType.Char => TryCreate<CharSource>(targetType),
             _ => null,
         };
     }
@@ -46,6 +47,9 @@ internal static class NativeDeserializer
             _ when type == typeof(bool) => isNullable
                 ? (Read<bool?>)(static input => TSource.ReadBool(input.Reader))
                 : (Read<bool>)(static input => TSource.ReadBool(input.Reader) ?? false),
+            _ when type == typeof(char) => isNullable
+                ? (Read<char?>)(static input => TSource.ReadChar(input.Reader))
+                : (Read<char>)(static input => TSource.ReadChar(input.Reader) ?? default),
             _ when type == typeof(byte) => CreateForNumber<byte>(),
             _ when type == typeof(sbyte) => CreateForNumber<sbyte>(),
             _ when type == typeof(short) => CreateForNumber<short>(),

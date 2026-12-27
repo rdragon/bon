@@ -55,12 +55,13 @@ Examples (a `Person` class with one `int` member `Age` has layout 1):
 | 13 | `Float` | `float` | 4 |
 | 14 | `Double` | `double` | 8 |
 | 15 | `NullableDecimal` | `decimal`, `decimal?` | 1 if null, otherwise 17 |
-| 16 | `WholeNumber` | `byte?`, `ushort?`, `uint?`, `ulong?`, `bool?`, `char`, `char?` | 1, 2, 3, 5 or 9 |
+| 16 | `WholeNumber` | `byte?`, `ushort?`, `uint?`, `ulong?`, `bool?` | 1, 2, 3, 5 or 9 |
 | 17 | `SignedWholeNumber` | `sbyte?`, `short?`, `int?`, `long?` and nullable dates and times | 1, 2, 3, 5 or 9 |
 | 18 | `FractionalNumber` | `float?`, `double?` | 1, 5 or 9 |
 | 19 | `Array` | arrays, lists, dictionaries, `Guid` and the other collection types | see [below](#arrays-and-dictionaries) |
 | 20 / 21 | `Tuple2` / `NullableTuple2` | `(T1, T2)` / `(T1, T2)?` | |
 | 22 / 23 | `Tuple3` / `NullableTuple3` | `(T1, T2, T3)` / `(T1, T2, T3)?` | |
+| 24 | `Char` | `char`, `char?` | 1, 2 or 3 |
 
 On this page and the internals pages, a **record** is a value with schema type `Record` or `NullableRecord`: any class or struct marked with `[BonObject]`, not only a C# `record`. A **union** is a value with schema type `Union`: an interface or abstract class.
 
@@ -121,7 +122,8 @@ A `ValueTuple` is written like a struct: the items one after the other. A nullab
 | --- | --- |
 | `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong` | Little-endian, same size as in memory. These are not written as variable-width integers because that would slow down (de)serialization. |
 | `bool` | One byte, `00` or `01`. |
-| `byte?`, `ushort?`, `uint?`, `ulong?`, `bool?`, `char`, `char?` | Unsigned [variable-width integer](#variable-width-integers). `null` is `FF`. |
+| `byte?`, `ushort?`, `uint?`, `ulong?`, `bool?` | Unsigned [variable-width integer](#variable-width-integers). `null` is `FF`. |
+| `char`, `char?` | The character code (a UTF-16 code unit) as an unsigned variable-width integer. `null` is `FF`. |
 | `sbyte?`, `short?`, `int?`, `long?` | Signed variable-width integer, see below. |
 | `float`, `double` | 4 and 8 bytes. |
 | `float?`, `double?` | `FF` for null, `00` for positive zero, otherwise `FD` + 4 bytes (`float?`) or `FC` + 8 bytes (`double?`). |

@@ -304,10 +304,12 @@ internal static class ExtensionMethods
         SchemaType.Double => SchemaFlags.IsNative,
         // Both decimal and decimal? use this schema type. The schema is nullable because it can represent null.
         // The source generator (bookmark 662349317) deliberately does not mark it as nullable, see the comment there.
+        // The same holds for Char.
         SchemaType.NullableDecimal => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.WholeNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.SignedWholeNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.FractionalNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
+        SchemaType.Char => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.Array => SchemaFlags.IsNullable,
         SchemaType.Tuple2 => SchemaFlags.IsTuple,
         SchemaType.NullableTuple2 => SchemaFlags.IsTuple | SchemaFlags.IsNullable,
