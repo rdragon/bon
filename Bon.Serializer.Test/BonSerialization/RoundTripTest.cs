@@ -175,8 +175,8 @@ public sealed class RoundTripTest : BonSerializerTestBase
     [Fact] public void DefaultWithNullableDateTimeOffsetRoundTrip() => RoundTripFast(DefaultWithNullableDateTimeOffset);
 
     [Fact] public void DateOnlyRoundTrip() => RoundTripSlow(TestHelper.DateOnly);
-    [Fact] public void NullableDateOnlyRoundTrip() => RoundTripSlow(NullableDateOnly);
-    [Fact] public void DefaultNullableDateOnlyRoundTrip() => RoundTripSlow(DefaultNullableDateOnly);
+    [Fact] public void NullableDateOnlyRoundTrip() => RoundTripFast(NullableDateOnly);
+    [Fact] public void DefaultNullableDateOnlyRoundTrip() => RoundTripFast(DefaultNullableDateOnly);
     [Fact] public void WithDateOnlyRoundTrip() => RoundTripFast(WithDateOnly);
     [Fact] public void DefaultWithDateOnlyRoundTrip() => RoundTripFast(DefaultWithDateOnly);
     [Fact] public void WithNullableDateOnlyRoundTrip() => RoundTripFast(WithNullableDateOnly);

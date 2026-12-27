@@ -32,6 +32,8 @@ internal static class NativeDeserializer
             SchemaType.SignedWholeNumber => TryCreate<NumberSource<SignedWholeNumberReader, long>>(targetType),
             SchemaType.FractionalNumber => TryCreate<FractionalNumberSource>(targetType),
             SchemaType.Char => TryCreate<CharSource>(targetType),
+            // The body is the same as that of a WholeNumber. The number is the day number.
+            SchemaType.Date => TryCreate<NumberSource<WholeNumberReader, ulong>>(targetType),
             _ => null,
         };
     }

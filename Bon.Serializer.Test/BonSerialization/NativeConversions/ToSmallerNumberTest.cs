@@ -208,11 +208,11 @@ public sealed class ToSmallerNumberTest : BonSerializerTestBase
         Check(-300, NativeSerializer.ReadNullableSByte, sbyte.MinValue);
         Check(long.MinValue, NativeSerializer.ReadNullableShort, short.MinValue);
         Check(long.MaxValue, NativeSerializer.ReadNullableInt, int.MaxValue);
-        Check(long.MaxValue, NativeSerializer.ReadNullableDateOnly, null);
         CheckUnsigned(300, NativeSerializer.ReadNullableByte, byte.MaxValue);
         CheckUnsigned(ulong.MaxValue, NativeSerializer.ReadNullableUShort, ushort.MaxValue);
         CheckUnsigned(ulong.MaxValue, NativeSerializer.ReadNullableUInt, uint.MaxValue);
         CheckUnsigned(ulong.MaxValue, NativeSerializer.ReadNullableChar, char.MaxValue);
+        CheckUnsigned(ulong.MaxValue, NativeSerializer.ReadNullableDateOnly, null);
 
         static void Check<T>(long value, Func<BinaryReader, T?> read, T? expected) where T : struct =>
             CheckBytes(writer => WholeNumberSerializer.WriteSigned(writer, value), read, expected);

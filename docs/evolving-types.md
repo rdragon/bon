@@ -68,8 +68,8 @@ When the type in the message differs from the type of the member, Bon converts t
 | `string` | `bool` | The string is parsed as a `double`, which is then converted: `"0"` is `false`, `"1"` and any other number is `true`. `"true"` and `"false"` are not recognized and give `false` (or `null` for nullable targets). |
 | Enum | Other enum, number | The underlying number is converted like any other number. |
 | Number or numeric `string` | enum | The number is the enum value. Enum names are not parsed: `"Tue"` gives value `0`. |
-| Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). A number that is not a valid date or time becomes `default`. For `TimeSpan` every number of ticks is valid, so a number that is too large or too small becomes `TimeSpan.MaxValue` or `TimeSpan.MinValue`. |
-| Date or time | Number, `string`, other date or time | The number of ticks (or days for `DateOnly`) is converted like any other number. So a `DateTime` becomes a `string` with the number of ticks, a date such as `"2024-01-02"` cannot be read as a `DateTime`, and converting between `DateTime` and `DateOnly` does not keep the date. |
+| Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). For `DateOnly`, a number that is too large to be a number of days is a number of ticks, see [below](#dates). A number that is not a valid date or time becomes `default`. For `TimeSpan` every number of ticks is valid, so a number that is too large or too small becomes `TimeSpan.MaxValue` or `TimeSpan.MinValue`. |
+| Date or time | Number, `string`, other date or time | The number of ticks (or days for `DateOnly`) is converted like any other number. So a `DateTime` becomes a `string` with the number of ticks, and a date such as `"2024-01-02"` cannot be read as a `DateTime`. Converting between `DateOnly` and `DateTime` or `DateTimeOffset` keeps the date, see [below](#dates). |
 | `char` | `string`, and back | The text is kept: `'A'` becomes `"A"`, and `"A"` becomes `'A'`. A string that is not exactly one `char` long, such as `""` or `"65"`, becomes `'\0'` (or `null` for nullable targets). Half of a surrogate pair is lost when the `string` is serialized again, because UTF-8 cannot represent it: it becomes `'\uFFFD'`. |
 | `char` | Number, `bool`, enum, date or time, and back | The character code is converted like any other number: `'A'` becomes `65`, and `65` becomes `'A'`. |
 | Nullable | Non-nullable | `null` becomes `default`. |
@@ -88,6 +88,17 @@ This makes conversions lenient on purpose, but it also means that you can lose d
 ### Numbers are limited to the range of the new type
 
 A number that is too large or too small becomes the largest or smallest value of the new type. Bon does not throw on overflow. Fractions are cut off when the new type is an integer. Integers and `decimal` cannot represent `NaN`, so it becomes `default`: `null` for nullable targets and `0` otherwise. A `double` that is too large for a `float` becomes infinity. If a value can really exceed the new type, widen the type instead of narrowing it.
+
+### Dates
+
+A `DateOnly` is stored as a number of days, and a `DateTime` or `DateTimeOffset` as a number of ticks. When one is read as the other, the date is kept. This is the date in UTC, because that is how a `DateTime` is stored. A `DateOnly` becomes midnight UTC.
+
+A number that is read as a `DateTime` or `DateTimeOffset` is always a number of ticks.
+
+A number that is read as a `DateOnly` is a number of days up to 3,652,058 (the day number of `DateOnly.MaxValue`), and a number of ticks above that. The size decides, because the data does not always tell whether a number was a `DateTime`. This has two consequences:
+
+- A `DateTime` in the first 0.37 seconds of the year 1 becomes another date when it is read as a `DateOnly`, except `DateTime.MinValue`.
+- A number that is slightly too large to be a day number becomes `0001-01-01`, because it is a small number of ticks.
 
 ## Interfaces and abstract classes
 

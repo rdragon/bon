@@ -238,6 +238,7 @@ internal static class ExtensionMethods
     // The reason for using extension methods is that you can then use the null-conditional operator "?.".
 
     public static ulong? ToNullableULong(this char value) => value;
+    public static ulong? ToNullableULong(this DateOnly value) => (ulong)value.DayNumber;
     /// <summary>
     /// Returns the UTC ticks of the value.
     /// A <see cref="DateTimeKind.Local"/> value is converted to UTC.
@@ -249,7 +250,6 @@ internal static class ExtensionMethods
         value.Kind == DateTimeKind.Local ? value.ToUniversalTime().Ticks : value.Ticks;
     public static long ToLong(this DateTimeOffset value) => value.UtcTicks;
     public static long ToLong(this TimeSpan value) => value.Ticks;
-    public static int ToInt(this DateOnly value) => value.DayNumber;
     public static long ToLong(this TimeOnly value) => value.Ticks;
     public static byte[] ToByteArray(this Guid guid) => guid.ToByteArray();
 
@@ -262,8 +262,16 @@ internal static class ExtensionMethods
     public static DateTimeOffset? TryToDateTimeOffset(this long value) =>
         value >= 0 && value <= DateTimeOffset.MaxValue.Ticks ? new(value, TimeSpan.Zero) : null;
 
-    public static DateOnly? TryToDateOnly(this int value) =>
-        value >= 0 && value <= DateOnly.MaxValue.DayNumber ? DateOnly.FromDayNumber(value) : null;
+    /// <summary>
+    /// The value is a day number, or a number of ticks if it is too large to be a day number.
+    /// This way a <see cref="DateTime"/> that is read as a <see cref="DateOnly"/> keeps its date. The schema cannot be used to tell the
+    /// two apart, because a nullable DateTime has the same schema as a nullable number, and that number can be a day number.
+    /// The largest day number is less than half a second when seen as ticks, so only times in the first half second of the year 1 are
+    /// mistaken for a day number.
+    /// </summary>
+    public static DateOnly? TryToDateOnly(this long value) =>
+        value >= 0 && value <= DateOnly.MaxValue.DayNumber ? DateOnly.FromDayNumber((int)value) :
+        value.TryToDateTime() is { } dateTime ? DateOnly.FromDateTime(dateTime) : null;
 
     public static TimeOnly? TryToTimeOnly(this long value) =>
         value >= 0 && value <= TimeOnly.MaxValue.Ticks ? new(value) : null;
@@ -271,7 +279,14 @@ internal static class ExtensionMethods
     public static DateTime ToDateTime(this long value) => value.TryToDateTime() ?? new(0, DateTimeKind.Utc);
     public static DateTimeOffset ToDateTimeOffset(this long value) => value.TryToDateTimeOffset() ?? default;
     public static TimeSpan ToTimeSpan(this long value) => new(value);
-    public static DateOnly ToDateOnly(this int value) => value.TryToDateOnly() ?? default;
+
+    /// <summary>
+    /// Returns midnight UTC, because a DateTime is always deserialized as UTC.
+    /// </summary>
+    public static DateTime ToDateTime(this DateOnly value) => value.ToDateTime(default, DateTimeKind.Utc);
+    public static DateTimeOffset ToDateTimeOffset(this DateOnly value) => new(value.ToDateTime());
+
+    public static DateOnly ToDateOnly(this long value) => value.TryToDateOnly() ?? default;
     public static TimeOnly ToTimeOnly(this long value) => value.TryToTimeOnly() ?? default;
     public static Guid? ToGuid(this byte[]? value) => value?.Length == 16 ? new(value) : null;
 
@@ -304,12 +319,13 @@ internal static class ExtensionMethods
         SchemaType.Double => SchemaFlags.IsNative,
         // Both decimal and decimal? use this schema type. The schema is nullable because it can represent null.
         // The source generator (bookmark 662349317) deliberately does not mark it as nullable, see the comment there.
-        // The same holds for Char.
+        // The same holds for Char and Date.
         SchemaType.NullableDecimal => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.WholeNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.SignedWholeNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.FractionalNumber => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.Char => SchemaFlags.IsNative | SchemaFlags.IsNullable,
+        SchemaType.Date => SchemaFlags.IsNative | SchemaFlags.IsNullable,
         SchemaType.Array => SchemaFlags.IsNullable,
         SchemaType.Tuple2 => SchemaFlags.IsTuple,
         SchemaType.NullableTuple2 => SchemaFlags.IsTuple | SchemaFlags.IsNullable,

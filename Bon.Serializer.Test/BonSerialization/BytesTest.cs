@@ -266,18 +266,25 @@ public sealed class BytesTest : BonSerializerTestBase
     [Fact] public void NullableCharBytes() => Assert.Equal([(byte)SchemaType.Char, 0x61], BonSerializer.Serialize((char?)'a'));
     [Fact] public void DefaultNullableCharBytes() => Assert.Equal([(byte)SchemaType.Char, 0xFF], BonSerializer.Serialize((char?)null));
 
+    // DateOnly and DateOnly? have their own schema type, but the body is the same as that of a ulong? with the day number.
+
+    [Fact] public void DateOnlyBytes() => Assert.Equal([(byte)SchemaType.Date, 0xCB, 0xB4, 0x46], BonSerializer.Serialize(DateOnly.FromDayNumber(0x0B46B4)));
+    [Fact] public void MinDateOnlyBytes() => Assert.Equal([(byte)SchemaType.Date, 0x00], BonSerializer.Serialize(DateOnly.MinValue));
+    [Fact] public void MaxDateOnlyBytes() => Assert.Equal([(byte)SchemaType.Date, 0xE0, 0xDA, 0xB9, 0x37, 0x00], BonSerializer.Serialize(DateOnly.MaxValue));
+    [Fact] public void NullableDateOnlyBytes() => Assert.Equal([(byte)SchemaType.Date, 0xCB, 0xB4, 0x46], BonSerializer.Serialize((DateOnly?)DateOnly.FromDayNumber(0x0B46B4)));
+    [Fact] public void DefaultNullableDateOnlyBytes() => Assert.Equal([(byte)SchemaType.Date, 0xFF], BonSerializer.Serialize((DateOnly?)null));
+
     // sbyte?, short?, int?, long? are serialized in the same way.
 
     [Fact] public void NullableSByteBytes() => RequireSameSerialization((long?)NullableSByte, NullableSByte);
     [Fact] public void NullableShortBytes() => RequireSameSerialization((long?)NullableShort, NullableShort);
     [Fact] public void NullableIntBytes1() => RequireSameSerialization((long?)NullableInt, NullableInt);
 
-    // DateTime, DateTimeOffset, TimeSpan, TimeOnly are serialized as long. DateOnly is serialized as int.
+    // DateTime, DateTimeOffset, TimeSpan, TimeOnly are serialized as long.
 
     [Fact] public void DateTimeBytes() => RequireSameSerialization(TestHelper.DateTime.ToUniversalTime().Ticks, TestHelper.DateTime, ForbidSchemaTypeOptimization);
     [Fact] public void DateTimeOffsetBytes() => RequireSameSerialization(TestHelper.DateTimeOffset.UtcTicks, TestHelper.DateTimeOffset, ForbidSchemaTypeOptimization);
     [Fact] public void TimeSpanBytes() => RequireSameSerialization(TestHelper.TimeSpan.Ticks, TestHelper.TimeSpan, ForbidSchemaTypeOptimization);
-    [Fact] public void DateOnlyBytes() => RequireSameSerialization(TestHelper.DateOnly.DayNumber, TestHelper.DateOnly, ForbidSchemaTypeOptimization);
     [Fact] public void TimeOnlyBytes() => RequireSameSerialization(TestHelper.TimeOnly.Ticks, TestHelper.TimeOnly, ForbidSchemaTypeOptimization);
 
     // If you serialize an integer type directly, its schema is implicit.

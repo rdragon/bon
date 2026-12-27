@@ -27,7 +27,7 @@ public static class NativeSerializer
     public static void WriteDateTime(BinaryWriter writer, DateTime value) => writer.Write(value.ToLong());
     public static void WriteDateTimeOffset(BinaryWriter writer, DateTimeOffset value) => writer.Write(value.ToLong());
     public static void WriteTimeSpan(BinaryWriter writer, TimeSpan value) => writer.Write(value.ToLong());
-    public static void WriteDateOnly(BinaryWriter writer, DateOnly value) => writer.Write(value.ToInt());
+    public static void WriteDateOnly(BinaryWriter writer, DateOnly value) => WholeNumberSerializer.Write(writer, value.ToNullableULong());
     public static void WriteTimeOnly(BinaryWriter writer, TimeOnly value) => writer.Write(value.ToLong());
 
     public static void WriteNullableBool(BinaryWriter writer, bool? value) => NativeWriter.WriteBool(writer, value);
@@ -47,7 +47,7 @@ public static class NativeSerializer
     public static void WriteNullableDateTime(BinaryWriter writer, DateTime? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
     public static void WriteNullableDateTimeOffset(BinaryWriter writer, DateTimeOffset? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
     public static void WriteNullableTimeSpan(BinaryWriter writer, TimeSpan? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
-    public static void WriteNullableDateOnly(BinaryWriter writer, DateOnly? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToInt());
+    public static void WriteNullableDateOnly(BinaryWriter writer, DateOnly? value) => WholeNumberSerializer.Write(writer, value?.ToNullableULong());
     public static void WriteNullableTimeOnly(BinaryWriter writer, TimeOnly? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
 
     public static string? ReadString(BinaryReader reader) => NativeReader.ReadString(reader);
@@ -68,7 +68,7 @@ public static class NativeSerializer
     public static DateTime ReadDateTime(BinaryReader reader) => reader.ReadInt64().ToDateTime();
     public static DateTimeOffset ReadDateTimeOffset(BinaryReader reader) => reader.ReadInt64().ToDateTimeOffset();
     public static TimeSpan ReadTimeSpan(BinaryReader reader) => reader.ReadInt64().ToTimeSpan();
-    public static DateOnly ReadDateOnly(BinaryReader reader) => ReadInt(reader).ToDateOnly();
+    public static DateOnly ReadDateOnly(BinaryReader reader) => ReadNullableDateOnly(reader) ?? default;
     public static TimeOnly ReadTimeOnly(BinaryReader reader) => reader.ReadInt64().ToTimeOnly();
 
     public static bool? ReadNullableBool(BinaryReader reader) => NativeReader.ReadBool(reader);
@@ -88,7 +88,7 @@ public static class NativeSerializer
     public static DateTime? ReadNullableDateTime(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTime();
     public static DateTimeOffset? ReadNullableDateTimeOffset(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTimeOffset();
     public static TimeSpan? ReadNullableTimeSpan(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToTimeSpan();
-    public static DateOnly? ReadNullableDateOnly(BinaryReader reader) => ReadNullableInt(reader)?.TryToDateOnly();
+    public static DateOnly? ReadNullableDateOnly(BinaryReader reader) => ((long?)WholeNumberSerializer.Read(reader))?.TryToDateOnly();
     public static TimeOnly? ReadNullableTimeOnly(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToTimeOnly();
 
     // All nullable integers share one of two schemas. The number can be too large if the member had a larger type when the message

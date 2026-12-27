@@ -49,7 +49,7 @@ internal sealed class SchemaStore
         AddSchema(typeof(DateTime), Schema.Long);
         AddSchema(typeof(DateTimeOffset), Schema.Long);
         AddSchema(typeof(TimeSpan), Schema.Long);
-        AddSchema(typeof(DateOnly), Schema.Int);
+        AddSchema(typeof(DateOnly), Schema.Date);
         AddSchema(typeof(TimeOnly), Schema.Long);
 
         AddSchema(typeof(bool?), Schema.WholeNumber);
@@ -69,7 +69,7 @@ internal sealed class SchemaStore
         AddSchema(typeof(DateTime?), Schema.SignedWholeNumber);
         AddSchema(typeof(DateTimeOffset?), Schema.SignedWholeNumber);
         AddSchema(typeof(TimeSpan?), Schema.SignedWholeNumber);
-        AddSchema(typeof(DateOnly?), Schema.SignedWholeNumber);
+        AddSchema(typeof(DateOnly?), Schema.Date);
         AddSchema(typeof(TimeOnly?), Schema.SignedWholeNumber);
     }
 

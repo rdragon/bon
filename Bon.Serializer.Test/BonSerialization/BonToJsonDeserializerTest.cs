@@ -25,6 +25,12 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
     [Fact] public void TestNullableChar() => Run((char?)'A', "65");
     [Fact] public void TestDefaultWithNullableChar() => Run(DefaultWithNullableChar, "[null]");
 
+    // A DateOnly is written as its day number.
+    [Fact] public void TestDateOnly() => Run(DateOnly.FromDayNumber(738996), "738996");
+    [Fact] public void TestMaxDateOnly() => Run(DateOnly.MaxValue, "3652058");
+    [Fact] public void TestNullableDateOnly() => Run((DateOnly?)DateOnly.FromDayNumber(738996), "738996");
+    [Fact] public void TestDefaultWithNullableDateOnly() => Run(DefaultWithNullableDateOnly, "[null]");
+
     // JSON numbers cannot represent NaN or infinity, so these are written as strings.
     [Fact] public void TestDoubleNaN() => Run(double.NaN, "\"NaN\"");
     [Fact] public void TestDoublePositiveInfinity() => Run(double.PositiveInfinity, "\"Infinity\"");

@@ -31,7 +31,7 @@ namespace Bon.SourceGeneration.Definitions
             Add("global::System.DateTime", SchemaType.Long);
             Add("global::System.DateTimeOffset", SchemaType.Long);
             Add("global::System.TimeSpan", SchemaType.Long);
-            Add("global::System.DateOnly", SchemaType.Int);
+            Add("global::System.DateOnly", SchemaType.Date);
             Add("global::System.TimeOnly", SchemaType.Long);
 
             Add("bool?", SchemaType.WholeNumber);
@@ -51,7 +51,7 @@ namespace Bon.SourceGeneration.Definitions
             Add("global::System.DateTime?", SchemaType.SignedWholeNumber);
             Add("global::System.DateTimeOffset?", SchemaType.SignedWholeNumber);
             Add("global::System.TimeSpan?", SchemaType.SignedWholeNumber);
-            Add("global::System.DateOnly?", SchemaType.SignedWholeNumber);
+            Add("global::System.DateOnly?", SchemaType.Date);
             Add("global::System.TimeOnly?", SchemaType.SignedWholeNumber);
         }
 

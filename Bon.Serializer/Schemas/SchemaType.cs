@@ -123,5 +123,10 @@ public enum SchemaType : byte
     /// </summary>
     Char = 24,
 
+    /// <summary>
+    /// A <c>DateOnly?</c> representation that is 1, 2, 3, or 5 bytes long.
+    /// </summary>
+    Date = 25,
+
     // Also update at bookmark 662349317 when adding a value.
 }

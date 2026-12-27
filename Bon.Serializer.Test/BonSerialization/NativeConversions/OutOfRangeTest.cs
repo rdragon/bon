@@ -22,8 +22,9 @@ public sealed class OutOfRangeTest : BonSerializerTestBase
     [Theory]
     [InlineData(-1)]
     [InlineData(int.MinValue)]
-    [InlineData(int.MaxValue)]
-    public void IntToDateOnly(int value)
+    [InlineData(long.MinValue)]
+    [InlineData(long.MaxValue)]
+    public void LongToDateOnly(long value)
     {
         DeserializeSlow(value, default(DateOnly));
         DeserializeSlow(value, (DateOnly?)null);
