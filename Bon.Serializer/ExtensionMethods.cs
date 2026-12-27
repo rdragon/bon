@@ -6,7 +6,7 @@ internal static class ExtensionMethods
 {
     /// <summary>
     /// Returns the element type if the type is one of the supported collection types, not including dictionaries.
-    /// Other collection types, such as <see cref="HashSet{T}"/>, result in null.
+    /// Other collection types, such as <see cref="Queue{T}"/>, result in null.
     /// </summary>
     public static Type? TryGetElementTypeOfArray(this Type type)
     {
@@ -22,7 +22,10 @@ internal static class ExtensionMethods
             genericTypeDefinition == typeof(IReadOnlyList<>) ||
             genericTypeDefinition == typeof(ICollection<>) ||
             genericTypeDefinition == typeof(IReadOnlyCollection<>) ||
-            genericTypeDefinition == typeof(IEnumerable<>))
+            genericTypeDefinition == typeof(IEnumerable<>) ||
+            genericTypeDefinition == typeof(HashSet<>) ||
+            genericTypeDefinition == typeof(ISet<>) ||
+            genericTypeDefinition == typeof(IReadOnlySet<>))
         {
             return type.GetGenericArguments()[0];
         }

@@ -125,7 +125,10 @@ internal sealed class WriterStore : IUseReflection
                 genericTypeDefinition == typeof(ICollection<>) ||
                 genericTypeDefinition == typeof(IReadOnlyList<>) ||
                 genericTypeDefinition == typeof(IReadOnlyCollection<>) ||
-                genericTypeDefinition == typeof(List<>))
+                genericTypeDefinition == typeof(List<>) ||
+                genericTypeDefinition == typeof(HashSet<>) ||
+                genericTypeDefinition == typeof(ISet<>) ||
+                genericTypeDefinition == typeof(IReadOnlySet<>))
             {
                 elementType = genericArguments[0];
 

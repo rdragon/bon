@@ -47,6 +47,9 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
     [InlineData("(int, string)[][]")]
     [InlineData("Dictionary<string, int[][]>")]
     [InlineData("IReadOnlyList<int[][]>")]
+    [InlineData("HashSet<int[]>[]")]
+    [InlineData("ISet<string?>")]
+    [InlineData("IReadOnlySet<int?>")]
     public void JaggedArray(string type) =>
         RequireSuccess($$"""[BonObject] public sealed class A { [BonMember(1)] public {{type}} X { get; set; } = null!; }""");
 

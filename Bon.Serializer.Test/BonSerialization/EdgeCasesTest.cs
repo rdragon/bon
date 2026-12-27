@@ -83,10 +83,10 @@ public sealed class EdgeCasesTest : BonSerializerTestBase
     [Fact]
     public void UnsupportedCollectionsFail()
     {
-        SerializationFailure(new HashSet<int> { 1 });
+        SerializationFailure(new SortedSet<int> { 1 });
         SerializationFailure(new Queue<int>());
         SerializationFailure(new SortedDictionary<int, int> { [1] = 1 });
-        SerializationFailure(new List<HashSet<int>>());
+        SerializationFailure(new List<Queue<int>>());
     }
 
     [Fact]

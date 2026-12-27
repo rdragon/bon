@@ -60,6 +60,11 @@ namespace Bon.SourceGeneration.Definitions
                 return $"new global::System.Collections.Generic.List<{ElementDefinition.Type}>({count})";
             }
 
+            if (ReadCollectionType == ReadCollectionType.HashSet)
+            {
+                return $"new global::System.Collections.Generic.HashSet<{ElementDefinition.Type}>({count})";
+            }
+
             throw new InvalidOperationException();
         }
 
@@ -81,7 +86,7 @@ namespace Bon.SourceGeneration.Definitions
     }
 
     /// <summary>
-    /// Array or List.
+    /// Array, List or HashSet.
     /// The collection type that is used during deserialization.
     /// When an <see cref="ArrayDefinition"/> is deserialized its actual type will be the read collection type.
     /// </summary>
@@ -89,5 +94,6 @@ namespace Bon.SourceGeneration.Definitions
     {
         Array,
         List,
+        HashSet,
     }
 }

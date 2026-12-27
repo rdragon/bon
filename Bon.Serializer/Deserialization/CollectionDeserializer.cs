@@ -45,6 +45,13 @@ internal sealed class CollectionDeserializer(
             {
                 return (elementType, CollectionKind.List);
             }
+
+            if (genericTypeDefinition == typeof(HashSet<>) ||
+                genericTypeDefinition == typeof(ISet<>) ||
+                genericTypeDefinition == typeof(IReadOnlySet<>))
+            {
+                return (elementType, CollectionKind.HashSet);
+            }
         }
 
         return null;
@@ -56,6 +63,7 @@ internal sealed class CollectionDeserializer(
         {
             CollectionKind.Array => CreateArrayReaderFor<TElement>(sourceSchema),
             CollectionKind.List => CreateListReaderFor<TElement>(sourceSchema),
+            CollectionKind.HashSet => CreateHashSetReaderFor<TElement>(sourceSchema),
         };
     }
 
@@ -113,6 +121,28 @@ internal sealed class CollectionDeserializer(
         };
     }
 
+    private Read<HashSet<T>?> CreateHashSetReaderFor<T>(Schema sourceSchema)
+    {
+        var readElement = deserializerStore.GetDeserializer<T>(sourceSchema.SchemaArguments[0]);
+
+        return (BonInput input) =>
+        {
+            if (IntSerializer.ReadCount(input.Reader) is not int count)
+            {
+                return null;
+            }
+
+            var set = new HashSet<T>(count);
+
+            for (var i = 0; i < count; i++)
+            {
+                set.Add(readElement(input));
+            }
+
+            return set;
+        };
+    }
+
     private static Read<byte[]?> CreateByteArrayReader() => input => ReadByteArray(input.Reader);
 
     public static byte[]? ReadByteArray(BinaryReader reader)
@@ -125,5 +155,5 @@ internal sealed class CollectionDeserializer(
         return NativeReader.ReadBytes(reader, count);
     }
 
-    public enum CollectionKind { Array, List }
+    public enum CollectionKind { Array, List, HashSet }
 }

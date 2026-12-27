@@ -14,7 +14,10 @@ public sealed class ExtensionMethodsTest
     [InlineData(typeof(IList<int>), typeof(int))]
     [InlineData(typeof(ICollection<int>), typeof(int))]
     [InlineData(typeof(IReadOnlyCollection<int>), typeof(int))]
-    [InlineData(typeof(HashSet<int>), null)]
+    [InlineData(typeof(HashSet<int>), typeof(int))]
+    [InlineData(typeof(ISet<int>), typeof(int))]
+    [InlineData(typeof(IReadOnlySet<int>), typeof(int))]
+    [InlineData(typeof(Queue<int>), null)]
     [InlineData(typeof(int[,]), null)]
     public void TryGetElementTypeOfArray(Type type, Type? expectedType)
     {

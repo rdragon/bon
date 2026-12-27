@@ -39,6 +39,9 @@ namespace Bon.SourceGeneration
                 case "System.Collections.Generic.ICollection`1": return new ArrayInfo(ReadCollectionType.List, CollectionType.IEnumerable);
                 case "System.Collections.Generic.IReadOnlyCollection`1": return new ArrayInfo(ReadCollectionType.Array, CollectionType.IEnumerable);
                 case "System.Collections.Generic.IEnumerable`1": return new ArrayInfo(ReadCollectionType.Array, CollectionType.IEnumerable);
+                case "System.Collections.Generic.HashSet`1": return new ArrayInfo(ReadCollectionType.HashSet, CollectionType.IEnumerable);
+                case "System.Collections.Generic.ISet`1": return new ArrayInfo(ReadCollectionType.HashSet, CollectionType.IEnumerable);
+                case "System.Collections.Generic.IReadOnlySet`1": return new ArrayInfo(ReadCollectionType.HashSet, CollectionType.IEnumerable);
                 default: return null;
             }
         }

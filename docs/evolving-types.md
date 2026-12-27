@@ -61,7 +61,7 @@ When the type in the message differs from the type of the member, Bon converts t
 | Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). A number that is not a valid date or time becomes `default`. For `TimeSpan` every number of ticks is valid, so a number that is too large or too small becomes `TimeSpan.MaxValue` or `TimeSpan.MinValue`. |
 | Nullable | Non-nullable | `null` becomes `default`. |
 | Non-nullable | Nullable | The value is kept. |
-| Collection of `A` | Collection of `B` | Every element is converted with these rules. |
+| Collection of `A` | Collection of `B` | Every element is converted with these rules. If the target is a set, elements that are or become the same are stored once. |
 | Dictionary | Dictionary | Every key and value is converted with these rules. If several keys become the same key, the last one wins. For example, `300` and `400` both become `255` as a `byte`. |
 | Tuple | Tuple | Every item is converted with these rules. |
 | Class or struct | Class or struct | Members are matched by ID, see above. A member of a type that cannot be converted becomes `default`. |

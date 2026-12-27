@@ -253,7 +253,7 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     [Fact]
     public void WriterOfUnsupportedTypeFails()
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => Serialize(new HashSet<Guid>()));
+        var exception = Assert.Throws<InvalidOperationException>(() => Serialize(new Queue<Guid>()));
 
         Assert.Contains("No writer for", exception.Message);
         Assert.Contains("[BonObject]", exception.Message);
