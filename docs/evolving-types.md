@@ -97,6 +97,8 @@ This makes conversions lenient on purpose, but it also means that you can lose d
 
 A number that is too large or too small becomes the largest or smallest value of the new type. Bon does not throw on overflow. Fractions are cut off when the new type is an integer. Integers and `decimal` cannot represent `NaN`, so it becomes `default`: `null` for nullable targets and `0` otherwise. A `double` that is too large for a `float` becomes infinity. If a value can really exceed the new type, widen the type instead of narrowing it.
 
+A `double` or `float` that is read as a `decimal` keeps its binary value, to 28 digits, just like a cast in C#, so `19.99` becomes `19.989999999999998436805981328`. Round it if you need the short form.
+
 ### Dates
 
 A `DateOnly` is stored as a number of days, and a `DateTime` or `DateTimeOffset` as a number of ticks. When one is read as the other, the date is kept. This is the date in UTC, because that is how a `DateTime` is stored. A `DateOnly` becomes midnight UTC.
