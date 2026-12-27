@@ -118,6 +118,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 - **Not human readable.** `BonSerializer` can convert messages to JSON and back (`BonToJson`, `JsonToBon`), but the JSON has no names.
 - **C# only.** There is no other implementation of BON, so all applications that exchange messages must use this library.
 - **Target framework.** The packages target .NET 11. The source generator emits C# 12 code.
+- **No NativeAOT.** Bon uses reflection and creates generic methods at run time, so it does not work in an application that is published with NativeAOT.
 
 ## Security
 

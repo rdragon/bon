@@ -96,6 +96,8 @@ The generated `LoadSchemas` method creates a schema for every type that the gene
 
 `OnSchemaLoaded` adds the schema to the `SchemaStore`. Enums are added for that reason only: the store has to know how to go from the enum type to its schema. Records and unions (the custom schemas) are also collected in a list, and are linked to a layout in step 4, when all of them are known.
 
+For records `OnSchemaLoaded` also runs the `MemberAccessChecker`. The compiler does not show the generator the inaccessible members of other projects, so the generator cannot report a `[BonMember]` on such a member. The checker finds these members with reflection, and throws if there is one. It skips types that are declared in the assembly of the context, because the generator sees all members of those types. It also skips types from assemblies that do not reference Bon. This happens before step 6, so no wrong layouts are saved.
+
 ## Temporary layout IDs
 
 The layouts from the layout file already have their real IDs, because the IDs are stored in the layout file. The schemas that the generated code creates do not. A generated schema only receives a real ID in step 4: the ID of an existing layout if the layout file has one for the same type, otherwise the next free ID. Step 4 needs all generated schemas, so at the moment the schemas are created, none of them has a real ID yet. Still, the generated schemas must be told apart, because a schema refers to other schemas by layout ID (see the next section). So the generator gives every custom schema a temporary, **negative** ID (bookmark 458282233): minus the generator's ID for the type (the same one as in `Write1` and `Read1`, see [serialization](serialization-internals.md#generated-writers)).

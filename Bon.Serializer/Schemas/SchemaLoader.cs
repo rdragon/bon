@@ -30,6 +30,8 @@ internal sealed class SchemaLoader(
     /// </summary>
     private readonly List<(Schema Schema, int LayoutId)> _schemasToUpdate = [];
 
+    private readonly MemberAccessChecker _memberAccessChecker = new(sourceGenerationContext.GetType().Assembly);
+
     /// <summary>
     /// Fills the stores with schemas and layouts.
     /// First adds the native schemas.
@@ -143,6 +145,11 @@ internal sealed class SchemaLoader(
         if (schema.LayoutId >= 0)
         {
             throw new InvalidOperationException("Expecting a negative Layout ID.");
+        }
+
+        if (schema.IsRecord)
+        {
+            _memberAccessChecker.ForbidHiddenMembers(type);
         }
 
         _generatedSchemas.Add(schema);

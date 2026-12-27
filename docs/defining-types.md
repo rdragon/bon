@@ -49,7 +49,7 @@ The rules for the type itself do not change: it still needs `[BonObject]`, unles
 
 Put `[BonObject]` on every class, struct, record, interface, and (optionally, see [Enums](#enums)) enum that you want to serialize. The type must be `public` or `internal`.
 
-The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonDerivedType]`, or if it is listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. It needs `[BonObject]` as usual. Its serialized members must be public, and so must the constructor that Bon calls. Their setters must be public too, unless that constructor takes all serialized members (see [Creating instances](#creating-instances-setters-and-constructors)). Internal ones are enough if that project gives your project access with `[InternalsVisibleTo]`.
+The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonDerivedType]`, or if it is listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. It needs `[BonObject]` as usual. Its serialized members must be public, and so must the constructor that Bon calls. Their setters must be public too, unless that constructor takes all serialized members (see [Creating instances](#creating-instances-setters-and-constructors)). Internal ones are enough if that project gives your project access with `[InternalsVisibleTo]`. A serialized member without access is an [error](#members-without-access).
 
 ## `[BonMember]`
 
@@ -88,10 +88,14 @@ class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   //
 - A value must have exactly the declared type. If a member of type `Product` holds an instance of a class that derives from `Product`, then `Serialize` throws an `InvalidOperationException`, because the members of the derived class would be lost. To serialize different classes, declare the member as an [interface or abstract class](#interfaces-and-abstract-classes-bonderivedtype).
 - A class shares its member IDs with its base classes. Using the same ID in both is a compile error, and `[BonReservedMembers]` on a base class also applies to the derived classes. Adding a member to a base class adds it to every derived class, so leave room for new IDs.
 - If you override a member you do not need to repeat the attribute. If you do repeat it, the ID on the override is used. Putting `[BonIgnore]` on an override of a serialized member is a compile error.
-- Hiding a serialized member with `new` is a compile error, unless the new member has the same ID. In that case only the new member is serialized.
+- Hiding a serialized member with `new` is a compile error, unless the new member has the same ID. In that case only the new member is serialized. The hidden member must still be [accessible](#members-without-access).
 - The [constructor with all members](#creating-instances-setters-and-constructors) needs a parameter for the inherited members as well.
 - A `required` member of a base class needs `[BonMember]` as well, unless the constructor that Bon uses is marked with `[SetsRequiredMembers]`.
-- If the base class is in another project, its serialized members must be public, unless that project gives your project access to its internal members with `[InternalsVisibleTo]`. Without that access `protected internal` members give a compile error, but `internal` members are silently not serialized, because the compiler hides them from Bon.
+- If the base class is in another project, its serialized members must be public, unless that project gives your project access to its internal members with `[InternalsVisibleTo]`. A serialized member without access is an [error](#members-without-access).
+
+### Members without access
+
+If Bon has no access to a member with `[BonMember]`, you always get an error, so its value is never lost silently. If the member is in the same project as the context, this is a compile error. If it is in another project, the compiler usually hides the member from Bon. In that case `BonSerializer.CreateAsync` throws an `InvalidOperationException`, before anything is written to the layout file. A test that creates the serializer finds these errors before your application runs.
 
 ## Creating instances: setters and constructors
 

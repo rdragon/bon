@@ -1,6 +1,8 @@
 using System.Reflection;
+using System.Runtime.Loader;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 
 namespace Bon.SourceGeneration.Test;
 
@@ -42,7 +44,7 @@ internal static class GeneratorRunner
     /// <param name="inGlobalNamespace">Whether to place the code in the global namespace instead.</param>
     public static GeneratorResult Run(string code, string? libraryCode = null, bool inGlobalNamespace = false)
     {
-        var references = libraryCode is null ? References.Value : [.. References.Value, CompileLibrary(libraryCode)];
+        var references = libraryCode is null ? References.Value : [.. References.Value, CompileLibrary(libraryCode).Reference];
         // The compiler only reports missing XML comments if the documentation mode is Diagnose.
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.Diagnose);
         var syntaxTree = CSharpSyntaxTree.ParseText((inGlobalNamespace ? Usings : Header) + code, parseOptions);
@@ -72,7 +74,23 @@ internal static class GeneratorRunner
             generatorDiagnostics,
             driver.GetRunResult().GeneratedTrees.ToDictionary(tree => Path.GetFileName(tree.FilePath), tree => tree.ToString()),
             diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray(),
-            diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning && diagnostic.Location.SourceTree != syntaxTree).ToArray());
+            diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning && diagnostic.Location.SourceTree != syntaxTree).ToArray(),
+            outputCompilation);
+    }
+
+    /// <summary>
+    /// Runs the generator on the provided code, and loads the resulting assembly together with the assembly of the library.
+    /// </summary>
+    public static Assembly Load(string code, string libraryCode)
+    {
+        var result = Run(code, libraryCode);
+        Assert.Empty(result.Diagnostics);
+
+        var loadContext = new AssemblyLoadContext(null, isCollectible: true);
+        var library = loadContext.LoadFromStream(new MemoryStream(CompileLibrary(libraryCode).Image));
+        loadContext.Resolving += (_, name) => name.Name == library.GetName().Name ? library : null;
+
+        return loadContext.LoadFromStream(new MemoryStream(Emit(result.OutputCompilation)));
     }
 
     /// <summary>
@@ -102,7 +120,17 @@ internal static class GeneratorRunner
     /// </summary>
     public const string InternalsVisible = "// InternalsVisible\n";
 
-    private static MetadataReference CompileLibrary(string code)
+    /// <summary>
+    /// Can be added to the code of a library to give it access to the attribute [Missing] and the class MissingClass.
+    /// The assembly that declares them is not available at run time.
+    /// </summary>
+    public const string MissingAssembly = "// MissingAssembly\n";
+
+    /// <summary>
+    /// Returns the assembly of the library, and the reference to use when compiling code that uses the library.
+    /// Just like in a normal build this is a reference assembly, which does not contain the members that the code has no access to.
+    /// </summary>
+    private static (byte[] Image, MetadataReference Reference) CompileLibrary(string code)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
         var syntaxTrees = new List<SyntaxTree> { CSharpSyntaxTree.ParseText(Header + code, parseOptions) };
@@ -115,21 +143,46 @@ internal static class GeneratorRunner
                 parseOptions));
         }
 
+        IReadOnlyList<MetadataReference> references = References.Value;
+
+        if (code.Contains(MissingAssembly))
+        {
+            references = [.. references, CompileMissingAssembly()];
+        }
+
         var compilation = CSharpCompilation.Create(
             "Library",
             syntaxTrees,
-            References.Value,
+            references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
+        var referenceOptions = new EmitOptions(metadataOnly: true, includePrivateMembers: false);
+
+        return (Emit(compilation), MetadataReference.CreateFromImage(Emit(compilation, referenceOptions)));
+    }
+
+    private static MetadataReference CompileMissingAssembly()
+    {
+        var compilation = CSharpCompilation.Create(
+            "Missing",
+            [CSharpSyntaxTree.ParseText("public sealed class MissingAttribute : System.Attribute { } public class MissingClass { }")],
+            References.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        return MetadataReference.CreateFromImage(Emit(compilation));
+    }
+
+    private static byte[] Emit(Compilation compilation, EmitOptions? options = null)
+    {
         var stream = new MemoryStream();
-        var result = compilation.Emit(stream);
+        var result = compilation.Emit(stream, options: options);
         if (!result.Success)
         {
             throw new InvalidOperationException(
-                "The library does not compile:" + Environment.NewLine + string.Join(Environment.NewLine, result.Diagnostics));
+                "The code does not compile:" + Environment.NewLine + string.Join(Environment.NewLine, result.Diagnostics));
         }
 
-        return MetadataReference.CreateFromImage(stream.ToArray());
+        return stream.ToArray();
     }
 }
 
@@ -137,11 +190,13 @@ internal static class GeneratorRunner
 /// <param name="GeneratedSources">The generated source files by file name.</param>
 /// <param name="CompilationErrors">The compiler errors of the input together with the generated code.</param>
 /// <param name="Warnings">The compiler warnings in the generated code.</param>
+/// <param name="OutputCompilation">The input together with the generated code.</param>
 internal sealed record GeneratorResult(
     IReadOnlyList<Diagnostic> Diagnostics,
     IReadOnlyDictionary<string, string> GeneratedSources,
     IReadOnlyList<Diagnostic> CompilationErrors,
-    IReadOnlyList<Diagnostic> Warnings)
+    IReadOnlyList<Diagnostic> Warnings,
+    Compilation OutputCompilation)
 {
     public IEnumerable<string> ErrorIds => Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id);
 }
