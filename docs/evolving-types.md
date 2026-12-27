@@ -66,10 +66,13 @@ When the type in the message differs from the type of the member, Bon converts t
 | Number | `bool` | `0` is `false`, everything else is `true`, including `NaN`. |
 | `bool` | `string` | `"0"` or `"1"`. |
 | `string` | `bool` | `"true"` and `"false"` are recognized in any casing. A number is converted like any other number: `"0"` is `false`, `"1"` and any other number is `true`. Any other text gives `false` (or `null` for nullable targets). |
-| Enum | Other enum, number | The underlying number is converted like any other number. |
-| Number or numeric `string` | enum | The number is the enum value. Enum names are not parsed: `"Tue"` gives value `0`. |
+| Enum | Other enum, number, `string` | The underlying number is converted like any other number. So `DayOfWeek.Tuesday` becomes the string `"2"`. |
+| Number | Enum | The number is the enum value. |
+| `string` | Enum | The name of a value, in any casing: `"Tuesday"` is `DayOfWeek.Tuesday`. Names can be combined if the enum has the `[Flags]` attribute, as in `"Read, Write"`. A string with a number is converted like that number: `"2"` is also `DayOfWeek.Tuesday`. Any other text, such as `"Tue"` or `"Monday, Tuesday"`, gives value `0` (or `null` for nullable targets). |
+| `string` | Date or time | A string with a number is converted like that number, so `"2024"` is 2024 ticks (or days for `DateOnly`) and not a year. A string with a date or time in one of the [supported formats](#dates-and-times-as-text), such as `"2024-01-02T14:30:00Z"`, is parsed. Any other text gives `default` (or `null` for nullable targets). |
 | Number | Date or time | The number of ticks (or days for `DateOnly`), see [the format](format.md#dates-and-times). For `DateOnly`, a number that is too large to be a number of days is a number of ticks, see [below](#dates). A number that is not a valid date or time becomes `default`. For `TimeSpan` every number of ticks is valid, so a number that is too large or too small becomes `TimeSpan.MaxValue` or `TimeSpan.MinValue`. |
-| Date or time | Number, `string`, other date or time | The number of ticks (or days for `DateOnly`) is converted like any other number. So a `DateTime` becomes a `string` with the number of ticks, and a date such as `"2024-01-02"` cannot be read as a `DateTime`. Converting between `DateOnly` and `DateTime` or `DateTimeOffset` keeps the date, see [below](#dates). |
+| `DateOnly` | `string` | The date, as in `"2024-01-02"`. |
+| Date or time | Number, `string`, other date or time | Except for a `DateOnly` that becomes a `string`, the number of ticks (or days for `DateOnly`) is converted like any other number. So a `DateTime` becomes a `string` with the number of ticks, because the data does not tell it apart from a number. That string can be read as a `DateTime` again. Converting between `DateOnly` and `DateTime` or `DateTimeOffset` keeps the date, see [below](#dates). |
 | `char` | `string`, and back | The text is kept: `'A'` becomes `"A"`, and `"A"` becomes `'A'`. A string that is not exactly one `char` long, such as `""` or `"65"`, becomes `'\0'` (or `null` for nullable targets). Half of a surrogate pair is lost when the `string` is serialized again, because UTF-8 cannot represent it: it becomes `'\uFFFD'`. |
 | `char` | Number, `bool`, enum, date or time, and back | The character code is converted like any other number: `'A'` becomes `65`, and `65` becomes `'A'`. |
 | `Guid` | `string`, and back | The usual text: `"01020304-0506-0708-090a-0b0c0d0e0fff"`. Every format that `Guid.Parse` accepts can be read. Any other text gives `Guid.Empty` (or `null` for nullable targets). |
@@ -110,6 +113,23 @@ A number that is read as a `DateOnly` is a number of days up to 3,652,058 (the d
 
 - A `DateTime` in the first 0.37 seconds of the year 1 becomes another date when it is read as a `DateOnly`, except `DateTime.MinValue`.
 - A number that is slightly too large to be a day number becomes `0001-01-01`, because it is a small number of ticks.
+
+### Dates and times as text
+
+A `string` that does not contain a number can be read as a date or time if it has one of these formats. Parts between brackets are optional.
+
+| Type | Format | Examples |
+| --- | --- | --- |
+| `DateTime`, `DateTimeOffset`, `DateOnly` | ISO 8601: `yyyy-MM-dd[Thh:mm[:ss[.fffffff]][offset]]`, with a `T` or a space before the time. The offset is `Z` or for example `+02:00`. | `"2024-01-02"`, `"2024-01-02 14:30"`, `"2024-01-02T14:30:00+02:00"` |
+| `TimeOnly` | `hh:mm[:ss[.fffffff]]` | `"14:30"`, `"14:30:05.5"` |
+| `TimeSpan` | `[-][d.]hh:mm[:ss[.fffffff]]` | `"14:30"`, `"-1.02:03:04"` |
+
+- A `DateTime` or `DateTimeOffset` is in UTC. Text without an offset is taken to be UTC. If the result is before the year 1 or after the year 9999 in UTC, it becomes `MinValue` or `MaxValue`. So `"9999-12-31T23:59:59-05:00"` is `DateTime.MaxValue`.
+- A `DateOnly` is the date as written, so `"2024-01-02T00:00:00+02:00"` is January 2.
+- The hours cannot be more than 23. So midnight at the end of January 2 is `"2024-01-03T00:00"`, because `"2024-01-02T24:00"` is not supported.
+- For a `TimeSpan`, write 30 hours as `"1.06:00:00"`, because `"30:00:00"` is not supported.
+- Text with more days than fit in a `TimeSpan` (about 10.6 million) gives `default` (or `null` for nullable targets), and not `TimeSpan.MaxValue` or `TimeSpan.MinValue`.
+- Any other format, such as `"01/02/2024"`, is not supported, because its meaning is not always clear.
 
 ## Interfaces and abstract classes
 

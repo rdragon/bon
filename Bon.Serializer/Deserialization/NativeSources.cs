@@ -51,10 +51,13 @@ internal readonly struct StringSource : INativeSource
 
     public static char? ReadChar(BinaryReader reader) => NativeReader.ReadString(reader) is [var value] ? value : null;
 
-    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T>
-    {
-        var text = NativeReader.ReadString(reader);
+    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> => ParseNumber<T>(NativeReader.ReadString(reader));
 
+    /// <summary>
+    /// See <see cref="INativeSource.ReadNumber"/>.
+    /// </summary>
+    public static T? ParseNumber<T>(string? text) where T : struct, INumber<T>
+    {
         if (TryParse<T>(text, out var number))
         {
             return number;

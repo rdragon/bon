@@ -1,8 +1,10 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Globalization;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Bon.Serializer;
 
-internal static class ExtensionMethods
+internal static partial class ExtensionMethods
 {
     /// <summary>
     /// Returns the element type if the type is one of the supported collection types, not including dictionaries.
@@ -289,6 +291,105 @@ internal static class ExtensionMethods
     public static DateOnly ToDateOnly(this long value) => value.TryToDateOnly() ?? default;
     public static TimeOnly ToTimeOnly(this long value) => value.TryToTimeOnly() ?? default;
     public static Guid? TryParseGuid(this string? value) => Guid.TryParse(value, out var guid) ? guid : null;
+
+    // Dates and times are only parsed from a few fixed formats, because the general parse methods of .NET guess the meaning of other text.
+    // They would for example read "1,5" as January 5 of the current year, and the TimeSpan "30:15:00" as 30 days and 15 hours.
+
+    // Hour 24, which is midnight at the end of the day in ISO 8601, is not supported.
+    // .NET would move a date to the next day, and read a TimeOnly as midnight at the start of the day.
+    private const string TimePattern = @"([01]\d|2[0-3]):\d{2}(:\d{2}(\.\d{1,7})?)?";
+
+    /// <summary>
+    /// Matches a date in ISO 8601 format, optionally followed by a time, optionally followed by an offset.
+    /// </summary>
+    [GeneratedRegex(
+        @"^\s*\d{4}-\d{2}-\d{2}([T ]" + TimePattern + @"(Z|[+-]\d{2}:\d{2})?)?\s*$",
+        RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant)]
+    private static partial Regex DateTimeRegex();
+
+    [GeneratedRegex(
+        @"^\s*-?(\d+\.)?" + TimePattern + @"\s*$",
+        RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant)]
+    private static partial Regex TimeSpanRegex();
+
+    [GeneratedRegex(
+        @"^\s*" + TimePattern + @"\s*$",
+        RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant)]
+    private static partial Regex TimeOnlyRegex();
+
+    // The next three methods use the same parser, so that they accept the same text.
+
+    /// <summary>
+    /// The result is in UTC. This is the same as when a DateTime is written and read.
+    /// Text without an offset is taken to be UTC.
+    /// The format is checked with a regular expression, because that is much faster than TryParseExact with several formats.
+    /// </summary>
+    public static DateTimeOffset? TryParseDateTimeOffset(this string? value) =>
+        value is null || !DateTimeRegex().IsMatch(value) ? null :
+        TryParseInvariant(value, out var dateTime) ? dateTime.ToUniversalTime() :
+        TryGetLimit(value.Trim());
+
+    // DateTime.TryParse is not used, because it reads "0001-01-01T00:00:00+02:00", which is before the year 1 in UTC, as 22:00 on that day.
+    private static bool TryParseInvariant(string value, out DateTimeOffset result) =>
+        DateTimeOffset.TryParse(
+            value,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal,
+            out result);
+
+    /// <summary>
+    /// A valid date and time that is before the year 1 or after the year 9999 in UTC cannot be parsed. It results in the closest value.
+    /// This only happens on the first and last day. The text is valid if it can be parsed after changing the year.
+    /// </summary>
+    private static DateTimeOffset? TryGetLimit(string value)
+    {
+        DateTimeOffset? limit =
+            value.StartsWith("0001-01-01", StringComparison.Ordinal) ? DateTimeOffset.MinValue :
+            value.StartsWith("9999-12-31", StringComparison.Ordinal) ? DateTimeOffset.MaxValue :
+            null;
+
+        return limit is not null && TryParseInvariant(string.Concat("2000", value.AsSpan(4)), out _) ? limit : null;
+    }
+
+    public static DateTime? TryParseDateTime(this string? value) => value.TryParseDateTimeOffset()?.UtcDateTime;
+
+    /// <summary>
+    /// The result is the date as written in the text. The time and the offset have no influence on it.
+    /// </summary>
+    public static DateOnly? TryParseDateOnly(this string? value)
+    {
+        if (value.TryParseDateTimeOffset() is null)
+        {
+            return null;
+        }
+
+        // The text is valid, so it starts with yyyy-MM-dd. This is much faster than DateOnly.ParseExact.
+        var text = value.AsSpan().Trim();
+
+        return new(ParseDigits(text[..4]), ParseDigits(text[5..7]), ParseDigits(text[8..10]));
+
+        static int ParseDigits(ReadOnlySpan<char> digits) => int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// The format is [-][d.]hh:mm[:ss[.fffffff]].
+    /// Text with too many days to fit in a TimeSpan results in null, and not in the closest value like a number does.
+    /// This is accepted, because it is rare (more than 10 million days) and would need a separate overflow check.
+    /// </summary>
+    public static TimeSpan? TryParseTimeSpan(this string? value) =>
+        value is not null &&
+        TimeSpanRegex().IsMatch(value) &&
+        TimeSpan.TryParseExact(value.AsSpan().Trim(), "c", CultureInfo.InvariantCulture, out var timeSpan) ? timeSpan : null;
+
+    /// <summary>
+    /// The format is hh:mm[:ss[.fffffff]].
+    /// The text is parsed as a TimeSpan, because that is much faster than TimeOnly.TryParseExact with several formats.
+    /// </summary>
+    public static TimeOnly? TryParseTimeOnly(this string? value) =>
+        value is not null &&
+        TimeOnlyRegex().IsMatch(value) &&
+        TimeSpan.TryParseExact(value.AsSpan().Trim(), "c", CultureInfo.InvariantCulture, out var time) ? TimeOnly.FromTimeSpan(time) : null;
+
     public static Guid? ToGuid(this byte[]? value) => value?.Length == 16 ? new(value) : null;
 
     public static string ToHexString(this byte[] bytes) =>

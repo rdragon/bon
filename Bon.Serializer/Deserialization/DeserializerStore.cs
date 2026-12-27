@@ -139,5 +139,8 @@ internal sealed partial class DeserializerStore(
 
     public int DeserializerCount => _deserializers.Count;
 
-    public void AddConvertingDeserializerFactory<T1, T2>(Func<T2, T1> func) => ConvertingDeserializer.AddFactory(func);
+    public void AddEnum<TEnum, TNumber>(Func<TNumber, TEnum> fromNumber)
+        where TEnum : struct, Enum
+        where TNumber : struct, INumber<TNumber> =>
+        ConvertingDeserializer.AddEnum(fromNumber);
 }

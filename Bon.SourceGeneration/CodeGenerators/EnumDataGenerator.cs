@@ -1,10 +1,11 @@
 ﻿using Bon.SourceGeneration.Definitions;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Bon.SourceGeneration.CodeGenerators
 {
     /// <summary>
-    /// Generates for each enum two converting deserializer factories (one for the nullable and one for the non-nullable version). 
+    /// Generates for each enum a call that makes it possible to read the enum, and its nullable form, from data with another type.
     /// </summary>
     internal sealed class EnumDataGenerator
     {
@@ -19,7 +20,8 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             _codeGenerator.StartNewSection();
 
-            foreach (var definition in enumDefinitions)
+            // AddEnum also handles the nullable form.
+            foreach (var definition in enumDefinitions.Where(x => !x.IsNullable))
             {
                 AddEnumData(definition);
             }
@@ -30,7 +32,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             var type = definition.Type;
             var underlyingType = definition.UnderlyingDefinition.Type;
 
-            _codeGenerator.AddStatement($"bonFacade.AddConvertingDeserializerFactory<{type}, {underlyingType}>(x => ({type})x);");
+            _codeGenerator.AddStatement($"bonFacade.AddEnum<{type}, {underlyingType}>(x => ({type})x);");
         }
     }
 }

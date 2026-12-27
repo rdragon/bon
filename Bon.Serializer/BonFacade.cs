@@ -18,7 +18,10 @@ public sealed class BonFacade
 
     public void AddWriter(Type type, Delegate writer) => _writerStore.Add(type, writer);
 
-    public void AddConvertingDeserializerFactory<T1, T2>(Func<T2, T1> func) => _deserializerStore.AddConvertingDeserializerFactory(func);
+    public void AddEnum<TEnum, TNumber>(Func<TNumber, TEnum> fromNumber)
+        where TEnum : struct, Enum
+        where TNumber : struct, INumber<TNumber> =>
+        _deserializerStore.AddEnum(fromNumber);
 
     public void AddReaderFactory(Type type, Delegate factory) => _deserializerStore.AddReaderFactory(type, factory);
 

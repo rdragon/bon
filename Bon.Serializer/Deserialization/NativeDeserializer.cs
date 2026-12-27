@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Deserialization;
+﻿using System.Globalization;
+
+namespace Bon.Serializer.Deserialization;
 
 /// <summary>
 /// Creates deserializers that read a native value (a number, a string or a char) as another native type.
@@ -32,8 +34,10 @@ internal static class NativeDeserializer
             SchemaType.SignedWholeNumber => TryCreate<NumberSource<SignedWholeNumberReader, long>>(targetType),
             SchemaType.FractionalNumber => TryCreate<FractionalNumberSource>(targetType),
             SchemaType.Char => TryCreate<CharSource>(targetType),
-            // The body is the same as that of a WholeNumber. The number is the day number.
-            SchemaType.Date => TryCreate<NumberSource<WholeNumberReader, ulong>>(targetType),
+            // The body is the same as that of a WholeNumber. The number is the day number. As a string it is written as a date.
+            SchemaType.Date => targetType == typeof(string)
+                ? (Read<string?>)(static input => NativeSerializer.ReadNullableDateOnly(input.Reader)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                : TryCreate<NumberSource<WholeNumberReader, ulong>>(targetType),
             // A Guid can also be read as a collection of bytes, but not by this class.
             SchemaType.Guid => targetType == typeof(string)
                 ? (Read<string?>)(static input => NativeReader.ReadGuid(input.Reader)?.ToString())
