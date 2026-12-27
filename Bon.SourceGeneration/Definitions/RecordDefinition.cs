@@ -36,6 +36,26 @@ namespace Bon.SourceGeneration.Definitions
         }
 
         /// <summary>
+        /// Calls the constructor without setting the required members. Null if the type has no members that have to be set,
+        /// or if <see cref="CreatesDefaultValue"/> is true.
+        /// </summary>
+        public Accessor ConstructorAccessor
+        {
+            get => _contents.ConstructorAccessor;
+            set => _contents.ConstructorAccessor = value;
+        }
+
+        /// <summary>
+        /// Whether this is a struct with required members that has to be created as "default", because C# does not allow
+        /// "new" without setting these members and there is no declared constructor that an accessor could call.
+        /// </summary>
+        public bool CreatesDefaultValue
+        {
+            get => _contents.CreatesDefaultValue;
+            set => _contents.CreatesDefaultValue = value;
+        }
+
+        /// <summary>
         /// Whether this type has a public method called "OnDeserialized" that doesn't accept any parameters.
         /// </summary>
         public bool HasOnDeserialized { get; }
@@ -78,7 +98,9 @@ namespace Bon.SourceGeneration.Definitions
             }
 
             if (HasValidConstructor != other.HasValidConstructor ||
-                HasOnDeserialized != other.HasOnDeserialized)
+                HasOnDeserialized != other.HasOnDeserialized ||
+                CreatesDefaultValue != other.CreatesDefaultValue ||
+                !Equals(ConstructorAccessor, other.ConstructorAccessor))
             {
                 return false;
             }
@@ -166,6 +188,10 @@ namespace Bon.SourceGeneration.Definitions
             public IReadOnlyList<Member> Members { get; set; }
 
             public bool HasValidConstructor { get; set; }
+
+            public Accessor ConstructorAccessor { get; set; }
+
+            public bool CreatesDefaultValue { get; set; }
         }
     }
 }

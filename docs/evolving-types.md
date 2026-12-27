@@ -6,15 +6,15 @@ The principles:
 
 - Members are matched by **ID**, not by name.
 - Types are matched by their **structure**, not by their name. A message written as `Person` can be read as `Customer` if the member IDs and types line up.
-- Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and whatever is missing becomes `default`. The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`. The same happens for a `null` in a `(K, V)?[]` that is read as a dictionary, if `default(K)` is `null`.
+- Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and whatever is missing [keeps your default](#added-members-keep-your-default). The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`. The same happens for a `null` in a `(K, V)?[]` that is read as a dictionary, if `default(K)` is `null`.
 - This relies on the [layout file](layout-file.md), which remembers the old structures. Never lose it.
 
 ## Changes to classes and structs
 
 | Change | Result |
 | --- | --- |
-| Add a member (new ID) | Old data: the member is `default` (see below). |
-| Remove a member | The data of that member in old messages is skipped. In new messages the member no longer exists, so older code sees `default`. |
+| Add a member (new ID) | Old data: the member keeps your default (see below). |
+| Remove a member | The data of that member in old messages is skipped. In new messages the member no longer exists, so older code sees its default. |
 | Move a member to a base class or back | No effect, if the ID stays the same. |
 | Rename a member or the type | No effect. Names are not stored. |
 | Move a member or change the order of declarations | No effect. Members are ordered by ID. |
@@ -24,20 +24,30 @@ The principles:
 | Change a class into a struct or the other way around | Supported. A `null` class becomes a struct with `default` members. |
 | Add or remove an implementation of an interface or abstract class | See [interfaces](#interfaces-and-abstract-classes). |
 
-### Added members are `default`
+### Added members keep your default
 
-A member that does not occur in the data is set to `default(T)`: `0`, `false`, or `null`. This also holds when the member has a property initializer or a default parameter value, **and it also holds for non-nullable reference types**:
+A member that does not occur in the data is never set. It has the value that the constructor and the initializers give it.
 
 ```cs
 [BonObject]
 class Settings
 {
     [BonMember(1)] public int Version { get; set; }
-    [BonMember(2)] public List<string> Tags { get; set; } = [];   // null when reading data from before member 2 existed!
+    [BonMember(2)] public List<string> Tags { get; set; } = [];   // [] when the data does not contain member 2
 }
+
+[BonObject]
+record Options(
+    [property: BonMember(1)] int Version,
+    [property: BonMember(2)] bool Enabled = true,               // true when the data does not contain member 2
+    [property: BonMember(3)] List<string> Tags = null!);        // null when the data does not contain member 3
 ```
 
-Either make such members nullable, or repair them in [`OnDeserialized`](defining-types.md#ondeserialized):
+- If the type is created with a [constructor that has all members](defining-types.md#creating-instances-setters-and-constructors), the parameter gets its default value. Without a default value it gets `default(T)`: `0`, `false`, or `null`, also for non-nullable reference types.
+- Otherwise the member keeps the value that the parameterless constructor and the initializers give it.
+- This also holds for `required` and `init` members. Their setter is not called when the data does not contain them.
+
+This only applies to members that are missing. A `null` that is stored in the data is read as `null`. If a member needs another value, make it nullable or repair it in [`OnDeserialized`](defining-types.md#ondeserialized):
 
 ```cs
 public void OnDeserialized() => Tags ??= [];
@@ -89,5 +99,5 @@ Implementations are matched by the ID of their `[BonDerivedType]` attribute.
 
 - Did you only add members with new IDs, or remove members and reserve their IDs?
 - Did no existing ID change meaning?
-- Are the new members usable when they are `default`, or fixed up in `OnDeserialized`?
+- Are the new members usable with their default values, or fixed up in `OnDeserialized`?
 - Are type changes conversions from the table above, with values that fit?

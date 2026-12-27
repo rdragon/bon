@@ -37,6 +37,37 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         Assert.Empty(result.Warnings);
     }
 
+    /// <summary>
+    /// The generated code needs accessors to set these members, which have to repeat the generic type parameters.
+    /// </summary>
+    [Fact]
+    public void InitAndRequiredMembersCompile()
+    {
+        var result = RequireSuccess("""
+            [BonObject] public sealed class A<@class, T> where @class : class?, new() where T : struct, IComparable<T>
+            {
+                [BonMember(1)] public required @class X { get; init; }
+                [BonMember(2)] public T? Y { get; init; }
+                [BonMember(3)] public List<(T, @class)>? @event { get; init; }
+            }
+            [BonObject] public sealed class C<Invoke> { [BonMember(1)] public required Invoke X { get; init; } }
+            [BonObject] public struct S { [BonMember(1)] public required int X { get; init; } }
+            [BonObject] public sealed class S2 { [BonMember(1)] public int X { get; init; } }
+            [BonObject] public sealed class B
+            {
+                [BonMember(1)] public A<S2, int>? X { get; init; }
+                [BonMember(2)] public A<List<int>, long>? Y { get; init; }
+                [BonMember(3)] public S Z { get; init; }
+                [BonMember(4)] public Used? Used { get; init; }
+                [BonMember(5)] public C<int>? V { get; init; }
+            }
+            """, """
+            [BonObject] public sealed class Used { [BonMember(1)] public required int X { get; init; } }
+            """);
+
+        Assert.Empty(result.Warnings);
+    }
+
     [Theory]
     [InlineData("int[][]")]
     [InlineData("int[]?[]?[]")]

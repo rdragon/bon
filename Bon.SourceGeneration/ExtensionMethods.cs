@@ -86,45 +86,54 @@ namespace Bon.SourceGeneration
         /// The name starts with "global::", because otherwise a type or namespace of the user could hide the first part of the name.
         /// Example return values: "int?", "string", "global::System.Collections.Generic.List<int>".
         /// </summary>
-        public static string GetTypeName(this ITypeSymbol symbol)
+        /// <param name="parameterNames">Optional names to use instead of the names of these type parameters.</param>
+        public static string GetTypeName(
+            this ITypeSymbol symbol,
+            IReadOnlyDictionary<ISymbol, string> parameterNames = null)
         {
+            if (symbol is ITypeParameterSymbol && parameterNames != null && parameterNames.TryGetValue(symbol, out var parameterName))
+            {
+                return parameterName;
+            }
+
             if (symbol is IArrayTypeSymbol arraySymbol)
             {
-                return $"{GetTypeName(arraySymbol.ElementType)}[{new string(',', arraySymbol.Rank - 1)}]";
+                return $"{GetTypeName(arraySymbol.ElementType, parameterNames)}[{new string(',', arraySymbol.Rank - 1)}]";
             }
 
             if (symbol is INamedTypeSymbol named)
             {
                 if (symbol.IsNullableValueType())
                 {
-                    return GetTypeName(named.TypeArguments[0]) + "?";
+                    return GetTypeName(named.TypeArguments[0], parameterNames) + "?";
                 }
 
                 // This is also true for a non-generic type inside a generic type.
                 if (named.IsGenericType)
                 {
                     return symbol.IsTupleType ?
-                        $"({GetTypeArgumentNames(named)})" :
-                        GetGenericTypeName(named);
+                        $"({GetTypeArgumentNames(named, parameterNames)})" :
+                        GetGenericTypeName(named, parameterNames);
                 }
             }
 
             return symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
 
-        private static string GetTypeArgumentNames(INamedTypeSymbol symbol) => string.Join(", ", symbol.TypeArguments.Select(GetTypeName));
+        private static string GetTypeArgumentNames(INamedTypeSymbol symbol, IReadOnlyDictionary<ISymbol, string> parameterNames) =>
+            string.Join(", ", symbol.TypeArguments.Select(type => GetTypeName(type, parameterNames)));
 
         /// <summary>
         /// Returns the name of a type that is generic or that is nested in a generic type.
         /// </summary>
-        private static string GetGenericTypeName(INamedTypeSymbol symbol)
+        private static string GetGenericTypeName(INamedTypeSymbol symbol, IReadOnlyDictionary<ISymbol, string> parameterNames)
         {
             var prefix =
-                symbol.ContainingType != null ? GetGenericTypeName(symbol.ContainingType) + "." :
+                symbol.ContainingType != null ? GetGenericTypeName(symbol.ContainingType, parameterNames) + "." :
                 symbol.ContainingNamespace.IsGlobalNamespace ? "global::" :
                 symbol.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".";
 
-            var suffix = symbol.TypeArguments.Length > 0 ? $"<{GetTypeArgumentNames(symbol)}>" : "";
+            var suffix = symbol.TypeArguments.Length > 0 ? $"<{GetTypeArgumentNames(symbol, parameterNames)}>" : "";
 
             return prefix + EscapeKeyword(symbol.Name) + suffix;
         }
@@ -160,7 +169,7 @@ namespace Bon.SourceGeneration
             return false;
         }
 
-        public static int AddHashOf<T>(this int hash, T value) => hash * 87977 + value.GetHashCode();
+        public static int AddHashOf<T>(this int hash, T value) => hash * 87977 + (value?.GetHashCode() ?? 0);
 
         public static Location TryGetLocation(this ISymbol symbol)
         {

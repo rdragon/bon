@@ -13,11 +13,10 @@ internal sealed class RecordDeserializer(
     /// The deserializer method accepts an array of functions.
     /// Half of the functions are skippers. These skip members of the source schema that are not present in the target schema.
     /// 
-    /// The other half are reader factories. These produce readers that generate all members of the target schema.
-    /// For every member of the target schema there is one reader factory.
-    /// The produced readers either read a member from the input stream and transform it to the target type, or read nothing and
-    /// return a default value. The latter is the case when the source schema does not contain a member that corresponds
-    /// to the target schema member.
+    /// The other half are reader factories. For every member of the target schema there is one reader factory.
+    /// It produces a reader that reads the member from the input stream and transforms it to the target type.
+    /// The factory is null when the source schema does not contain a member that corresponds to the target schema member.
+    /// The member is then not set.
     /// 
     /// The reason for using factories instead of readers directly is that schemas can be recursive.
     /// </summary>
@@ -119,14 +118,14 @@ internal sealed class RecordDeserializer(
         };
     }
 
-    private Delegate GetReaderFactory(MemberCollection sourceMembers, SchemaMember targetMember, Type targetMemberType)
+    private Func<Delegate>? GetReaderFactory(MemberCollection sourceMembers, SchemaMember targetMember, Type targetMemberType)
     {
         if (sourceMembers.TryPopMember(targetMember.Id) is SchemaMember sourceMember)
         {
             return () => deserializerStore.GetDeserializer(sourceMember.Schema, targetMemberType);
         }
 
-        return () => deserializerStore.LoadDefaultValueGetter(targetMemberType);
+        return null;
     }
 
     public sealed class MemberCollection(IReadOnlyList<SchemaMember> members)

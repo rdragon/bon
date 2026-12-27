@@ -6,6 +6,7 @@ public sealed class RoundTripTest : BonSerializerTestBase
     [Fact] public void EmptyStructRoundTrip() => RoundTripFast(EmptyStruct);
 
     [Fact] public void MembersWithCaseClashingNamesRoundTrip() => RoundTripFast(new WithCaseClashingNames(1, 2));
+    [Fact] public void ConstructorWithCaseClashingParametersIsIgnored() => RoundTripFast(new WithCaseClashingParameters { X = 1, Y = 2 });
 
     [Fact] public void IAnimalRoundTrip() => RoundTripFast(IAnimal);
     [Fact] public void OtherIAnimalRoundTrip() => RoundTripFast(OtherIAnimal);

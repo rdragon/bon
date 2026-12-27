@@ -8,6 +8,12 @@ namespace Bon.SourceGeneration
     internal sealed class Member : IMember
     {
         /// <summary>
+        /// The ID of the virtual member. It is reserved for this, so that the data of a virtual member is never read into a
+        /// member of the user.
+        /// </summary>
+        public const int VirtualId = int.MaxValue;
+
+        /// <summary>
         /// The name of the member, e.g. "ExampleProperty".
         /// </summary>
         public string Name { get; }
@@ -39,6 +45,19 @@ namespace Bon.SourceGeneration
         public int ConstructorIndex { get; set; }
 
         /// <summary>
+        /// The default value of the constructor parameter that corresponds to this member, written as code.
+        /// Null if there is no such default value, or if it has no literal, which includes the value null.
+        /// The default value of the type is then used.
+        /// </summary>
+        public string DefaultArgument { get; set; }
+
+        /// <summary>
+        /// Sets the property after the instance has been created. Null if the member can be assigned directly, which is the
+        /// case for fields and for properties without the init modifier.
+        /// </summary>
+        public Accessor InitAccessor { get; set; }
+
+        /// <summary>
         /// A virtual member is a member that does not exist on the type.
         /// A virtual member is added to empty records so that the serialization of any record contains at least one byte.
         /// This prevents small messages to be deserialized to enormous objects.
@@ -62,6 +81,8 @@ namespace Bon.SourceGeneration
                 member.ConstructorIndex == ConstructorIndex &&
                 member.HasSetter == HasSetter &&
                 member.RequiresInitializer == RequiresInitializer &&
+                member.DefaultArgument == DefaultArgument &&
+                Equals(member.InitAccessor, InitAccessor) &&
                 member.Definition.Equals(Definition, ancestors);
         }
 
@@ -71,7 +92,8 @@ namespace Bon.SourceGeneration
                 .AddHashOf(Id)
                 .AddHashOf(ConstructorIndex)
                 .AddHashOf(HasSetter)
-                .AddHashOf(RequiresInitializer);
+                .AddHashOf(RequiresInitializer)
+                .AddHashOf(DefaultArgument);
 
             Definition.AppendHashCode(ancestors, ref hashCode);
         }
@@ -80,7 +102,7 @@ namespace Bon.SourceGeneration
 
         public static Member CreateVirtualMember()
         {
-            return new Member("_", 0, NativeDefinition.GetNativeDefinition("string"), false) { IsVirtual = true };
+            return new Member("_", VirtualId, NativeDefinition.GetNativeDefinition("string"), false) { IsVirtual = true };
         }
     }
 }

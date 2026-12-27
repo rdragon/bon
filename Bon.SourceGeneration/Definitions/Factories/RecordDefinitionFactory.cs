@@ -1,4 +1,5 @@
 ﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,6 +63,18 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
             definition.Members = members;
             definition.HasValidConstructor = hasValidConstructor;
+
+            if (members.Any(member => member.RequiresInitializer))
+            {
+                if (symbol.IsValueType && constructor.IsImplicitlyDeclared)
+                {
+                    definition.CreatesDefaultValue = true;
+                }
+                else
+                {
+                    definition.ConstructorAccessor = Accessor.ForConstructor(constructor);
+                }
+            }
         }
 
         /// <summary>
@@ -274,6 +287,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             {
                 // This is changed to false if the constructor turns out to set the required members.
                 RequiresInitializer = IsRequired(symbol),
+                InitAccessor = TryGetInitAccessor(declarations),
             };
         }
 
@@ -295,6 +309,24 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 .Select(declaration => getAccessor((IPropertySymbol)declaration))
                 .Where(accessor => accessor != null)
                 .TryGetFirst(out var firstAccessor) && _definitionFactory.IsAccessible(firstAccessor);
+        }
+
+        /// <summary>
+        /// See <see cref="Member.InitAccessor"/>.
+        /// </summary>
+        private Accessor TryGetInitAccessor(IReadOnlyList<ISymbol> declarations)
+        {
+            if (!(declarations[0] is IPropertySymbol) || !HasAccessibleSetter(declarations))
+            {
+                return null;
+            }
+
+            // An override does not have to repeat both accessors.
+            var setter = declarations
+                .Select(declaration => ((IPropertySymbol)declaration).SetMethod)
+                .First(method => method != null);
+
+            return setter.IsInitOnly ? Accessor.ForSetter(setter) : null;
         }
 
         /// <summary>
@@ -345,12 +377,12 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     symbol);
             }
 
-            if (value < 0)
+            if (value < 0 || value == Member.VirtualId)
             {
                 // Negative member IDs result in larger schema sizes.
                 // Also the line at bookmark 541895765 assumes that the member ID is larger than int.MinValue.
                 throw new SourceGenerationException(
-                    $"Negative member IDs are not supported. Error in member '{symbol}'.",
+                    $"A member ID cannot be negative or int.MaxValue. Error in member '{symbol}'.",
                     5347,
                     symbol);
             }
@@ -385,6 +417,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             {
                 var parameters = constructor.Parameters;
                 var count = parameters.Length;
+                var foundMembers = new HashSet<Member>();
                 var i = 0;
 
                 if (count == 0)
@@ -401,7 +434,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 {
                     var parameter = parameters[i];
 
-                    if (!TryFindMember(members, dictionary, parameter.Name, out var member))
+                    // Two parameters whose names differ only by case can lead to the same member.
+                    if (!TryFindMember(members, dictionary, parameter.Name, out var member) || !foundMembers.Add(member))
                     {
                         break;
                     }
@@ -420,6 +454,12 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 if (i == count)
                 {
                     usedConstructor = constructor;
+
+                    foreach (var member in members)
+                    {
+                        member.DefaultArgument = TryGetDefaultArgument(parameters[member.ConstructorIndex], member.Definition.Type);
+                    }
+
                     return true;
                 }
             }
@@ -444,6 +484,64 @@ namespace Bon.SourceGeneration.Definitions.Factories
             SetConstructorIndicesForFactoryMethod(members, symbol);
 
             return false;
+        }
+
+        /// <summary>
+        /// See <see cref="Member.DefaultArgument"/>.
+        /// </summary>
+        private static string TryGetDefaultArgument(IParameterSymbol parameter, string type)
+        {
+            if (!parameter.HasExplicitDefaultValue)
+            {
+                return null;
+            }
+
+            var literal = TryGetLiteral(parameter.ExplicitDefaultValue);
+
+            // The cast is needed for enums and for the smaller number types.
+            return literal is null ? null : $"({type})({literal})";
+        }
+
+        /// <summary>
+        /// Returns the value written as code, or null for a null value and for a type that has no literal.
+        /// </summary>
+        private static string TryGetLiteral(object value)
+        {
+            switch (value)
+            {
+                case bool x: return x ? "true" : "false";
+                case char x: return SyntaxFactory.Literal(x).Text;
+                case string x: return SyntaxFactory.Literal(x).Text;
+                case sbyte x: return SyntaxFactory.Literal(x).Text;
+                case byte x: return SyntaxFactory.Literal(x).Text;
+                case short x: return SyntaxFactory.Literal(x).Text;
+                case ushort x: return SyntaxFactory.Literal(x).Text;
+                case int x: return SyntaxFactory.Literal(x).Text;
+                case uint x: return SyntaxFactory.Literal(x).Text;
+                case long x: return SyntaxFactory.Literal(x).Text;
+                case ulong x: return SyntaxFactory.Literal(x).Text;
+                case decimal x: return SyntaxFactory.Literal(x).Text;
+
+                case float x:
+                    // Not every runtime writes the sign of a negative zero.
+                    if (x == 0) return 1 / x < 0 ? "-0F" : "0F";
+                    if (float.IsNaN(x)) return "float.NaN";
+                    if (float.IsPositiveInfinity(x)) return "float.PositiveInfinity";
+                    if (float.IsNegativeInfinity(x)) return "float.NegativeInfinity";
+                    return SyntaxFactory.Literal(x).Text;
+
+                case double x:
+                    if (x == 0) return 1 / x < 0 ? "-0D" : "0D";
+                    if (double.IsNaN(x)) return "double.NaN";
+                    if (double.IsPositiveInfinity(x)) return "double.PositiveInfinity";
+                    if (double.IsNegativeInfinity(x)) return "double.NegativeInfinity";
+                    // Without the suffix, a whole number would be read as an integer.
+                    return SyntaxFactory.Literal(x).Text + "D";
+
+                // This includes a DateTime default, which can only be declared with the DateTimeConstant attribute.
+                // That is too rare to support, so the member then gets default(DateTime).
+                default: return null;
+            }
         }
 
         /// <summary>

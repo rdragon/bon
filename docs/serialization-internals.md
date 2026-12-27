@@ -116,7 +116,7 @@ Some less obvious points:
 
 - Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements. A `byte[]` is written with a single `writer.Write(bytes)` instead of the loop. So are `ICollection<byte>`, `IReadOnlyCollection<byte>` and `IEnumerable<byte>`, because they are copied to an array first. `List<byte>`, `IList<byte>`, `IReadOnlyList<byte>` and sets of bytes use a loop.
 - A dictionary or set is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the collection), an `InvalidOperationException` ("Dictionary was modified." or "Set was modified.") is thrown. By then part of the message has already been written to the stream.
-- A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
+- A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. Its ID is `int.MaxValue`, which members of your own cannot have, so its data is never read into one of them. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
 
 #### Unions
 

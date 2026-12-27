@@ -45,10 +45,12 @@ static Read<Person> CreateReader0(
 The returned reader runs them in order:
 
 - `skipN` skips the members of the source schema that come before target member `N` and do not exist in the target type. It returns nothing. It is `null` when there is nothing to skip.
-- `createReaderN` returns the deserializer for target member `N`. If the source schema has a member with the same ID, this is the normal deserializer for the pair `(source member schema, target member type)`. Otherwise it is a deserializer that reads nothing and returns `default`.
+- `createReaderN` returns the deserializer for target member `N`. If the source schema has a member with the same ID, this is the normal deserializer for the pair `(source member schema, target member type)`. Otherwise `createReaderN` is `null` and the member is not set. A constructor that has all members still needs an argument for it, which is the default value of the parameter.
 - `skipRest` skips the source members that come after the last target member.
 
-After that, the reader calls the constructor and `OnDeserialized`, if the type has one.
+A type with a constructor that has all members is created after its members have been read. Any other type is created first, and then each member is set as soon as it has been read. C# does not allow generated code to set an `init` property of an existing instance, or to call a constructor without setting the `required` members. For these the generated code uses [`[UnsafeAccessor]`](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.unsafeaccessorattribute) methods.
+
+At the end the reader calls `OnDeserialized`, if the type has one.
 
 The reader parameters are factories (`Func<Delegate>`) and not readers, because schemas can be recursive: a type can contain itself. The generated reader calls the factories the first time it runs, when the deserializer for the record itself is already in the store.
 

@@ -10,6 +10,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         private readonly List<string> _class = new List<string>();
         private readonly List<string> _runMethod = new List<string>();
         private readonly Dictionary<string, int> _definitionIds = new Dictionary<string, int>();
+        private readonly Dictionary<Accessor, string> _accessorNames = new Dictionary<Accessor, string>();
         private bool _newSectionStarting;
 
         public CodeGenerator(ContextClass contextClass)
@@ -76,8 +77,38 @@ namespace Bon.SourceGeneration.CodeGenerators
                 "public static MySourceGenerationContext Default { get; } = new();");
         }
 
+        /// <summary>
+        /// Returns how to call the method of the accessor, and adds the accessor to the class if needed.
+        /// </summary>
+        public string GetAccessorCall(Accessor accessor)
+        {
+            if (!_accessorNames.TryGetValue(accessor, out var name))
+            {
+                name = $"Accessor{_accessorNames.Count + 1}";
+                _accessorNames.Add(accessor, name);
+            }
+
+            return $"{name}{accessor.TypeArguments}.{Accessor.MethodName}";
+        }
+
+        private void AddAccessors()
+        {
+            foreach (var pair in _accessorNames)
+            {
+                var accessor = pair.Key;
+
+                AddMethod(
+                    $"private static class {pair.Value}{accessor.TypeParameters}{accessor.Constraints}",
+                    "{",
+                    accessor.Attribute,
+                    accessor.Signature,
+                    "}");
+            }
+        }
+
         private void EndClass()
         {
+            AddAccessors();
             AddMethod("public void Run(global::Bon.Serializer.BonFacade bonFacade)", "{");
             _class.AddRange(_runMethod);
             AppendClassBody("}", "}", "}");

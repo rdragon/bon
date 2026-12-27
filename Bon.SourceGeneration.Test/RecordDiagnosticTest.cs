@@ -124,7 +124,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         {
             [BonMember(0)] public int X { get; set; }
             [BonMember(1)] public string? Y { get; set; }
-            [BonMember(int.MaxValue)] public int Z;
+            [BonMember(int.MaxValue - 1)] public int Z;
         }
         """);
 
@@ -171,7 +171,13 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         RequireError(5347, """
             [BonObject]
             public sealed class A { [BonMember(-1)] public int X { get; set; } }
-            """, "Negative member IDs are not supported. Error in member 'TestNamespace.A.X'.");
+            """, "A member ID cannot be negative or int.MaxValue. Error in member 'TestNamespace.A.X'.");
+
+    [Fact]
+    public void ReservedMaximumMemberIdIsRejected() =>
+        RequireError(5347, """
+            [BonObject] public sealed class A { [BonMember(int.MaxValue)] public int X { get; set; } }
+            """, "A member ID cannot be negative or int.MaxValue. Error in member 'TestNamespace.A.X'.");
 
     // BON3348
 
@@ -437,6 +443,18 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             [BonMember(2)] public string Y { get; }
         }
         """);
+
+    [Fact]
+    public void ConstructorWithTwoParametersForTheSameMemberIsRejected() =>
+        RequireError(2677, """
+            [BonObject]
+            public sealed class A
+            {
+                public A(int X, int x) { }
+                [BonMember(1)] public int X { get; set; }
+                [BonMember(2)] public int Y { get; set; }
+            }
+            """, "does not have an accessible empty constructor nor a constructor with the correct");
 
     // BON6172
 

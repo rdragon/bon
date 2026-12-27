@@ -132,17 +132,5 @@ internal sealed partial class DeserializerStore(
 
     public int DeserializerCount => _deserializers.Count;
 
-    /// <summary>
-    /// Returns a method of type <c>Read&lt;T?&gt;</c> that generates the default value corresponding to <c>T</c>.
-    /// </summary>
-    public Delegate LoadDefaultValueGetter(Type type)
-    {
-        return (Delegate)typeof(DeserializerStore).GetPrivateStaticMethod(nameof(GetDefaultValueGetter))
-            .MakeGenericMethod(type)
-            .InvokeUnwrapped(this, [])!;
-    }
-
     public void AddConvertingDeserializerFactory<T1, T2>(Func<T2, T1> func) => ConvertingDeserializer.AddFactory(func);
-
-    private static Read<T?> GetDefaultValueGetter<T>() => (BonInput _) => default;
 }

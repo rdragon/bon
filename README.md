@@ -67,7 +67,7 @@ Typical sizes of values in the body (more in [The BON format](https://github.com
 
 Members are identified by their ID, so you can:
 
-- add a member (old data gives `default`) or remove a member (its data is skipped),
+- add a member (old data gives the default that you declared) or remove a member (its data is skipped),
 - rename members and types freely,
 - change the type of a member. Numbers, strings, enums, bools, collections and classes convert into each other, in a lenient and non-throwing way,
 - change nullability, or turn a `List<T>` into a `T[]`.

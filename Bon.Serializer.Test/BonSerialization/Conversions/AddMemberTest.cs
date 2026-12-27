@@ -3,7 +3,7 @@
 public sealed class AddMemberTest : BonSerializerTestBase
 {
     // Adding members to a class or struct is supported.
-    // The new member receives the default value if it is not present in the serialized data.
+    // A new member that is not present in the serialized data keeps its declared default. See MissingMemberTest.
 
     // Keep in sync with the file at bookmark 155971713.
 

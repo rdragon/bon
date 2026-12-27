@@ -83,6 +83,17 @@
 // Members whose names differ only by case.
 [BonObject] public sealed record class WithCaseClashingNames([property: BonMember(1)] int Id, [property: BonMember(2)] int id);
 
+// Both parameters of the second constructor match the member X, so the parameterless constructor needs to be selected.
+[BonObject]
+public sealed record class WithCaseClashingParameters
+{
+    public WithCaseClashingParameters() { }
+    public WithCaseClashingParameters(int X, int x) => this.X = X + x;
+
+    [BonMember(1)] public int X { get; set; }
+    [BonMember(2)] public int Y { get; set; }
+}
+
 // A type for which the parameterless constructor needs to be selected.
 [BonObject]
 public sealed record class TwoInts
