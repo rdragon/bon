@@ -43,7 +43,7 @@ The generator does not find a type in another project, or a closed generic type,
 partial class BonSerializerContext : IBonSerializerContext { }
 ```
 
-The rules for the type itself do not change: it still needs `[BonObject]`. A generic type needs its type arguments, so `typeof(Node<>)` is a compile error. The attribute only has an effect on a class with `[BonSerializerContext]`.
+The rules for the type itself do not change: it still needs `[BonObject]`, unless it is an [enum](#enums). A generic type needs its type arguments, so `typeof(Node<>)` is a compile error. The attribute only has an effect on a class with `[BonSerializerContext]`.
 
 ## `[BonObject]`
 
@@ -167,7 +167,7 @@ class Order
 
 An enum is serialized as its underlying type. Names are not stored, so renaming members is safe, but the numeric values are what count.
 
-An enum that is used as a member of a `[BonObject]` type is picked up automatically. An enum that you only serialize directly (for example `serializer.Serialize(Color.Red)`) must be marked `[BonObject]`, otherwise `Serialize` throws an `InvalidOperationException` saying that no writer could be constructed. This means you cannot serialize enums that you do not own, such as `DayOfWeek`, on their own. Wrap them in a `[BonObject]` type, or use them as a member.
+An enum that is used as a member of a `[BonObject]` type is picked up automatically, and can then also be serialized on its own. Any other enum must be marked `[BonObject]`, or be listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. The latter also works for enums that you do not own, for example `[BonIncludeType(typeof(DayOfWeek))]`. Otherwise `serializer.Serialize(DayOfWeek.Friday)` throws an `InvalidOperationException` saying that no writer could be constructed.
 
 ## Generic types
 
