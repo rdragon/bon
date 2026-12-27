@@ -103,7 +103,7 @@ public sealed partial class Schema
 /// </summary>
 /// <param name="Id">
 /// The ID of the member.
-/// This is the value from the BonMember or BonInclude attribute.
+/// This is the value from the BonMember or BonDerivedType attribute.
 /// This value is non-negative.
 /// </param>
 /// <param name="Schema">The schema of the member.</param>

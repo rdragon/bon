@@ -408,9 +408,9 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         """);
 
     [Fact]
-    public void ForcedNonEmptyConstructorThatDoesNotMatchIsRejected() =>
+    public void RequiredAllMembersConstructorThatDoesNotMatchIsRejected() =>
         RequireError(2677, """
-            [BonObject(ForceNonEmptyConstructor = true)]
+            [BonObject(RequireAllMembersConstructor = true)]
             public sealed class A
             {
                 [BonMember(1)] public int X { get; set; }
@@ -418,8 +418,8 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             """, "does not have an accessible constructor with the correct parameter names and types.");
 
     [Fact]
-    public void ForcedNonEmptyConstructorThatMatchesIsAccepted() => RequireSuccess("""
-        [BonObject(ForceNonEmptyConstructor = true)]
+    public void RequiredAllMembersConstructorThatMatchesIsAccepted() => RequireSuccess("""
+        [BonObject(RequireAllMembersConstructor = true)]
         public sealed class A
         {
             public A(int x) { X = x; }

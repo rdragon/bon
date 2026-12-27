@@ -29,7 +29,7 @@ public sealed class MultiProjectTest : DiagnosticTestBase
         var result = RequireSuccess(
             "[BonObject] public sealed class A { [BonMember(1)] public IShape? Shape { get; set; } }",
             """
-            [BonInclude(1, typeof(Circle))] public interface IShape;
+            [BonDerivedType(1, typeof(Circle))] public interface IShape;
             [BonObject] public sealed class Circle : IShape { [BonMember(1)] public int Radius { get; set; } }
             """);
 

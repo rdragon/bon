@@ -1,24 +1,24 @@
 ﻿namespace Bon.Serializer.Test.BonObjects;
 
 [BonObject]
-[BonInclude(BonSerializerTestBase.DogId, typeof(Dog))]
-[BonInclude(BonSerializerTestBase.CatId, typeof(Cat))]
+[BonDerivedType(BonSerializerTestBase.DogId, typeof(Dog))]
+[BonDerivedType(BonSerializerTestBase.CatId, typeof(Cat))]
 public interface IAnimal;
 
 [BonObject]
-[BonInclude(BonSerializerTestBase.DogId, typeof(Dog))]
+[BonDerivedType(BonSerializerTestBase.DogId, typeof(Dog))]
 public interface IDog : IAnimal;
 
 [BonObject]
-[BonInclude(BonSerializerTestBase.CatId, typeof(Cat))]
+[BonDerivedType(BonSerializerTestBase.CatId, typeof(Cat))]
 public interface ICat : IAnimal;
 
 [BonObject]
-[BonInclude(BonSerializerTestBase.DogId, typeof(WithInt))]
-[BonInclude(BonSerializerTestBase.CatId, typeof(WithString))]
+[BonDerivedType(BonSerializerTestBase.DogId, typeof(WithInt))]
+[BonDerivedType(BonSerializerTestBase.CatId, typeof(WithString))]
 public interface IAnimalImitation;
 
 [BonObject]
-[BonInclude(BonSerializerTestBase.DogId, typeof(WithNullableInt))]
-[BonInclude(BonSerializerTestBase.CatId, typeof(WithString))]
+[BonDerivedType(BonSerializerTestBase.DogId, typeof(WithNullableInt))]
+[BonDerivedType(BonSerializerTestBase.CatId, typeof(WithString))]
 public interface IAnimalFailedImitation;

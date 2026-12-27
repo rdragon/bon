@@ -20,7 +20,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
             if (!(symbol.TypeKind == TypeKind.Interface || symbol.TypeKind == TypeKind.Class && symbol.IsAbstract))
             {
-                ForbidBonInclude(symbol);
+                ForbidBonDerivedType(symbol);
 
                 return null;
             }
@@ -33,7 +33,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             // The members are added to the list below. They can refer to the union.
             _definitionFactory.Add(unionDefinition);
 
-            foreach (var attribute in GetBonIncludeAttributes(symbol).OrderBy(attribute => attribute.MemberId))
+            foreach (var attribute in GetBonDerivedTypeAttributes(symbol).OrderBy(attribute => attribute.MemberId))
             {
                 var definition = _definitionFactory.GetDefinition(attribute.Symbol);
 
@@ -48,7 +48,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             if (members.Count == 0)
             {
                 throw new SourceGenerationException(
-                    $"The {GetName(symbol)} must have at least one BonInclude attribute.",
+                    $"The {GetName(symbol)} must have at least one BonDerivedType attribute.",
                     8876,
                     symbol);
             }
@@ -62,12 +62,12 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// <summary>
         /// Without this check the attribute would have no effect, and a value of the listed type would silently lose its own members.
         /// </summary>
-        private static void ForbidBonInclude(ITypeSymbol symbol)
+        private static void ForbidBonDerivedType(ITypeSymbol symbol)
         {
-            if (symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "BonIncludeAttribute"))
+            if (symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "BonDerivedTypeAttribute"))
             {
                 throw new SourceGenerationException(
-                    $"The BonInclude attribute can only be used on interfaces and abstract classes. Error in type '{symbol}'.",
+                    $"The BonDerivedType attribute can only be used on interfaces and abstract classes. Error in type '{symbol}'.",
                     4052,
                     symbol);
             }
@@ -100,13 +100,13 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
         }
 
-        private IEnumerable<BonIncludeAttribute> GetBonIncludeAttributes(INamedTypeSymbol symbol)
+        private IEnumerable<BonDerivedTypeAttribute> GetBonDerivedTypeAttributes(INamedTypeSymbol symbol)
         {
             foreach (var attribute in symbol.GetAttributes())
             {
                 var name = attribute.AttributeClass?.Name;
 
-                if (name == "BonIncludeAttribute")
+                if (name == "BonDerivedTypeAttribute")
                 {
                     var memberId = (int)attribute.ConstructorArguments[0].Value;
                     var type = (ITypeSymbol)attribute.ConstructorArguments[1].Value;
@@ -115,7 +115,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     {
                         // Negative member IDs result in larger message sizes.
                         throw new SourceGenerationException(
-                            $"Type '{symbol}' has a BonInclude attribute with a negative ID. This is not supported.",
+                            $"Type '{symbol}' has a BonDerivedType attribute with a negative ID. This is not supported.",
                             8275,
                             symbol);
                     }
@@ -130,17 +130,17 @@ namespace Bon.SourceGeneration.Definitions.Factories
                             type);
                     }
 
-                    yield return new BonIncludeAttribute(memberId, type);
+                    yield return new BonDerivedTypeAttribute(memberId, type);
                 }
             }
         }
 
-        private sealed class BonIncludeAttribute
+        private sealed class BonDerivedTypeAttribute
         {
             public int MemberId { get; }
             public ITypeSymbol Symbol { get; }
 
-            public BonIncludeAttribute(int memberId, ITypeSymbol symbol)
+            public BonDerivedTypeAttribute(int memberId, ITypeSymbol symbol)
             {
                 MemberId = memberId;
                 Symbol = symbol;

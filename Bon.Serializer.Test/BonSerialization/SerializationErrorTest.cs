@@ -11,7 +11,7 @@ public class SerializationErrorTest : BonSerializerTestBase
     public async Task InvalidContextAsync()
     {
         var exception = await Assert.ThrowsAnyAsync<Exception>(() =>
-            BonSerializer.CreateAsync(new InvalidBonSerializerContext(), new InMemoryBlob()));
+            BonSerializer.CreateAsync(new InvalidBonSerializerContext(), new InMemoryLayoutFile()));
 
         Assert.Contains("did not find the class", exception.Message);
     }

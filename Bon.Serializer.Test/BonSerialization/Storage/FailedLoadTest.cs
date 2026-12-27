@@ -10,7 +10,7 @@ public sealed class FailedLoadTest : StorageTestBase
         var invalidId = layoutCount + 5;
 
         // Simulates another process writing a valid layout followed by a corrupt one.
-        Blob.Bytes = [.. Blob.Bytes, .. GetClassV1Layout(validId), .. GetClassV1Layout(invalidId)];
+        LayoutFile.Bytes = [.. LayoutFile.Bytes, .. GetClassV1Layout(validId), .. GetClassV1Layout(invalidId)];
 
         var first = await Assert.ThrowsAsync<DeserializationFailedException>(BonSerializer.LoadLatestLayoutsAsync);
         Assert.Equal(layoutCount, BonSerializer.LayoutCount);
@@ -27,12 +27,12 @@ public sealed class FailedLoadTest : StorageTestBase
     {
         var layoutCount = BonSerializer.LayoutCount;
         var validId = layoutCount + 1;
-        var originalBytes = Blob.Bytes;
+        var originalBytes = LayoutFile.Bytes;
 
-        Blob.Bytes = [.. originalBytes, .. GetClassV1Layout(validId), .. GetClassV1Layout(layoutCount + 5)];
+        LayoutFile.Bytes = [.. originalBytes, .. GetClassV1Layout(validId), .. GetClassV1Layout(layoutCount + 5)];
         await Assert.ThrowsAsync<DeserializationFailedException>(BonSerializer.LoadLatestLayoutsAsync);
 
-        Blob.Bytes = [.. originalBytes, .. GetClassV1Layout(validId), .. GetClassV1Layout(validId + 1)];
+        LayoutFile.Bytes = [.. originalBytes, .. GetClassV1Layout(validId), .. GetClassV1Layout(validId + 1)];
         await BonSerializer.LoadLatestLayoutsAsync();
         Assert.Equal(layoutCount + 2, BonSerializer.LayoutCount);
     }

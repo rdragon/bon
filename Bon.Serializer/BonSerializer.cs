@@ -16,7 +16,7 @@ public sealed partial class BonSerializer
     private readonly SchemaStore _schemaStore;
 
     /// <summary>
-    /// Whether during the creation of the serializer new layouts were found and saved to the blob.
+    /// Whether during the creation of the serializer new layouts were found and saved to the layout file.
     /// </summary>
     public bool FoundNewLayouts { get; }
 
@@ -38,19 +38,19 @@ public sealed partial class BonSerializer
 
     /// <summary>
     /// Creates a new <see cref="BonSerializer"/> instance.
-    /// This method loads the layouts from the provided blob and updates the blob if any new layouts were found by
+    /// This method loads the layouts from the provided layout file and updates the layout file if any new layouts were found by
     /// the source generation context.
     /// </summary>
     /// <param name="bonSerializerContext">
     /// The context that contains information about the types that can be serialized and deserialized.
     /// </param>
-    /// <param name="blob">
-    /// The blob that is used to keep track of the known layouts.
+    /// <param name="layoutFile">
+    /// The layout file that is used to keep track of the known layouts.
     /// </param>
-    public static async Task<BonSerializer> CreateAsync(IBonSerializerContext bonSerializerContext, IBlob blob)
+    public static async Task<BonSerializer> CreateAsync(IBonSerializerContext bonSerializerContext, ILayoutFile layoutFile)
     {
         LayoutStore layoutStore = new();
-        LayoutStorage layoutStorage = new(blob, layoutStore);
+        LayoutStorage layoutStorage = new(layoutFile, layoutStore);
         SchemaStore schemaStore = new();
         WriterStore writerStore = new();
         DeserializerStore deserializerStore = new(schemaStore);
@@ -73,7 +73,7 @@ public sealed partial class BonSerializer
 
     /// <summary>
     /// Loads the latest layouts from the storage.
-    /// If the entity tag hasn't changed, the blob contents are not downloaded.
+    /// If the entity tag hasn't changed, the layout file contents are not downloaded.
     /// </summary>
     public async Task LoadLatestLayoutsAsync()
     {

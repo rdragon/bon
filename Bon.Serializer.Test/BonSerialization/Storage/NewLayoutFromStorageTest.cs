@@ -7,8 +7,8 @@ public sealed class NewLayoutFromStorageTest : StorageTestBase
     {
         var layoutId = BonSerializer.KnownLayouts.Count() + 1;
 
-        // Update the blob contents. This simulates another process writing a new layout to the storage.
-        Blob.Bytes = [.. Blob.Bytes, .. GetClassV1Layout(layoutId)];
+        // Update the layout file contents. This simulates another process writing a new layout to the storage.
+        LayoutFile.Bytes = [.. LayoutFile.Bytes, .. GetClassV1Layout(layoutId)];
 
         Assert.ThrowsAny<Exception>(() => GetSerializationResult(GetClassV1InstanceBytes(layoutId)).DeserializeSlow<ClassV2>());
         await BonSerializer.LoadLatestLayoutsAsync();

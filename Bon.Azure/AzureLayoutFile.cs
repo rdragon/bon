@@ -6,7 +6,7 @@ using Bon.Serializer.Schemas;
 
 namespace Bon.Azure;
 
-public sealed class AzureBlob(string connectionString, string container, string folder) : IBlob
+public sealed class AzureLayoutFile(string connectionString, string container, string folder) : ILayoutFile
 {
     public async Task<EntityTag?> TryAppendAsync(Stream stream, EntityTag entityTag)
     {

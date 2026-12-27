@@ -3,7 +3,7 @@
 public class TwoLayoutsFromStorageTest : BonSerializerTestBase
 {
     /// <summary>
-    /// By using such a large member ID there is practically no chance that the layouts returned by <see cref="GetBlobBytes"/>
+    /// By using such a large member ID there is practically no chance that the layouts returned by <see cref="GetLayoutFileBytes"/>
     /// already exists somewhere in the source code.
     /// </summary>
     private const int MemberId = 295764629;
@@ -12,7 +12,7 @@ public class TwoLayoutsFromStorageTest : BonSerializerTestBase
     private const int LayoutIdB = 2;
     private const int Value = 355375878;
 
-    public TwoLayoutsFromStorageTest() : base(new FakeBlob { Bytes = GetBlobBytes() }) { }
+    public TwoLayoutsFromStorageTest() : base(new FakeLayoutFile { Bytes = GetLayoutFileBytes() }) { }
 
     /// <summary>
     /// Test whether a type that was serialized using a layout that cannot be found via the source generation context but only
@@ -21,7 +21,7 @@ public class TwoLayoutsFromStorageTest : BonSerializerTestBase
     /// </summary>
     [Fact] public void Run() => Assert.Equal(InstanceD, GetSerializationResult(GetInstanceBBytes()).DeserializeSlow<ClassD>());
 
-    private static byte[] GetBlobBytes()
+    private static byte[] GetLayoutFileBytes()
     {
         var layoutA = new Layout(LayoutIdA, [new SchemaMember(MemberId, Schema.Int)]);
         var layoutB = new Layout(LayoutIdB, [new SchemaMember(MemberId, Schema.Create(SchemaType.NullableRecord, layoutId: LayoutIdA))]);

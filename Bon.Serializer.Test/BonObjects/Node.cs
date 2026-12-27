@@ -1,8 +1,8 @@
 ﻿namespace Bon.Serializer.Test.BonObjects;
 
 [BonObject]
-[BonInclude(1, typeof(Leaf))]
-[BonInclude(2, typeof(Node))]
+[BonDerivedType(1, typeof(Leaf))]
+[BonDerivedType(2, typeof(Node))]
 public interface INode { }
 
 [BonObject]

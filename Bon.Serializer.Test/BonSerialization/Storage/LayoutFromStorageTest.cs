@@ -4,7 +4,7 @@ public sealed class LayoutFromStorageTest : StorageTestBase
 {
     const int LayoutId = 1;
 
-    public LayoutFromStorageTest() : base(new FakeBlob { Bytes = GetClassV1Layout(LayoutId) }) { }
+    public LayoutFromStorageTest() : base(new FakeLayoutFile { Bytes = GetClassV1Layout(LayoutId) }) { }
 
     /// <summary>
     /// Test whether a type that was serialized using a layout that cannot be found via the source generation context but only

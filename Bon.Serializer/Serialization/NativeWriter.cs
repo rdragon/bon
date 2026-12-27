@@ -29,7 +29,7 @@ public static class NativeWriter
     {
         throw new InvalidOperationException(
             $"Cannot serialize '{value.GetType()}' as '{type}' because the members of the derived class would be lost. " +
-            $"Use an interface or abstract class with [BonInclude] attributes instead of '{type}'.");
+            $"Use an interface or abstract class with [BonDerivedType] attributes instead of '{type}'.");
     }
 
     public static void WriteString(BinaryWriter writer, string? value)

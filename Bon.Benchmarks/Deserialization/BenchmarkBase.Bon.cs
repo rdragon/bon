@@ -7,7 +7,7 @@ partial class BenchmarkBase<TIn, TOut>
     [GlobalSetup(Target = nameof(Bon))]
     public async Task SetupBon()
     {
-        _bonSerializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new InMemoryBlob());
+        _bonSerializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new InMemoryLayoutFile());
         _bonSerializer.Serialize(_stream, CreateValue());
     }
 

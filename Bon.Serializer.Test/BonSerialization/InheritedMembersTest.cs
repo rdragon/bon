@@ -82,7 +82,7 @@ public sealed class InheritedMembersTest : BonSerializerTestBase
             var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.Serialize(value));
 
             Assert.Contains(nameof(HammerDrill), exception.Message);
-            Assert.Contains("has not been registered via the [BonInclude] attribute", exception.Message);
+            Assert.Contains("has not been registered via the [BonDerivedType] attribute", exception.Message);
         }
     }
 

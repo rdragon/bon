@@ -7,9 +7,9 @@
 public sealed class BonObjectAttribute : Attribute
 {
     /// <summary>
-    /// Whether to force the use of a non-empty constructor during deserialization.
+    /// Whether to report a compile error if the type has no constructor that has a parameter for every serialized member.
     /// </summary>
-    public bool ForceNonEmptyConstructor { get; set; }
+    public bool RequireAllMembersConstructor { get; set; }
 }
 
 /// <summary>
@@ -41,7 +41,7 @@ public sealed class BonIgnoreAttribute : Attribute { }
 /// deserialized by the Bon serializer.
 /// </summary>
 [AttributeUsage(AttributeTargets.Interface | AttributeTargets.Class, AllowMultiple = true)]
-public sealed class BonIncludeAttribute : Attribute
+public sealed class BonDerivedTypeAttribute : Attribute
 {
     /// <param name="id">
     /// The ID of the implementation.
@@ -53,7 +53,7 @@ public sealed class BonIncludeAttribute : Attribute
     /// <param name="type">
     /// A type implementing the interface or abstract class.
     /// </param>
-    public BonIncludeAttribute(int id, Type type)
+    public BonDerivedTypeAttribute(int id, Type type)
     {
         BonHelper.Ignore((id, type));
     }

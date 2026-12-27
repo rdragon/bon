@@ -28,7 +28,7 @@ internal sealed partial class DeserializerStore(
 
     /// <summary>
     /// Contains for each member of each record and union the type of the member.
-    /// For each <see cref="BonIncludeAttribute"/> and <see cref="BonMemberAttribute"/> there is one entry in this dictionary.
+    /// For each <see cref="BonDerivedTypeAttribute"/> and <see cref="BonMemberAttribute"/> there is one entry in this dictionary.
     /// This dictionary becomes read-only after the source generation context has run.
     /// This dictionary gives easy access to the types of these members, which is helpful during deserialization.
     /// </summary>

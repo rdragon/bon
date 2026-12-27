@@ -1,6 +1,6 @@
 ﻿namespace Bon.Serializer.Test;
 
-public sealed class FakeBlob : InMemoryBlob
+public sealed class FakeLayoutFile : InMemoryLayoutFile
 {
     public bool FailFirstSave { get; set; }
 

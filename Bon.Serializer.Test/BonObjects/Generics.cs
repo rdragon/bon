@@ -20,14 +20,14 @@ public sealed record class WithAnnotatedMembers(
     [property: BonMember(7)] WithNullableStructMember<int> NullableStruct);
 
 [BonObject]
-[BonInclude(1, typeof(IntBox))]
+[BonDerivedType(1, typeof(IntBox))]
 public interface IGenericBox<T>;
 
 [BonObject]
 public sealed record class IntBox([property: BonMember(1)] int Value) : IGenericBox<int>;
 
 [BonObject]
-[BonInclude(1, typeof(IntCrate))]
+[BonDerivedType(1, typeof(IntCrate))]
 public abstract record class GenericCrate<T>([property: BonMember(1)] T Value);
 
 [BonObject]

@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace Bon.Serializer.Test.BonSerialization.Storage;
 
-public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
+public sealed class FileSystemLayoutFileTest : StorageTestBase, IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), "bon-test-" + Guid.NewGuid().ToString("N"));
 
@@ -18,15 +18,15 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
 
     private static EntityTag HashOf(byte[] bytes) => new(Convert.ToBase64String(SHA256.HashData(bytes)));
 
-    // The blob
+    // The layout file
 
     [Fact]
     public async Task LoadingCreatesAnEmptyFile()
     {
-        var blob = new FileSystemBlob(_path);
+        var layoutFile = new FileSystemLayoutFile(_path);
         var stream = new MemoryStream();
 
-        var entityTag = await blob.LoadToAsync(stream);
+        var entityTag = await layoutFile.LoadToAsync(stream);
 
         Assert.True(File.Exists(_path));
         Assert.Empty(stream.ToArray());
@@ -36,19 +36,19 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     [Fact]
     public async Task EntityTagOfMissingFileIsTheHashOfNothing()
     {
-        var blob = new FileSystemBlob(_path);
+        var layoutFile = new FileSystemLayoutFile(_path);
 
-        Assert.Equal(HashOf([]), await blob.GetEntityTagAsync());
+        Assert.Equal(HashOf([]), await layoutFile.GetEntityTagAsync());
         Assert.True(File.Exists(_path));
     }
 
     [Fact]
     public async Task AppendsWhenTheEntityTagMatches()
     {
-        var blob = new FileSystemBlob(_path);
-        var emptyTag = await blob.GetEntityTagAsync();
+        var layoutFile = new FileSystemLayoutFile(_path);
+        var emptyTag = await layoutFile.GetEntityTagAsync();
 
-        var newTag = await blob.TryAppendAsync(Stream(1, 2, 3), emptyTag);
+        var newTag = await layoutFile.TryAppendAsync(Stream(1, 2, 3), emptyTag);
 
         Assert.Equal(HashOf([1, 2, 3]), newTag);
         Assert.Equal<byte[]>([1, 2, 3], await File.ReadAllBytesAsync(_path));
@@ -57,10 +57,10 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     [Fact]
     public async Task AppendsToTheEndOfTheFile()
     {
-        var blob = new FileSystemBlob(_path);
-        var tag = await blob.TryAppendAsync(Stream(1, 2), await blob.GetEntityTagAsync());
+        var layoutFile = new FileSystemLayoutFile(_path);
+        var tag = await layoutFile.TryAppendAsync(Stream(1, 2), await layoutFile.GetEntityTagAsync());
 
-        var newTag = await blob.TryAppendAsync(Stream(3, 4), tag!.Value);
+        var newTag = await layoutFile.TryAppendAsync(Stream(3, 4), tag!.Value);
 
         Assert.Equal(HashOf([1, 2, 3, 4]), newTag);
         Assert.Equal<byte[]>([1, 2, 3, 4], await File.ReadAllBytesAsync(_path));
@@ -69,11 +69,11 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     [Fact]
     public async Task DoesNotAppendWhenTheEntityTagDoesNotMatch()
     {
-        var blob = new FileSystemBlob(_path);
-        var staleTag = await blob.GetEntityTagAsync();
-        await blob.TryAppendAsync(Stream(1), staleTag);
+        var layoutFile = new FileSystemLayoutFile(_path);
+        var staleTag = await layoutFile.GetEntityTagAsync();
+        await layoutFile.TryAppendAsync(Stream(1), staleTag);
 
-        var result = await blob.TryAppendAsync(Stream(2), staleTag);
+        var result = await layoutFile.TryAppendAsync(Stream(2), staleTag);
 
         Assert.Null(result);
         Assert.Equal<byte[]>([1], await File.ReadAllBytesAsync(_path));
@@ -82,10 +82,10 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     [Fact]
     public async Task DoesNotAppendWithAnInvalidEntityTag()
     {
-        var blob = new FileSystemBlob(_path);
+        var layoutFile = new FileSystemLayoutFile(_path);
 
-        Assert.Null(await blob.TryAppendAsync(Stream(1), new EntityTag("invalid")));
-        Assert.Null(await blob.TryAppendAsync(Stream(1), new EntityTag(null)));
+        Assert.Null(await layoutFile.TryAppendAsync(Stream(1), new EntityTag("invalid")));
+        Assert.Null(await layoutFile.TryAppendAsync(Stream(1), new EntityTag(null)));
         Assert.Empty(await File.ReadAllBytesAsync(_path));
     }
 
@@ -93,10 +93,10 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     public async Task LoadsTheContentsOfTheFile()
     {
         await File.WriteAllBytesAsync(_path, [9, 8, 7]);
-        var blob = new FileSystemBlob(_path);
+        var layoutFile = new FileSystemLayoutFile(_path);
         var stream = new MemoryStream();
 
-        var entityTag = await blob.LoadToAsync(stream);
+        var entityTag = await layoutFile.LoadToAsync(stream);
 
         Assert.Equal<byte[]>([9, 8, 7], stream.ToArray());
         Assert.Equal(HashOf([9, 8, 7]), entityTag);
@@ -105,22 +105,22 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     [Fact]
     public async Task LoadedEntityTagEqualsTheEntityTagAfterAppending()
     {
-        var blob = new FileSystemBlob(_path);
-        var appendedTag = await blob.TryAppendAsync(Stream(5, 6), await blob.GetEntityTagAsync());
+        var layoutFile = new FileSystemLayoutFile(_path);
+        var appendedTag = await layoutFile.TryAppendAsync(Stream(5, 6), await layoutFile.GetEntityTagAsync());
 
-        Assert.Equal(appendedTag, await blob.LoadToAsync(new MemoryStream()));
-        Assert.Equal(appendedTag, await blob.GetEntityTagAsync());
+        Assert.Equal(appendedTag, await layoutFile.LoadToAsync(new MemoryStream()));
+        Assert.Equal(appendedTag, await layoutFile.GetEntityTagAsync());
     }
 
     [Fact]
     public async Task EntityTagChangesWhenTheContentsChange()
     {
-        var blob = new FileSystemBlob(_path);
-        var first = await blob.GetEntityTagAsync();
+        var layoutFile = new FileSystemLayoutFile(_path);
+        var first = await layoutFile.GetEntityTagAsync();
         await File.WriteAllBytesAsync(_path, [1]);
-        var second = await blob.GetEntityTagAsync();
+        var second = await layoutFile.GetEntityTagAsync();
         await File.WriteAllBytesAsync(_path, [2]);
-        var third = await blob.GetEntityTagAsync();
+        var third = await layoutFile.GetEntityTagAsync();
 
         Assert.Equal(HashOf([]), first);
         Assert.Equal(HashOf([1]), second);
@@ -128,20 +128,20 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     }
 
     [Fact]
-    public async Task ReadOnlyBlobCanBeLoaded()
+    public async Task ReadOnlyLayoutFileCanBeLoaded()
     {
         await File.WriteAllBytesAsync(_path, [4, 5]);
-        var blob = new FileSystemBlob(_path, readOnly: true);
+        var layoutFile = new FileSystemLayoutFile(_path, readOnly: true);
         var stream = new MemoryStream();
 
-        await blob.LoadToAsync(stream);
+        await layoutFile.LoadToAsync(stream);
 
         Assert.Equal<byte[]>([4, 5], stream.ToArray());
-        Assert.Equal(HashOf([4, 5]), await blob.GetEntityTagAsync());
+        Assert.Equal(HashOf([4, 5]), await layoutFile.GetEntityTagAsync());
     }
 
     [Fact]
-    public async Task ReadOnlyBlobCanLoadAFileThatCannotBeWritten()
+    public async Task ReadOnlyLayoutFileCanLoadAFileThatCannotBeWritten()
     {
         await File.WriteAllBytesAsync(_path, [4, 5]);
         File.SetAttributes(_path, FileAttributes.ReadOnly);
@@ -149,7 +149,7 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
         try
         {
             var stream = new MemoryStream();
-            await new FileSystemBlob(_path, readOnly: true).LoadToAsync(stream);
+            await new FileSystemLayoutFile(_path, readOnly: true).LoadToAsync(stream);
 
             Assert.Equal<byte[]>([4, 5], stream.ToArray());
         }
@@ -160,13 +160,13 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     }
 
     [Fact]
-    public async Task ReadOnlyBlobDoesNotCreateAFile()
+    public async Task ReadOnlyLayoutFileDoesNotCreateAFile()
     {
-        var blob = new FileSystemBlob(_path, readOnly: true);
+        var layoutFile = new FileSystemLayoutFile(_path, readOnly: true);
         var stream = new MemoryStream();
 
-        Assert.Equal(HashOf([]), await blob.LoadToAsync(stream));
-        Assert.Equal(HashOf([]), await blob.GetEntityTagAsync());
+        Assert.Equal(HashOf([]), await layoutFile.LoadToAsync(stream));
+        Assert.Equal(HashOf([]), await layoutFile.GetEntityTagAsync());
         Assert.Empty(stream.ToArray());
         Assert.False(File.Exists(_path));
     }
@@ -175,35 +175,35 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     /// The exception contains the path, which makes it easy to find a mistake in the path.
     /// </summary>
     [Fact]
-    public async Task ReadOnlyBlobInMissingFolderFails()
+    public async Task ReadOnlyLayoutFileInMissingFolderFails()
     {
-        var blob = new FileSystemBlob(Path.Combine(_path, "layouts"), readOnly: true);
+        var layoutFile = new FileSystemLayoutFile(Path.Combine(_path, "layouts"), readOnly: true);
 
         var exception = await Assert.ThrowsAsync<DirectoryNotFoundException>(
-            () => BonSerializer.CreateAsync(new TestBonSerializerContext(), blob));
+            () => BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile));
 
         Assert.Contains(_path, exception.Message);
     }
 
     [Fact]
-    public async Task ReadOnlyBlobCanBeLoadedWhileAnotherProcessReadsTheFile()
+    public async Task ReadOnlyLayoutFileCanBeLoadedWhileAnotherProcessReadsTheFile()
     {
         await File.WriteAllBytesAsync(_path, [4, 5]);
         using var otherReader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
 
-        Assert.Equal(HashOf([4, 5]), await new FileSystemBlob(_path, readOnly: true).GetEntityTagAsync());
+        Assert.Equal(HashOf([4, 5]), await new FileSystemLayoutFile(_path, readOnly: true).GetEntityTagAsync());
     }
 
     [Fact]
-    public async Task ReadOnlyBlobCannotBeAppendedTo()
+    public async Task ReadOnlyLayoutFileCannotBeAppendedTo()
     {
         await File.WriteAllBytesAsync(_path, [4, 5]);
-        var blob = new FileSystemBlob(_path, readOnly: true);
+        var layoutFile = new FileSystemLayoutFile(_path, readOnly: true);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            async () => await blob.TryAppendAsync(Stream(6), await blob.GetEntityTagAsync()));
+            async () => await layoutFile.TryAppendAsync(Stream(6), await layoutFile.GetEntityTagAsync()));
 
-        Assert.Equal("This blob is read only.", exception.Message);
+        Assert.Equal("This layout file is read only.", exception.Message);
         Assert.Equal<byte[]>([4, 5], await File.ReadAllBytesAsync(_path));
     }
 
@@ -212,55 +212,55 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     {
         await File.WriteAllBytesAsync(_path, [4, 5]);
         using var otherReader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var blob = new FileSystemBlob(_path);
+        var layoutFile = new FileSystemLayoutFile(_path);
 
-        Assert.Equal(HashOf([4, 5]), await blob.GetEntityTagAsync());
-        Assert.Equal(HashOf([4, 5]), await blob.LoadToAsync(new MemoryStream()));
+        Assert.Equal(HashOf([4, 5]), await layoutFile.GetEntityTagAsync());
+        Assert.Equal(HashOf([4, 5]), await layoutFile.LoadToAsync(new MemoryStream()));
     }
 
     [Fact]
     public async Task FileIsNotLockedBetweenCalls()
     {
-        var blob = new FileSystemBlob(_path);
-        await blob.TryAppendAsync(Stream(1), await blob.GetEntityTagAsync());
+        var layoutFile = new FileSystemLayoutFile(_path);
+        await layoutFile.TryAppendAsync(Stream(1), await layoutFile.GetEntityTagAsync());
 
         // Would throw if a file stream was left open.
         await File.WriteAllBytesAsync(_path, [2]);
         File.Delete(_path);
     }
 
-    // Using the blob with a serializer
+    // Using the layout file with a serializer
 
     [Fact]
     public async Task SerializerSavesItsLayoutsToTheFile()
     {
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
 
         Assert.True(serializer.FoundNewLayouts);
         Assert.NotEmpty(await File.ReadAllBytesAsync(_path));
-        Assert.Equal(serializer.PrintKnownLayouts(), "// -------------\n// KNOWN LAYOUTS\n// -------------\n\n".ReplaceLineEndings() +
-            BonSerializer.PrintLayouts(await File.ReadAllBytesAsync(_path)).ReplaceLineEndings() + Environment.NewLine);
+        Assert.Equal(serializer.DescribeKnownLayouts(), "// -------------\n// KNOWN LAYOUTS\n// -------------\n\n".ReplaceLineEndings() +
+            BonSerializer.DescribeLayouts(await File.ReadAllBytesAsync(_path)).ReplaceLineEndings() + Environment.NewLine);
     }
 
     [Fact]
     public async Task SecondSerializerFindsAllLayoutsInTheFile()
     {
-        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
         var length = new FileInfo(_path).Length;
 
-        var second = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        var second = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
 
         Assert.False(second.FoundNewLayouts);
         Assert.Equal(length, new FileInfo(_path).Length);
         Assert.Equal(first.LayoutCount, second.LayoutCount);
-        Assert.Equal(first.PrintKnownLayouts(), second.PrintKnownLayouts());
+        Assert.Equal(first.DescribeKnownLayouts(), second.DescribeKnownLayouts());
     }
 
     [Fact]
     public async Task SerializersSharingAFileCanReadEachOthersMessages()
     {
-        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
-        var second = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
+        var second = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
 
         var bytes = first.Serialize(WithIDog);
 
@@ -270,7 +270,7 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     [Fact]
     public async Task SerializerLoadsLayoutsThatAnotherWriterAppended()
     {
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
         var layoutCount = serializer.LayoutCount;
         await File.WriteAllBytesAsync(_path, [.. await File.ReadAllBytesAsync(_path), .. GetClassV1Layout(layoutCount + 1)]);
 
@@ -282,7 +282,7 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     [Fact]
     public async Task LatestLayoutsCanBeLoadedByMultipleCallersAtTheSameTime()
     {
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
         var layoutCount = serializer.LayoutCount;
         await File.WriteAllBytesAsync(_path, [.. await File.ReadAllBytesAsync(_path), .. GetClassV1Layout(layoutCount + 1)]);
 
@@ -292,26 +292,26 @@ public sealed class FileSystemBlobTest : StorageTestBase, IDisposable
     }
 
     [Fact]
-    public async Task ReadOnlyBlobWithAllLayoutsWorks()
+    public async Task ReadOnlyLayoutFileWithAllLayoutsWorks()
     {
-        await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path));
+        await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path));
         var length = new FileInfo(_path).Length;
 
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemBlob(_path, readOnly: true));
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FileSystemLayoutFile(_path, readOnly: true));
 
         Assert.False(serializer.FoundNewLayouts);
         Assert.Equal(length, new FileInfo(_path).Length);
     }
 
     [Fact]
-    public async Task ReadOnlyBlobThatIsMissingLayoutsFails()
+    public async Task ReadOnlyLayoutFileThatIsMissingLayoutsFails()
     {
         // The file does not exist yet, so the serializer has layouts to save.
-        var blob = new FileSystemBlob(_path, readOnly: true);
+        var layoutFile = new FileSystemLayoutFile(_path, readOnly: true);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => BonSerializer.CreateAsync(new TestBonSerializerContext(), blob));
+            () => BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile));
 
-        Assert.Equal("This blob is read only.", exception.Message);
+        Assert.Equal("This layout file is read only.", exception.Message);
     }
 }

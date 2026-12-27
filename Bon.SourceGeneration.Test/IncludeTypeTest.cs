@@ -10,7 +10,7 @@ public sealed class IncludeTypeTest
         [BonObject] public sealed class Inner { [BonMember(1)] public int X { get; set; } }
         [BonObject] public sealed class Unused { [BonMember(1)] public int Y { get; set; } }
         [BonObject] public struct Struct { [BonMember(1)] public int Z { get; set; } }
-        [BonInclude(1, typeof(Circle))] public interface IShape;
+        [BonDerivedType(1, typeof(Circle))] public interface IShape;
         [BonObject] public sealed class Circle : IShape { [BonMember(1)] public int Radius { get; set; } }
         public enum Color { Red }
         [BonObject] public sealed class Node<T> { [BonMember(1)] public T? Value { get; set; } }

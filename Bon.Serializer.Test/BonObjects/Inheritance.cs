@@ -7,7 +7,7 @@ public abstract class EntityBase
 }
 
 [BonObject]
-[BonInclude(1, typeof(Vehicle))]
+[BonDerivedType(1, typeof(Vehicle))]
 public abstract class VehicleBase : EntityBase
 {
     [BonMember(3)] public string? Name { get; set; }
@@ -36,9 +36,9 @@ public abstract record class ShapeBase([property: BonMember(1)] string Color);
 public sealed record class Circle(string Color, [property: BonMember(2)] int Radius) : ShapeBase(Color);
 
 [BonObject]
-[BonInclude(1, typeof(IntPart))]
-[BonInclude(2, typeof(StringPart))]
-[BonInclude(3, typeof(EmptyPart))]
+[BonDerivedType(1, typeof(IntPart))]
+[BonDerivedType(2, typeof(StringPart))]
+[BonDerivedType(3, typeof(EmptyPart))]
 public abstract class Part
 {
     [BonMember(1)] public Part? Parent { get; set; }
@@ -62,9 +62,9 @@ public sealed class EmptyPart : Part;
 
 // The IDs are in a different order than the inheritance hierarchy.
 [BonObject]
-[BonInclude(1, typeof(Tool))]
-[BonInclude(2, typeof(CordlessDrill))]
-[BonInclude(3, typeof(Drill))]
+[BonDerivedType(1, typeof(Tool))]
+[BonDerivedType(2, typeof(CordlessDrill))]
+[BonDerivedType(3, typeof(Drill))]
 public interface ITool;
 
 [BonObject]

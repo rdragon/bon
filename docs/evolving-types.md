@@ -78,7 +78,7 @@ A number that is too large or too small becomes the largest or smallest value of
 
 ## Interfaces and abstract classes
 
-Implementations are matched by the ID of their `[BonInclude]` attribute.
+Implementations are matched by the ID of their `[BonDerivedType]` attribute.
 
 - You can add implementations. Old messages never contain them.
 - You can remove an implementation. Reading a message with the removed implementation gives `null`. The same happens when old code reads a message with an implementation it does not know.

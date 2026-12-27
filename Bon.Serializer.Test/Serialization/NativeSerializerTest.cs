@@ -114,7 +114,7 @@ public class NativeSerializerTest
     [Fact]
     public async Task NegativeZeroSurvivesNullableDoubleRoundTripThroughSerializer()
     {
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FakeBlob());
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FakeLayoutFile());
         var actual = serializer.Deserialize<double?>(serializer.Serialize<double?>(-0.0));
         Assert.True(double.IsNegative(actual!.Value));
     }

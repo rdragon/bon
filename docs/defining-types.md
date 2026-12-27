@@ -8,7 +8,7 @@ Bon only serializes what you explicitly mark. This page describes the attributes
 - [Inherited members](#inherited-members)
 - [Creating instances: setters and constructors](#creating-instances-setters-and-constructors)
 - [`[BonReservedMembers]`](#bonreservedmembers)
-- [Interfaces and abstract classes: `[BonInclude]`](#interfaces-and-abstract-classes-boninclude)
+- [Interfaces and abstract classes: `[BonDerivedType]`](#interfaces-and-abstract-classes-bonderivedtype)
 - [`OnDeserialized`](#ondeserialized)
 - [Enums](#enums)
 - [Generic types](#generic-types)
@@ -49,7 +49,7 @@ The rules for the type itself do not change: it still needs `[BonObject]`. A gen
 
 Put `[BonObject]` on every class, struct, record, interface, and (optionally, see [Enums](#enums)) enum that you want to serialize. The type must be `public` or `internal`.
 
-The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonInclude]`, or if it is listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. It needs `[BonObject]` as usual. Its serialized members must be public, and so must the constructor that Bon calls. Their setters must be public too, unless that constructor takes all serialized members (see [Creating instances](#creating-instances-setters-and-constructors)). Internal ones are enough if that project gives your project access with `[InternalsVisibleTo]`.
+The context only searches its own project for these types. A type in another project is included if a type of the context's project refers to it, directly or indirectly, through a serialized member or `[BonDerivedType]`, or if it is listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. It needs `[BonObject]` as usual. Its serialized members must be public, and so must the constructor that Bon calls. Their setters must be public too, unless that constructor takes all serialized members (see [Creating instances](#creating-instances-setters-and-constructors)). Internal ones are enough if that project gives your project access with `[InternalsVisibleTo]`.
 
 ## `[BonMember]`
 
@@ -85,7 +85,7 @@ class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   //
 ```
 
 - The base class only needs `[BonObject]` if you also serialize values as the base class itself.
-- A value must have exactly the declared type. If a member of type `Product` holds an instance of a class that derives from `Product`, then `Serialize` throws an `InvalidOperationException`, because the members of the derived class would be lost. To serialize different classes, declare the member as an [interface or abstract class](#interfaces-and-abstract-classes-boninclude).
+- A value must have exactly the declared type. If a member of type `Product` holds an instance of a class that derives from `Product`, then `Serialize` throws an `InvalidOperationException`, because the members of the derived class would be lost. To serialize different classes, declare the member as an [interface or abstract class](#interfaces-and-abstract-classes-bonderivedtype).
 - A class shares its member IDs with its base classes. Using the same ID in both is a compile error, and `[BonReservedMembers]` on a base class also applies to the derived classes. Adding a member to a base class adds it to every derived class, so leave room for new IDs.
 - If you override a member you do not need to repeat the attribute. If you do repeat it, the ID on the override is used. Putting `[BonIgnore]` on an override of a serialized member is a compile error.
 - Hiding a serialized member with `new` is a compile error, unless the new member has the same ID. In that case only the new member is serialized.
@@ -100,7 +100,7 @@ During deserialization Bon needs to create the object and fill its members. It d
 1. **Constructor with all members.** Bon looks for an accessible (public or internal) constructor that has exactly one parameter per serialized member (including [inherited members](#inherited-members)), with the same name and type. Parameter names are matched ignoring case (an exact match wins), so records with primary constructors work out of the box. If such a constructor exists, it is used, **even if all members have setters**. Members with the `required` keyword are also set through their setter after the constructor has run, unless the constructor is marked with `[SetsRequiredMembers]`. This is the same as what C# requires when you call the constructor yourself.
 2. **Empty constructor and setters.** Otherwise Bon needs an accessible parameterless constructor and an accessible setter (`set` or `init`) on every serialized member.
 
-If you want a compile error when the all-members constructor does not match, set `[BonObject(ForceNonEmptyConstructor = true)]`.
+If you want a compile error when the all-members constructor does not match, set `[BonObject(RequireAllMembersConstructor = true)]`.
 
 ```cs
 [BonObject]
@@ -124,14 +124,14 @@ class Customer { ... }   // using ID 3 or 5 on a member does not compile
 
 The attribute can be used on classes and structs.
 
-## Interfaces and abstract classes: `[BonInclude]`
+## Interfaces and abstract classes: `[BonDerivedType]`
 
 An interface or abstract class needs to list the implementations that can be serialized, each with an ID:
 
 ```cs
 [BonObject]
-[BonInclude(1, typeof(Cat))]
-[BonInclude(2, typeof(Dog))]
+[BonDerivedType(1, typeof(Cat))]
+[BonDerivedType(2, typeof(Dog))]
 interface IAnimal;
 
 [BonObject] record Cat([property: BonMember(1)] int Age) : IAnimal;
@@ -139,12 +139,12 @@ interface IAnimal;
 ```
 
 - The implementation must be a non-abstract class or struct that implements the interface (or derives from the abstract class), and must itself have `[BonObject]`.
-- `[BonInclude]` on a non-abstract class is a compile error.
+- `[BonDerivedType]` on a non-abstract class is a compile error.
 - IDs must be unique per interface, and each implementation can only be listed once. The same ID can be used on different interfaces.
 - The ID is written (as a variable-width integer) in front of every serialized value, so use small numbers.
 - The type you pass to `Serialize<T>` determines how the value is written. `serializer.Serialize<IAnimal>(cat)` writes an `IAnimal` and can be read as an `IAnimal`. `serializer.Serialize(cat)` writes a `Cat`, which cannot be read as an `IAnimal`. The same applies to members: declare the member as `IAnimal`.
 - Every class that you serialize as the interface or abstract class must be listed, also if it derives from a class that is already listed. Otherwise `Serialize` throws an `InvalidOperationException`.
-- Reading an implementation that the reader does not know (no `[BonInclude]` with that ID) gives `null`.
+- Reading an implementation that the reader does not know (no `[BonDerivedType]` with that ID) gives `null`.
 
 ## `OnDeserialized`
 
@@ -173,11 +173,11 @@ An enum that is used as a member of a `[BonObject]` type is picked up automatica
 
 Generic classes, structs, interfaces and abstract classes work, but only *closed* types that appear in at least one non-generic `[BonObject]` type, or in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context, can be serialized. If a serializable type has a member of type `Node<int>`, then `Node<int>` can be serialized, also on its own. `Node<long>` cannot, unless it appears somewhere as well. The same applies to types that are nested in a generic type, such as `Outer<int>.Color`.
 
-The `[BonInclude]` attributes of a generic interface or abstract class apply to every closed form that is used, so every listed type must be assignable to all of them. For example, a class that implements `IBox<Dog>` can also be used for `IBox<IAnimal>` if the interface is declared as `IBox<out T>`:
+The `[BonDerivedType]` attributes of a generic interface or abstract class apply to every closed form that is used, so every listed type must be assignable to all of them. For example, a class that implements `IBox<Dog>` can also be used for `IBox<IAnimal>` if the interface is declared as `IBox<out T>`:
 
 ```cs
 [BonObject]
-[BonInclude(1, typeof(IntBox))]
+[BonDerivedType(1, typeof(IntBox))]
 interface IBox<T>;
 
 [BonObject] record IntBox([property: BonMember(1)] int Value) : IBox<int>;

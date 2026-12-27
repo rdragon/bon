@@ -106,7 +106,7 @@ What each kind of type generates:
 | Type | Methods | What is written |
 | --- | --- | --- |
 | Class, struct | `Write` and `WriteNullable` | `Write` writes the members. `WriteNullable` writes `FF` for `null`, or `FE` and then calls `Write`. |
-| Interface, abstract class | one | `FF` for `null`, otherwise the ID from `[BonInclude]` followed by the members of the implementation, see [unions](#unions). |
+| Interface, abstract class | one | `FF` for `null`, otherwise the ID from `[BonDerivedType]` followed by the members of the implementation, see [unions](#unions). |
 | Enum | `Write` and `WriteNullable` | The underlying value, using the writer of the underlying type. |
 | Array, `List<T>`, other collections | one | `FF` for `null`, otherwise the count and the elements. |
 | Dictionary | one | `FF` for `null`, otherwise the count and for every entry the key and the value. |
@@ -126,16 +126,16 @@ A union is an interface or abstract class. Its generated writer is a `switch` ov
 switch (value)
 {
     case Cat obj when obj.GetType() == typeof(Cat):
-        IntSerializer.Write(writer, 1);   // the ID from [BonInclude]
+        IntSerializer.Write(writer, 1);   // the ID from [BonDerivedType]
         Write4(writer, obj);              // the non-nullable writer: no FE marker
         break;
 
     default:
-        throw new InvalidOperationException("Cannot serialize '...' as '...' because this type has not been registered via the [BonInclude] attribute.");
+        throw new InvalidOperationException("Cannot serialize '...' as '...' because this type has not been registered via the [BonDerivedType] attribute.");
 }
 ```
 
-The type has to match exactly. Otherwise a class that derives from `Cat` but that has no `[BonInclude]` attribute would be written as a `Cat`, and its own members would be lost. Structs have no such check. The members are written by the non-nullable writer of the implementation, because the ID already serves as the null/not-null marker.
+The type has to match exactly. Otherwise a class that derives from `Cat` but that has no `[BonDerivedType]` attribute would be written as a `Cat`, and its own members would be lost. Structs have no such check. The members are written by the non-nullable writer of the implementation, because the ID already serves as the null/not-null marker.
 
 ### Runtime writers
 

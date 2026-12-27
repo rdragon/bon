@@ -160,7 +160,7 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         """
         public class Outer
         {
-            [BonObject] [BonInclude(1, typeof(A))] private interface I { }
+            [BonObject] [BonDerivedType(1, typeof(A))] private interface I { }
             [BonObject] public sealed class A : I { [BonMember(1)] public int X { get; set; } }
         }
         """,
@@ -186,7 +186,7 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
             [BonObject] public sealed class A { [BonMember(1)] public {{type}} X { get; set; } = default!; }
             [BonObject] public sealed class B { [BonMember(1)] public int X { get; set; } }
             {{(type == "Dictionary<int, C>" ? "[BonObject] public sealed class C { [BonMember(1)] public A? X { get; set; } }" : "")}}
-            {{(type == "I" ? "[BonObject] [BonInclude(1, typeof(A))] public interface I { }" : "")}}
+            {{(type == "I" ? "[BonObject] [BonDerivedType(1, typeof(A))] public interface I { }" : "")}}
             """.Replace("class A {", type == "I" ? "class A : I {" : "class A {"));
 
         Assert.Equal(expected, result.GeneratedSources["Context.g.cs"].Contains("EnsureSufficientStack"));
@@ -194,7 +194,7 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
 
     [Fact]
     public void StructsImplementingInterface() => RequireSuccess("""
-        [BonObject] [BonInclude(1, typeof(A))] [BonInclude(2, typeof(B))] public interface I { }
+        [BonObject] [BonDerivedType(1, typeof(A))] [BonDerivedType(2, typeof(B))] public interface I { }
         [BonObject] public struct A : I { [BonMember(1)] public int X { get; set; } }
         [BonObject] public struct B : I { [BonMember(1)] public I? X { get; set; } }
         """);
@@ -224,7 +224,7 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
     public void AllKindsOfTypesNextToTypeWithNameOfNamespace(string name) => RequireSuccess($$"""
         [BonObject] public sealed class {{name}} { [BonMember(1)] public int X { get; set; } }
         [BonObject] public enum E { X }
-        [BonObject] [BonInclude(1, typeof(S))] [BonInclude(2, typeof(C))] public interface I { }
+        [BonObject] [BonDerivedType(1, typeof(S))] [BonDerivedType(2, typeof(C))] public interface I { }
         [BonObject] public struct S : I { [BonMember(1)] public int X { get; set; } }
         [BonObject] public sealed record C([property: BonMember(1)] Guid X, [property: BonMember(2)] DateTime? Y) : I;
         [BonObject] public sealed class G<T> { [BonMember(1)] public T X { get; set; } = default!; public enum Inner { X } }

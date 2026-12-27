@@ -33,7 +33,7 @@ namespace Bon.SourceGeneration.Definitions
     internal sealed class UnionMember : IMember
     {
         /// <summary>
-        /// The ID as defined in the BonInclude attribute.
+        /// The ID as defined in the BonDerivedType attribute.
         /// </summary>
         public int Id { get; }
 

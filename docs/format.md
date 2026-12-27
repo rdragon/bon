@@ -97,7 +97,7 @@ Example: `new Person { Age = 42 }` is `02 01` (header) + `FE 2A 00 00 00` (body)
 
 ### Interfaces and abstract classes
 
-A union starts with the ID from the `[BonInclude]` attribute of the implementation, as a [variable-width integer](#variable-width-integers) (`FF` for `null`). Then the members of the implementation follow, **without** the `FE` marker.
+A union starts with the ID from the `[BonDerivedType]` attribute of the implementation, as a [variable-width integer](#variable-width-integers) (`FF` for `null`). Then the members of the implementation follow, **without** the `FE` marker.
 
 Example: a `Cat` with `Age = 3` serialized as `IAnimal` where `Cat` has ID 1: `03 03` (`Union`, layout 3) + `01` (ID) + `03 00 00 00` (`Age`).
 
@@ -174,7 +174,7 @@ member = member_id + schema
 - `timestamp` is a variable-width integer. The first layout of every batch that is appended contains the UTC time in ticks, the other layouts of the batch contain `FF`. The timestamp is informational.
 - `layout_id`, `member_count` and `member_id` are variable-width integers. Layout IDs are consecutive and start at 1.
 - `schema` has the same format as in the message header. Custom types refer to another layout by ID, which is how recursive types are stored.
-- For a union, the members are the implementations: `member_id` is the ID from `[BonInclude]`.
+- For a union, the members are the implementations: `member_id` is the ID from `[BonDerivedType]`.
 - A layout does not contain a schema type. That is already in the header (or in the `schema` of the member that refers to the layout). So a struct and its nullable variant (`Record` and `NullableRecord`) share one layout.
 
 Two types with the same structure (the same member IDs with the same types) share a layout. Names are never stored.

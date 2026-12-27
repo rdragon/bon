@@ -10,7 +10,7 @@ public sealed class InheritanceTest : DiagnosticTestBase
     public async Task ManyDerivedClassesWithRecursiveBaseMember()
     {
         var ids = Enumerable.Range(1, 30).ToArray();
-        var includes = string.Concat(ids.Select(id => $"[BonInclude({id}, typeof(C{id}))] "));
+        var includes = string.Concat(ids.Select(id => $"[BonDerivedType({id}, typeof(C{id}))] "));
         var classes = ids.Select(id => $"[BonObject] public sealed class C{id} : Node {{ [BonMember(2)] public int X {{ get; set; }} }}");
         var code = $$"""
             [BonObject] {{includes}}
@@ -70,7 +70,7 @@ public sealed class InheritanceTest : DiagnosticTestBase
 
     [Fact]
     public void OverrideWithMoreSpecificTypeUsesThatType() => RequireSuccess("""
-        [BonObject, BonInclude(1, typeof(Dog))] public abstract class Animal { }
+        [BonObject, BonDerivedType(1, typeof(Dog))] public abstract class Animal { }
         [BonObject] public sealed class Dog : Animal { }
         public abstract class Base { [BonMember(1)] public abstract Animal X { get; } }
         [BonObject] public sealed class A(Dog x) : Base { public override Dog X { get; } = x; }

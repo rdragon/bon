@@ -202,7 +202,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             method.Add($"default:");
-            method.Add($"throw new global::System.InvalidOperationException($\"Cannot serialize '{{value.GetType()}}' as '{{typeof({definition.Type})}}' because this type has not been registered via the [BonInclude] attribute.\");");
+            method.Add($"throw new global::System.InvalidOperationException($\"Cannot serialize '{{value.GetType()}}' as '{{typeof({definition.Type})}}' because this type has not been registered via the [BonDerivedType] attribute.\");");
             method.Add("}");
 
             AddMethod(method);

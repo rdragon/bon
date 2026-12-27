@@ -12,13 +12,13 @@ The source generator reports problems with your types as compiler errors with an
 | ID | Message (abbreviated) | Fix |
 | --- | --- | --- |
 | BON1124 | Type should be public or internal. | Make the type `public` or `internal`. Nested private types are not supported. |
-| BON1761 | Type must have a `BonObjectAttribute`. | A type that you use as a member type, or in `[BonInclude]`, needs `[BonObject]`. Types that Bon does not support at all, such as `SortedSet<T>` or `Uri`, end up here as well. |
+| BON1761 | Type must have a `BonObjectAttribute`. | A type that you use as a member type, or in `[BonDerivedType]`, needs `[BonObject]`. Types that Bon does not support at all, such as `SortedSet<T>` or `Uri`, end up here as well. |
 | BON2085 | The `BonMember` attribute cannot be used on static members. | Remove `[BonMember]`, or make the member an instance member. This also applies to `const` fields. |
 | BON2677 | The class does not have an accessible empty constructor nor a constructor with the correct parameter names and types. | Add a parameterless constructor, or a constructor with one parameter per serialized member (same name, same type). See [Creating instances](defining-types.md#creating-instances-setters-and-constructors). |
-| BON3183 | Multiple IDs for type `X` of interface `Y` found. | List an implementation once in the `[BonInclude]` attributes. |
+| BON3183 | Multiple IDs for type `X` of interface `Y` found. | List an implementation once in the `[BonDerivedType]` attributes. |
 | BON3348 | The `BonMember` attribute can only be used on public or internal members. | Make the member public or internal. If it is declared in another project, make it public or use `[InternalsVisibleTo]`. |
-| BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonInclude]` attribute. For a [generic interface](defining-types.md#generic-types), the type must be assignable to every closed form that is used, such as `X<int>`. |
-| BON4052 | The `BonInclude` attribute can only be used on interfaces and abstract classes. | Make the class abstract, or remove the attribute. |
+| BON3974 | The type must be a non-abstract class or struct implementing `X`. | Fix the type in the `[BonDerivedType]` attribute. For a [generic interface](defining-types.md#generic-types), the type must be assignable to every closed form that is used, such as `X<int>`. |
+| BON4052 | The `BonDerivedType` attribute can only be used on interfaces and abstract classes. | Make the class abstract, or remove the attribute. |
 | BON4471 | Member cannot be serialized because it is hidden. | A member hides a serialized member of a base class. Rename one of them, or give the new member the same ID to replace the inherited one. |
 | BON5347 | Negative member IDs are not supported. | Use IDs of 0 or more. |
 | BON5713 | Member does not have an accessible getter. | Add a public or internal `get` accessor. If the member is declared in another project, make the getter public or use `[InternalsVisibleTo]`. |
@@ -27,11 +27,11 @@ The source generator reports problems with your types as compiler errors with an
 | BON6948 | Multiple members with ID `n` found. | Give every member of the type a unique ID. |
 | BON7305 | The type in the `BonIncludeType` attribute must have type arguments. | Use a closed type, such as `typeof(Node<int>)` instead of `typeof(Node<>)`. |
 | BON7436 | The class cannot be nested in another type or have type parameters. | Move the class marked with `[BonSerializerContext]` out of the other type, or remove its type parameters. |
-| BON8275 | `BonInclude` attribute with a negative ID. | Use IDs of 0 or more. |
+| BON8275 | `BonDerivedType` attribute with a negative ID. | Use IDs of 0 or more. |
 | BON8468 | Cannot handle type. | The type is of a kind that Bon cannot handle. Use a supported type for the member. |
 | BON8791 | The `required` keyword is not allowed on an ignored member. | Add `[BonMember]` or remove `required`. For a member of a base class you can also mark the constructor with `[SetsRequiredMembers]`. |
-| BON8876 | The interface or abstract class must have at least one `BonInclude` attribute. | Add `[BonInclude(id, typeof(Implementation))]`. |
-| BON8958 | Multiple members with ID `n` for interface `X` found. | Give every `[BonInclude]` on the type a unique ID. |
+| BON8876 | The interface or abstract class must have at least one `BonDerivedType` attribute. | Add `[BonDerivedType(id, typeof(Implementation))]`. |
+| BON8958 | Multiple members with ID `n` for interface `X` found. | Give every `[BonDerivedType]` on the type a unique ID. |
 | BON9622 | The class must be a partial class. | Add `partial` to the class marked with `[BonSerializerContext]`. |
 | BON9778 | A member cannot have both a `BonMember` and a `BonIgnore` attribute. | Remove one. |
 | BON9999 | An unexpected exception in the generator, with its stack trace. | This is a bug in Bon. |
@@ -53,12 +53,12 @@ The source generator reports problems with your types as compiler errors with an
 | --- | --- | --- |
 | `InvalidOperationException` | No writer for `X` could be constructed. Perhaps this type is missing a `[BonObject]` attribute, or a `[BonIncludeType]` attribute on the serializer context? | You serialized a type that Bon does not know. It lacks `[BonObject]`, it is in another project and no type of the context's project refers to it, it is `object`, or it is a generic type that does not occur in a `[BonObject]` type in a closed form. For a type in another project or a generic type, add [`[BonIncludeType(typeof(X))]`](defining-types.md#including-other-types-bonincludetype) to the context. |
 | `InvalidOperationException` | No schema for type `X` found. Perhaps this type is missing a `[BonObject]` attribute, or a `[BonIncludeType]` attribute on the serializer context? | You deserialized to a type that Bon does not know, for the same reasons as above, or to a collection type that is not [supported](defining-types.md#supported-types), such as `SortedSet<T>`. |
-| `InvalidOperationException` | Cannot serialize `X` as `Y` because this type has not been registered via the `[BonInclude]` attribute. | Add `[BonInclude(id, typeof(X))]` to `Y`. This is also needed if a base class of `X` is already listed. |
-| `InvalidOperationException` | Cannot serialize `X` as `Y` because the members of the derived class would be lost. | The value is an instance of a class that derives from the declared, non-abstract class `Y`. Use an [interface or abstract class](defining-types.md#interfaces-and-abstract-classes-boninclude) that lists both classes instead of `Y`. |
+| `InvalidOperationException` | Cannot serialize `X` as `Y` because this type has not been registered via the `[BonDerivedType]` attribute. | Add `[BonDerivedType(id, typeof(X))]` to `Y`. This is also needed if a base class of `X` is already listed. |
+| `InvalidOperationException` | Cannot serialize `X` as `Y` because the members of the derived class would be lost. | The value is an instance of a class that derives from the declared, non-abstract class `Y`. Use an [interface or abstract class](defining-types.md#interfaces-and-abstract-classes-bonderivedtype) that lists both classes instead of `Y`. |
 | `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` does not have `[BonSerializerContext]`, or the generator did not run. |
 | `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [layout file](layout-file.md). |
-| `InvalidOperationException` | This blob is read only. | The blob is the [layout file](layout-file.md). A `FileSystemBlob` with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
-| `InvalidOperationException` | Blob has decreased in size. | The blob is the [layout file](layout-file.md). It was replaced by a smaller one. Restore the latest version. |
+| `InvalidOperationException` | This layout file is read only. | A [`FileSystemLayoutFile`](layout-file.md#filesystemlayoutfile) with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
+| `InvalidOperationException` | The layout file has decreased in size. | The [layout file](layout-file.md) was replaced by a smaller one. Restore the latest version. |
 | `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the layout file lost the race against other writers. Retry. |
 | `DeserializationFailedException` | n bytes were not read. | The `byte[]` contains more than one message, or trailing data. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
@@ -106,21 +106,23 @@ The copy contains the same values, but not always the same bytes: a `float?` is 
 
 Layouts that the serializer does not know throw an exception. Call `LoadLatestLayoutsAsync` first if the message comes from another application.
 
-### `PrintHeader`, `PrintBody`, `PrintSchema`
+### `DescribeHeader`, `DescribeBody`, `DescribeSchema`
+
+These methods return a description as a string:
 
 ```cs
-Console.WriteLine(serializer.PrintHeader(bytes));
+Console.WriteLine(serializer.DescribeHeader(bytes));
 // Header
 // Length       2
 // Hexadecimal  02 01
 // Formatted    Record_1?
 
-Console.WriteLine(serializer.PrintBody(bytes));
+Console.WriteLine(serializer.DescribeBody(bytes));
 // Body
 // Length       5
 // Hexadecimal  FE 2A 00 00 00
 
-Console.WriteLine(serializer.PrintSchema(bytes));
+Console.WriteLine(serializer.DescribeSchema(bytes));
 // // ---------
 // // Record_1?
 // // ---------
@@ -132,16 +134,16 @@ Console.WriteLine(serializer.PrintSchema(bytes));
 // Record_1?
 ```
 
-- `PrintHeader(bytes, multiLineFormatting: true)` prints the schema over multiple lines.
-- `PrintSchema(bytes, printFullSchema: false)` prints only the top-level schema on one line (`Record_1?`), without the classes it refers to.
-- `PrintSchema<T>()` prints the schema that the serializer uses for type `T`.
+- `DescribeHeader(bytes, multiLineFormatting: true)` spreads the schema over multiple lines.
+- `DescribeSchema(bytes, fullSchema: false)` returns only the top-level schema on one line (`Record_1?`), without the classes it refers to.
+- `DescribeSchema<T>()` describes the schema that the serializer uses for type `T`.
 
 `Record_1?` means: the schema type `Record`, layout 1, nullable. Names are generated, because the real names are not stored.
 
-### `PrintKnownLayouts`, `PrintKnownSchemas`, `PrintLayouts`
+### `DescribeKnownLayouts`, `DescribeKnownSchemas`, `DescribeLayouts`
 
-- `serializer.PrintKnownLayouts()` prints all layouts that the serializer has loaded.
-- `serializer.PrintKnownSchemas()` prints the schemas that the serializer has built for your types. It accepts an optional filter.
-- `BonSerializer.PrintLayouts(byte[] blob)` prints the contents of a layout file without needing a serializer.
+- `serializer.DescribeKnownLayouts()` describes all layouts that the serializer has loaded.
+- `serializer.DescribeKnownSchemas()` describes the schemas that the serializer has built for your types. It accepts an optional filter.
+- `BonSerializer.DescribeLayouts(byte[] layoutFile)` describes the contents of a layout file without needing a serializer.
 
-The hexadecimal output of `PrintHeader` and `PrintBody` can be decoded with [the BON format](format.md).
+The hexadecimal output of `DescribeHeader` and `DescribeBody` can be decoded with [the BON format](format.md).

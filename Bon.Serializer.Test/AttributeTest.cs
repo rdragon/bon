@@ -7,7 +7,7 @@ public class AttributeTest
     public void Run()
     {
         Assert.NotNull(new BonMemberAttribute(1));
-        Assert.NotNull(new BonIncludeAttribute(1, typeof(bool)));
+        Assert.NotNull(new BonDerivedTypeAttribute(1, typeof(bool)));
         Assert.NotNull(new BonIncludeTypeAttribute(typeof(bool)));
         Assert.NotNull(new BonReservedMembersAttribute(1, 2));
     }

@@ -3,7 +3,7 @@
 public class RecursiveLayoutFromStorageTest : BonSerializerTestBase
 {
     /// <summary>
-    /// By using such a large member ID there is practically no chance that the layout returned by <see cref="GetBlobBytes"/>
+    /// By using such a large member ID there is practically no chance that the layout returned by <see cref="GetLayoutFileBytes"/>
     /// already exists somewhere in the source code.
     /// </summary>
     private const int MemberId = 295764629;
@@ -12,7 +12,7 @@ public class RecursiveLayoutFromStorageTest : BonSerializerTestBase
     private const int Value1 = 355375878;
     private const int Value2 = 671172479;
 
-    public RecursiveLayoutFromStorageTest() : base(new FakeBlob { Bytes = GetBlobBytes() }) { }
+    public RecursiveLayoutFromStorageTest() : base(new FakeLayoutFile { Bytes = GetLayoutFileBytes() }) { }
 
     /// <summary>
     /// Test whether a recursive type that was serialized using a schema that cannot be found via the source generation context but only
@@ -20,7 +20,7 @@ public class RecursiveLayoutFromStorageTest : BonSerializerTestBase
     /// </summary>
     [Fact] public void Run() => Assert.Equal(InstanceV2, GetSerializationResult(GetInstanceV1Bytes()).DeserializeSlow<ClassV2>());
 
-    private static byte[] GetBlobBytes()
+    private static byte[] GetLayoutFileBytes()
     {
         var memberA = new SchemaMember(2, Schema.Create(SchemaType.NullableRecord, layoutId: LayoutId));
         var memberB = new SchemaMember(MemberId, Schema.Int);

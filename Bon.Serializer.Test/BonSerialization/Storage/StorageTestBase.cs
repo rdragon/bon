@@ -1,6 +1,6 @@
 ﻿namespace Bon.Serializer.Test.BonSerialization.Storage;
 
-public class StorageTestBase(FakeBlob? blob = null) : BonSerializerTestBase(blob)
+public class StorageTestBase(FakeLayoutFile? layoutFile = null) : BonSerializerTestBase(layoutFile)
 {
     /// <summary>
     /// By using such a large member ID there is practically no chance that the schema returned by <see cref="GetClassV1Layout"/>

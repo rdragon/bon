@@ -145,7 +145,7 @@ public sealed record class WithRequiredAndConstructor(string? String, int Int)
 public sealed record class ChildClass([property: BonMember(1)] int Int1) : ParentClass;
 
 [BonObject]
-[BonInclude(1, typeof(ChildClass))]
+[BonDerivedType(1, typeof(ChildClass))]
 public abstract record class ParentClass;
 
 [BonObject]

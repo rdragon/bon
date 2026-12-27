@@ -36,7 +36,7 @@ A fast and compact binary serializer for C#.
 4. Create a serializer and use it:
 
    ```cs
-   BonSerializer serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new FileSystemBlob());
+   BonSerializer serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new FileSystemLayoutFile());
    byte[] bytes = serializer.Serialize(new Person { Age = 42 });
    Person? person = serializer.Deserialize<Person>(bytes);
    Console.WriteLine(person?.Age); // 42
@@ -52,7 +52,7 @@ A message consists of a **header** and a **body**. The body contains the raw val
 
 To keep the header small, Bon does not store the structure of your types in the message. It stores it once, in the **layout file** (the `layouts` file above), and the header only refers to it by number. Every time you start a serializer, Bon compares your types to the contents of the file and appends the structures that are new. The file only grows. Types are identified by their member IDs and member types, never by their names.
 
-This has one major consequence: **the layout file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemBlob` stores it in a file on disk, `AzureBlob` in Azure Blob Storage, and you can implement `IBlob` for something else. See [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md).
+This has one major consequence: **the layout file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemLayoutFile` stores it in a file on disk, `AzureLayoutFile` in Azure Blob Storage, and you can implement `ILayoutFile` for something else. See [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md).
 
 Typical sizes of values in the body (more in [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md)):
 
@@ -88,8 +88,8 @@ Interfaces and abstract classes list their implementations:
 
 ```cs
 [BonObject]
-[BonInclude(1, typeof(Cat))]
-[BonInclude(2, typeof(Dog))]
+[BonDerivedType(1, typeof(Cat))]
+[BonDerivedType(2, typeof(Dog))]
 interface IAnimal;
 
 [BonObject] record Cat([property: BonMember(1)] int Age) : IAnimal;

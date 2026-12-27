@@ -3,11 +3,11 @@
 namespace Bon.Serializer;
 
 /// <summary>
-/// Uses the file system to store the blob.
+/// Stores the layout file as a file on disk.
 /// </summary>
-/// <param name="path">Path to a file that will store the contents of the blob.</param>
-/// <param name="readOnly">If true then an exception will be thrown if data needs to be saved to the blob.</param>
-public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IBlob
+/// <param name="path">Path to the layout file.</param>
+/// <param name="readOnly">If true then an exception will be thrown if data needs to be saved to the layout file.</param>
+public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false) : ILayoutFile
 {
     protected readonly string _path = path;
 
@@ -15,7 +15,7 @@ public class FileSystemBlob(string path = "layouts", bool readOnly = false) : IB
     {
         if (readOnly)
         {
-            throw new InvalidOperationException("This blob is read only.");
+            throw new InvalidOperationException("This layout file is read only.");
         }
 
         using var fileStream = GetFileStream(forAppending: true);

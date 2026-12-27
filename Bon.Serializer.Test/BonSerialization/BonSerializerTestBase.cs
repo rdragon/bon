@@ -13,13 +13,13 @@ public class BonSerializerTestBase
     public const int DogId = 86;
     public const int CatId = 44;
 
-    public FakeBlob Blob { get; }
+    public FakeLayoutFile LayoutFile { get; }
     public BonSerializer BonSerializer { get; }
 
-    public BonSerializerTestBase(FakeBlob? blob = null)
+    public BonSerializerTestBase(FakeLayoutFile? layoutFile = null)
     {
-        Blob = blob ?? new FakeBlob();
-        BonSerializer = BonSerializer.CreateAsync(new TestBonSerializerContext(), Blob).Result;
+        LayoutFile = layoutFile ?? new FakeLayoutFile();
+        BonSerializer = BonSerializer.CreateAsync(new TestBonSerializerContext(), LayoutFile).Result;
     }
 
     public static EmptyClass EmptyClass => new();
@@ -487,7 +487,7 @@ public class BonSerializerTestBase
 
     public int GetLayoutId<T>() => BonSerializer.GetSchema(typeof(T)).LayoutId;
 
-    public string PrintSchema<T>() => BonSerializer.PrintSchema<T>();
+    public string DescribeSchema<T>() => BonSerializer.DescribeSchema<T>();
 
     protected void RequireSameSerialization<T1, T2>(T1 expected, T2 actual, BonSerializerOptions? expectedValueOptions = null) =>
         Assert.Equal(Serialize(expected, expectedValueOptions), Serialize(actual));

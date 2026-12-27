@@ -9,26 +9,26 @@ public sealed class MutualRecursionTest
     [Fact]
     public async Task TheLayoutIsFoundAgainInEveryRun()
     {
-        var blob = new FakeBlob();
-        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
-        var bytes = blob.Bytes;
+        var layoutFile = new FakeLayoutFile();
+        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
+        var bytes = layoutFile.Bytes;
 
         Assert.True(first.FoundNewLayouts);
 
         for (int i = 0; i < 3; i++)
         {
-            var next = await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
+            var next = await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
 
             Assert.False(next.FoundNewLayouts);
             Assert.Equal(first.LayoutCount, next.LayoutCount);
-            Assert.Equal(bytes, blob.Bytes);
+            Assert.Equal(bytes, layoutFile.Bytes);
         }
     }
 
     [Fact]
     public async Task BothTypesHaveTheSameLayout()
     {
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FakeBlob());
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new FakeLayoutFile());
 
         Assert.Equal(serializer.GetSchema(typeof(MutualA)).LayoutId, serializer.GetSchema(typeof(MutualB)).LayoutId);
     }
@@ -36,9 +36,9 @@ public sealed class MutualRecursionTest
     [Fact]
     public async Task ValuesCanBeRoundTripped()
     {
-        var blob = new FakeBlob();
-        await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
+        var layoutFile = new FakeLayoutFile();
+        await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
         var value = new MutualA { B = new MutualB { A = new MutualA() } };
 
         var result = serializer.Deserialize<MutualA>(serializer.Serialize(value));
@@ -53,17 +53,17 @@ public sealed class MutualRecursionTest
     [Fact]
     public async Task DuplicateLayoutsInTheStorageAreAccepted()
     {
-        var blob = new FakeBlob();
-        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
+        var layoutFile = new FakeLayoutFile();
+        var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
         var layoutId = first.GetSchema(typeof(MutualA)).LayoutId;
         var duplicate = new Layout(first.LayoutCount + 1, [new SchemaMember(1, Schema.Create(SchemaType.NullableRecord, null, first.LayoutCount + 1))]);
         var stream = new MemoryStream();
         var writer = new BinaryWriter(stream);
         IntSerializer.WriteNull(writer);
         new LayoutWriter(writer).Write(duplicate);
-        blob.Bytes = [.. blob.Bytes, .. stream.ToArray()];
+        layoutFile.Bytes = [.. layoutFile.Bytes, .. stream.ToArray()];
 
-        var second = await BonSerializer.CreateAsync(new TestBonSerializerContext(), blob);
+        var second = await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
 
         Assert.False(second.FoundNewLayouts);
         Assert.Equal(first.LayoutCount + 1, second.LayoutCount);

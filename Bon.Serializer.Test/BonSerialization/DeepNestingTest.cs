@@ -30,8 +30,8 @@ public sealed class DeepNestingTest : BonSerializerTestBase
 
         RequireFailure(() => BonSerializer.Deserialize<int>(bytes));
         RequireFailure(() => BonSerializer.BonToJson(bytes));
-        RequireFailure(() => BonSerializer.PrintHeader(bytes));
-        RequireFailure(() => BonSerializer.PrintSchema(bytes));
+        RequireFailure(() => BonSerializer.DescribeHeader(bytes));
+        RequireFailure(() => BonSerializer.DescribeSchema(bytes));
     }
 
     [Fact]

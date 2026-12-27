@@ -433,7 +433,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     symbol);
             }
 
-            if (bonObjectAttribute.TryGetNamedArgumentValue<bool>("ForceNonEmptyConstructor"))
+            if (bonObjectAttribute.TryGetNamedArgumentValue<bool>("RequireAllMembersConstructor"))
             {
                 throw new SourceGenerationException(
                     $"The class '{symbol}' does not have an accessible constructor with the correct parameter names and types.",

@@ -2,7 +2,7 @@
 
 partial class BonSerializer
 {
-    public string PrintKnownLayouts()
+    public string DescribeKnownLayouts()
     {
         var builder = new StringBuilder();
         builder.AppendLine("// -------------");
@@ -13,7 +13,7 @@ partial class BonSerializer
         return builder.ToString();
     }
 
-    public string PrintKnownSchemas(Predicate<Schema>? filter = null)
+    public string DescribeKnownSchemas(Predicate<Schema>? filter = null)
     {
         var schemas = _schemaStore.Schemas.Where(pair => filter is null || filter(pair.Value));
         var builder = new StringBuilder();
@@ -25,52 +25,52 @@ partial class BonSerializer
         return builder.ToString();
     }
 
-    public static string PrintLayouts(byte[] blob)
+    public static string DescribeLayouts(byte[] layoutFile)
     {
         var store = new LayoutStore();
-        var reader = new LayoutReader(store, new BinaryReader(new MemoryStream(blob)), true);
+        var reader = new LayoutReader(store, new BinaryReader(new MemoryStream(layoutFile)), true);
         reader.ReadManyLayouts();
         return new FullSchemaPrinter().Print(store.Layouts);
     }
 
     /// <summary>
-    /// Prints the schema of the provided message.
+    /// Returns a description of the schema of the provided message.
     /// </summary>
-    /// <param name="message">The message to print the schema of.</param>
-    /// <param name="printFullSchema">
-    /// Whether to also print all inner schemas found in the schema.
-    /// If false then the printing stops at custom schemas.
-    /// Instead of their members, only their layout IDs are printed.
-    /// If true then the schemas are printed in C# syntax (with class names including the schema type and layout ID).
+    /// <param name="message">The message to describe the schema of.</param>
+    /// <param name="fullSchema">
+    /// Whether to also include all inner schemas found in the schema.
+    /// If false then the description stops at custom schemas.
+    /// Instead of their members, only their layout IDs are included.
+    /// If true then the schemas are written in C# syntax (with class names including the schema type and layout ID).
     /// </param>
-    public string PrintSchema(byte[] message, bool printFullSchema = true)
+    public string DescribeSchema(byte[] message, bool fullSchema = true)
     {
         var reader = new BinaryReader(new MemoryStream(message));
-        return PrintSchema(ReadSchema(reader), printFullSchema);
+        return DescribeSchema(ReadSchema(reader), fullSchema);
     }
 
-    private static string PrintSchema(Schema schema, bool printFullSchema)
+    private static string DescribeSchema(Schema schema, bool fullSchema)
     {
-        return printFullSchema ? new FullSchemaPrinter().Print(schema) : LimitedSchemaPrinter.PrintSingleLine(schema);
+        return fullSchema ? new FullSchemaPrinter().Print(schema) : LimitedSchemaPrinter.PrintSingleLine(schema);
     }
 
     /// <summary>
-    /// Prints the schema corresponding to the given type.
+    /// Returns a description of the schema corresponding to the given type.
     /// </summary>
-    /// <param name="printFullSchema">
-    /// Whether to also print all inner schemas found in the schema.
-    /// If false then the printing stops at custom schemas.
-    /// Instead of their members, only their layout IDs are printed.
-    /// If true then the schemas are printed in C# syntax (with class names including the schema type and layout ID).
+    /// <param name="fullSchema">
+    /// Whether to also include all inner schemas found in the schema.
+    /// If false then the description stops at custom schemas.
+    /// Instead of their members, only their layout IDs are included.
+    /// If true then the schemas are written in C# syntax (with class names including the schema type and layout ID).
     /// </param>
-    public string PrintSchema<T>(bool printFullSchema = true) => PrintSchema(_schemaStore.GetOrAddSchema(typeof(T)), printFullSchema);
+    public string DescribeSchema<T>(bool fullSchema = true) => DescribeSchema(_schemaStore.GetOrAddSchema(typeof(T)), fullSchema);
 
     /// <summary>
-    /// Prints the header of the provided message.
+    /// Returns a description of the header of the provided message.
     /// </summary>
-    /// <param name="message">The message to print the header of.</param>
-    /// <param name="multiLineFormatting">Whether to print the schema in a multi-line format.</param>
-    public string PrintHeader(byte[] message, bool multiLineFormatting = false)
+    /// <param name="message">The message to describe the header of.</param>
+    /// <param name="multiLineFormatting">Whether to write the schema in a multi-line format.</param>
+    public string DescribeHeader(byte[] message, bool multiLineFormatting = false)
     {
         var reader = new BinaryReader(new MemoryStream(message));
         var schema = ReadSchema(reader);
@@ -96,9 +96,9 @@ partial class BonSerializer
     }
 
     /// <summary>
-    /// Prints the body of the provided message.
+    /// Returns a description of the body of the provided message.
     /// </summary>
-    public string PrintBody(byte[] message)
+    public string DescribeBody(byte[] message)
     {
         var reader = new BinaryReader(new MemoryStream(message));
         ReadSchema(reader);

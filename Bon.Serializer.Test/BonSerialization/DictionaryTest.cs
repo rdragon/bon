@@ -57,19 +57,19 @@ public sealed class DictionaryTest : BonSerializerTestBase
         DeserializeSlow(new (int, int)?[] { (1, 2), null }, new Dictionary<int, int> { [1] = 2, [0] = 0 });
 
     [Fact]
-    public void PrintsSchemaAsArrayOfTuples()
+    public void DescribesSchemaAsArrayOfTuples()
     {
         var expected = $"(int, Record_{GetLayoutId<Dog>()}?)[]";
 
-        Assert.Equal(expected, BonSerializer.PrintSchema<Dictionary<int, Dog>>(printFullSchema: false));
-        Assert.Equal(expected, BonSerializer.PrintSchema<IDictionary<int, Dog>>(printFullSchema: false));
-        Assert.Equal(expected, BonSerializer.PrintSchema<IReadOnlyDictionary<int, Dog>>(printFullSchema: false));
+        Assert.Equal(expected, BonSerializer.DescribeSchema<Dictionary<int, Dog>>(fullSchema: false));
+        Assert.Equal(expected, BonSerializer.DescribeSchema<IDictionary<int, Dog>>(fullSchema: false));
+        Assert.Equal(expected, BonSerializer.DescribeSchema<IReadOnlyDictionary<int, Dog>>(fullSchema: false));
     }
 
     [Fact]
-    public void PrintsFullSchemaAsArrayOfTuples()
+    public void DescribesFullSchemaAsArrayOfTuples()
     {
-        var text = BonSerializer.PrintSchema<WithDictionary>();
+        var text = BonSerializer.DescribeSchema<WithDictionary>();
 
         Assert.Contains($"(int, Record_{GetLayoutId<Dog>()}?)[]? Member_1", text);
     }

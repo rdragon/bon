@@ -1,9 +1,9 @@
 namespace Bon.Serializer.Test;
 
 /// <summary>
-/// Wraps a blob to count the calls and, optionally, to pause <see cref="LoadToAsync"/> until the test lets it continue.
+/// Wraps a layout file to count the calls and, optionally, to pause <see cref="LoadToAsync"/> until the test lets it continue.
 /// </summary>
-public sealed class RecordingBlob(IBlob inner) : IBlob
+public sealed class RecordingLayoutFile(ILayoutFile inner) : ILayoutFile
 {
     public int LoadCount { get; private set; }
     public int EntityTagCount { get; private set; }

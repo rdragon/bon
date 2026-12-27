@@ -21,7 +21,7 @@ public sealed class SameSchemaTest : BonSerializerTestBase
     [Fact] public void GenericClass() => RequireSameSchema<Dog, GenericClass<int>>();
     [Fact] public void WithGenericClass() => RequireSameSchema<WithDog, WithGenericClass>();
 
-    private void RequireSameSchema<T1, T2>() => Assert.Equal(PrintSchema<T1>(), PrintSchema<T2>());
+    private void RequireSameSchema<T1, T2>() => Assert.Equal(DescribeSchema<T1>(), DescribeSchema<T2>());
 
-    private void RequireDifferentSchema<T1, T2>() => Assert.NotEqual(PrintSchema<T1>(), PrintSchema<T2>());
+    private void RequireDifferentSchema<T1, T2>() => Assert.NotEqual(DescribeSchema<T1>(), DescribeSchema<T2>());
 }

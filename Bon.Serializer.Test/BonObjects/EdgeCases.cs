@@ -4,8 +4,8 @@ namespace Bon.Serializer.Test.BonObjects;
 /// An interface that is implemented by structs.
 /// </summary>
 [BonObject]
-[BonInclude(1, typeof(Square))]
-[BonInclude(2, typeof(Disc))]
+[BonDerivedType(1, typeof(Square))]
+[BonDerivedType(2, typeof(Disc))]
 public interface IShape;
 
 [BonObject] public readonly record struct Square([property: BonMember(1)] int Size) : IShape;
@@ -15,8 +15,8 @@ public interface IShape;
 /// A later version of <see cref="IShape"/>. The members of the implementations have another type.
 /// </summary>
 [BonObject]
-[BonInclude(1, typeof(SquareV2))]
-[BonInclude(2, typeof(DiscV2))]
+[BonDerivedType(1, typeof(SquareV2))]
+[BonDerivedType(2, typeof(DiscV2))]
 public interface IShapeV2;
 
 [BonObject] public readonly record struct SquareV2([property: BonMember(1)] long Size) : IShapeV2;

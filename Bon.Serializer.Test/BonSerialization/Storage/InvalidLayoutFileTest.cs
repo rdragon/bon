@@ -1,6 +1,6 @@
 ﻿namespace Bon.Serializer.Test.BonSerialization.Storage;
 
-public class InvalidBlobTest : BonSerializerTestBase
+public class InvalidLayoutFileTest : BonSerializerTestBase
 {
     private const byte Timestamp = 255;
     private const byte LayoutId = 1;
@@ -41,8 +41,8 @@ public class InvalidBlobTest : BonSerializerTestBase
 
     private static void Run(byte[] bytes, string expectedSubstring)
     {
-        var blob = new FakeBlob { Bytes = bytes };
-        var exception = Assert.ThrowsAny<Exception>(() => BonSerializer.CreateAsync(new TestBonSerializerContext(), blob).Result);
+        var layoutFile = new FakeLayoutFile { Bytes = bytes };
+        var exception = Assert.ThrowsAny<Exception>(() => BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile).Result);
         var inner = Assert.IsType<DeserializationFailedException>(exception.InnerException ?? exception);
         Assert.Contains(expectedSubstring, inner.Message);
     }

@@ -1,7 +1,7 @@
 ﻿
 namespace Bon.Serializer;
 
-public class InMemoryBlob : IBlob
+public class InMemoryLayoutFile : ILayoutFile
 {
     protected readonly MemoryStream _stream = new();
 

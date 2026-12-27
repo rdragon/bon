@@ -90,9 +90,9 @@ public sealed class EdgeCasesTest : BonSerializerTestBase
     }
 
     [Fact]
-    public void PrintSchemaOfNumbersPrintsTheirOwnSchema()
+    public void DescribeSchemaOfNumbersReturnsTheirOwnSchema()
     {
-        Assert.Equal("int", BonSerializer.PrintSchema<int>(false));
-        Assert.Equal("ulong", BonSerializer.PrintSchema<ulong>(false));
+        Assert.Equal("int", BonSerializer.DescribeSchema<int>(false));
+        Assert.Equal("ulong", BonSerializer.DescribeSchema<ulong>(false));
     }
 }
