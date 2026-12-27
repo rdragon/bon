@@ -62,6 +62,8 @@ Examples (a `Person` class with one `int` member `Age` has layout 1):
 | 20 / 21 | `Tuple2` / `NullableTuple2` | `(T1, T2)` / `(T1, T2)?` | |
 | 22 / 23 | `Tuple3` / `NullableTuple3` | `(T1, T2, T3)` / `(T1, T2, T3)?` | |
 
+On this page and the internals pages, a **record** is a value with schema type `Record` or `NullableRecord`: any class or struct marked with `[BonObject]`, not only a C# `record`. A **union** is a value with schema type `Union`: an interface or abstract class.
+
 Enums use the schema type of their underlying type. A nullable enum uses the nullable variant of that type.
 
 So a schema is not a C# type. It only says how the bytes of the body must be read. Many types share a schema, and the same type can be written with different schemas, for example when [top-level numbers are shrunk](#top-level-numbers-are-shrunk) or after a member [changed its type](evolving-types.md#changing-the-type-of-a-member). The deserializer converts from the schema in the message to the type you ask for.

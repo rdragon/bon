@@ -57,8 +57,8 @@ The source generator reports problems with your types as compiler errors with an
 | `InvalidOperationException` | Cannot serialize `X` as `Y` because the members of the derived class would be lost. | The value is an instance of a class that derives from the declared, non-abstract class `Y`. Use an [interface or abstract class](defining-types.md#interfaces-and-abstract-classes-boninclude) that lists both classes instead of `Y`. |
 | `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` does not have `[BonSerializerContext]`, or the generator did not run. |
 | `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [layout file](layout-file.md). |
-| `InvalidOperationException` | This blob is read only. | A `FileSystemBlob` with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
-| `InvalidOperationException` | Blob has decreased in size. | The layout file was replaced by a smaller one. Restore the latest version. |
+| `InvalidOperationException` | This blob is read only. | The blob is the [layout file](layout-file.md). A `FileSystemBlob` with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
+| `InvalidOperationException` | Blob has decreased in size. | The blob is the [layout file](layout-file.md). It was replaced by a smaller one. Restore the latest version. |
 | `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the layout file lost the race against other writers. Retry. |
 | `DeserializationFailedException` | n bytes were not read. | The `byte[]` contains more than one message, or trailing data. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |

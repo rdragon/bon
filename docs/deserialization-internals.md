@@ -31,7 +31,7 @@ Most of these use reflection once, to call a generic method with the element or 
 
 ## Records
 
-Both the source schema and the schema of the target type must be record schemas.
+A record is any class or struct marked with `[BonObject]`, not only a C# `record`. Both the source schema and the schema of the target type must be record schemas.
 
 For every record the source generator creates a **reader factory** method (`CreateReader0`, `CreateReader1`, ...) and registers it with `AddReaderFactory`. For value types there are two: one for the struct and one for its nullable form. The method has a slightly unusual signature. For every member of the target type, ordered by ID, it takes two parameters, and at the end one extra parameter:
 
@@ -60,7 +60,7 @@ The target member types are not found through reflection. The source generator r
 
 ## Unions
 
-Both the source schema and the schema of the target type must be union schemas.
+A union is an interface or abstract class. Both the source schema and the schema of the target type must be union schemas.
 
 When the deserializer is created, the union deserializer prepares a deserializer for every member of the source schema:
 

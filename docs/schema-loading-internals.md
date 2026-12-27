@@ -6,7 +6,8 @@ Everything on this page happens inside `BonSerializer.CreateAsync`, before the f
 
 ## Schemas, layouts and the stores
 
-- A **`Schema`** says how the bytes of a value are written: a schema type, schema arguments (for arrays and tuples) and, for records and unions, a layout ID and the members. A record or union schema is called a **custom schema**. Native schemas (`Schema.Int` and so on) are shared singletons.
+- **Records** are classes and structs, and **unions** are interfaces and abstract classes, see [schema types](format.md#schema-types).
+- A **`Schema`** says how the bytes of a value are written: a schema type, schema arguments (for arrays and tuples) and, for records and unions, a layout ID and the members. A record or union schema is called a **custom schema**. A **native schema** (`Schema.Int` and so on) consists of only a schema type. Native schemas are shared singletons.
 - A **`Layout`** is what is saved in the layout file: an ID and a list of `SchemaMember` (member ID and schema). It has no schema type and no schema arguments. The schema type is already in the message header, and only custom schemas have a layout.
 - Arrays and tuples have no layout. There are too many possible combinations, and at the moment the layouts are created we do not know which ones will be used. They are built from the schemas of their elements when they are first needed.
 - Schemas that refer to the same layout ID have the same members. Two schemas are equal (see [`SchemaComparer`](../Bon.Serializer/Deserialization/SchemaComparer.cs)) if they have the same schema type and the same layout ID, or, for arrays and tuples, equal schema arguments. Because custom schemas are compared by layout ID, comparing never has to look at members and never has to deal with recursion. The deserializer store uses this comparer to find the deserializer for a schema, see [how deserialization works](deserialization-internals.md#deserializers-and-the-store).
@@ -66,7 +67,7 @@ While the serializer is created, three classes keep track of the schemas and lay
 
 `SchemaLoader.RunAsync` runs the following steps. If the last step fails because someone else appended to the blob in the meantime, everything is cleared and the steps run again. After three attempts it throws an `IOException`.
 
-1. **Native schemas.** `SchemaStore.AddNativeSchemas` links every native type to its schema.
+1. **Native schemas.** `SchemaStore.AddNativeSchemas` links every [native type](serialization-internals.md#native-writers) to its schema.
 2. **Load the layouts from the blob.** `LayoutStorage.LoadLayoutsAsync` downloads the blob, remembers its entity tag and reads the layouts with a `LayoutReader`. See [below](#reading-layouts).
 3. **Load the schemas of the source generation context.** The generated `LoadSchemas` method creates the schemas and calls `OnSchemaLoaded` for each of them. See [below](#schemas-from-the-source-generator).
 4. **Link every generated custom schema to a layout.** Either an existing layout from the blob, or a new one. See [groups of layouts](#groups-of-layouts).
@@ -91,7 +92,7 @@ The generated `LoadSchemas` method creates a schema for every type that the gene
 
 1. Create an empty schema for each definition (`var schema12 = Schema.Create(SchemaType.NullableRecord, layoutId: -12);`).
 2. Fill in the schema arguments and members, which refer to the schemas of pass 1 by variable name. This is how recursive and mutually recursive types are possible: the schemas can refer to each other in a cycle, and no schema has to be created before the one that refers to it.
-3. Call `onSchemaLoaded(typeof(...), schema)` for the critical definitions only: records, unions and enums. Arrays and tuples are not pushed, because they can be created later, when needed, and they have no layout to save.
+3. Call `onSchemaLoaded(typeof(...), schema)` for records, unions and enums only. Arrays and tuples are not pushed, because they can be created later, when needed, and they have no layout to save.
 
 `OnSchemaLoaded` adds the schema to the `SchemaStore`. Enums are added for that reason only: the store has to know how to go from the enum type to its schema. Records and unions (the custom schemas) are also collected in a list, and are linked to a layout in step 4, when all of them are known.
 

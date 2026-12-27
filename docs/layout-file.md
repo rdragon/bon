@@ -18,7 +18,7 @@ Things to know:
 
 - The layout file is **append-only**. Layouts are never changed or removed, and their IDs (1, 2, 3, ...) are permanent.
 - Types with the same structure share a layout. Renaming a type or a member does not create a new layout. Changing member IDs or member types does.
-- Without the layout file you cannot read messages that contain your own types (native values like numbers and strings do not need it). **Treat the file like a database: back it up, never edit it by hand, and never replace it with an older copy.**
+- Without the layout file you cannot read messages that contain your own types (a message with only a number or a string, for example, does not need it). **Treat the file like a database: back it up, never edit it by hand, and never replace it with an older copy.**
 - The contents stay in memory for as long as the serializer lives. Create the serializer once (for example as a singleton) and reuse it.
 
 ## Choosing a storage

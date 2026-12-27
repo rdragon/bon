@@ -37,6 +37,8 @@ Whatever the source, a writer for a given type must produce exactly the same byt
 
 ### Native writers
 
+The **native types** are all [supported types](defining-types.md#supported-types) that are not generic, not a collection and not your own: numbers, `string`, `bool`, `char`, `Guid` and the date and time types. The schema of a native type is usually a native schema, but `Guid` has the schema of a `byte[]`.
+
 `NativeSerializer` has a `Write...` method for every native type, and for its nullable form: `WriteInt` and `WriteNullableInt`, `WriteString`, `WriteGuid`, `WriteDateTime`, and so on. They are registered in `AddNativeWriters`, and the generated code calls them directly. The generator builds the method name from the type name (`"NativeSerializer.Write" + type`), so the names are not free to choose.
 
 There are two methods for each type, because a nullable value type is a different type than its non-nullable form, with a different format (see [numbers](format.md#numbers)), and because you cannot cast an `Action<BinaryWriter, int?>` to an `Action<BinaryWriter, int>`. Reference types such as `string` only need one.
@@ -118,7 +120,7 @@ Some less obvious points:
 
 #### Unions
 
-The generated writer of an interface or abstract class is a `switch` over the runtime type (trimmed):
+A union is an interface or abstract class. Its generated writer is a `switch` over the runtime type (trimmed):
 
 ```cs
 switch (value)
