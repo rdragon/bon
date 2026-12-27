@@ -50,7 +50,7 @@ A message consists of a **header** and a **body**. The body contains the raw val
 
 To keep the header small, Bon does not store the structure of your types in the message. It stores it once, in the **layout file** (the `layouts` file above), and the header only refers to it by number. Every time you start a serializer, Bon compares your types to the contents of the file and appends the structures that are new. The file only grows. Types are identified by their member IDs and member types, never by their names.
 
-This has one major consequence: **the layout file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemLayoutFile` stores it in a file on disk, `AzureLayoutFile` in Azure Blob Storage, and you can implement `ILayoutFile` for something else. See [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md).
+This has one major consequence: **the layout file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemLayoutFile` stores it in a file on disk, `AzureLayoutFile` (in the `Bon.Azure` package) in Azure Blob Storage, and you can implement `ILayoutFile` for something else. See [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md).
 
 Typical sizes of values in the body (more in [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md)):
 

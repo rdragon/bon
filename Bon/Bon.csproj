@@ -31,7 +31,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Bon.Azure\Bon.Azure.csproj" />
     <ProjectReference Include="..\Bon.Serializer\Bon.Serializer.csproj" />
     <ProjectReference Include="..\Bon.SourceGeneration\Bon.SourceGeneration.csproj" />
   </ItemGroup>

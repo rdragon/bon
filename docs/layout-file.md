@@ -42,7 +42,7 @@ var layoutFile = new FileSystemLayoutFile("layouts", readOnly: true);     // nev
 
 ### `AzureLayoutFile`
 
-Stores the layout file in Azure Blob Storage, so that multiple services and instances can share it. It lives in the `Bon.Azure` project, which is part of the `Bon` package.
+Stores the layout file in Azure Blob Storage, so that multiple services and instances can share it. It is in the `Bon.Azure` package, which you add next to the `Bon` package.
 
 ```cs
 using Bon.Azure;
@@ -53,7 +53,6 @@ var layoutFile = new AzureLayoutFile(connectionString, container: "bon", folder:
 - The container must exist. The layout file is an append blob named `<folder>/main`.
 - After every successful update a copy is saved as `<folder>/history/<year>/<timestamp>`, so you can go back. If making the copy fails, the update itself still succeeds, and the copy of the next update contains everything.
 - Multiple writers are safe, see [Concurrency](#concurrency).
-- Note that the `Bon` package depends on `Azure.Storage.Blobs`, also if you do not use `AzureLayoutFile`.
 
 ### `InMemoryLayoutFile`
 
