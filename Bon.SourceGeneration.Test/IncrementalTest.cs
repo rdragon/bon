@@ -15,9 +15,13 @@ public sealed class IncrementalTest : DiagnosticTestBase
     [InlineData("[BonMember(2)] public int Y;", "[BonMember(2)] public int? Y;")]
     [InlineData("[BonMember(2)] public int Y;", "[BonMember(2)] public int Z;")]
     [InlineData("[BonMember(2)] public int Y;", "[BonMember(3)] public int Y;")]
-    public void EditUpdatesTheGeneratedCode(string before, string after)
+    [InlineData("[BonMember(2)] public int Y { get; set; }", "[BonMember(2)] public int Y { get; init; }")]
+    [InlineData("public A(int x, int y = 1) { } [BonMember(2)] public int Y;", "public A(int x, int y = 2) { } [BonMember(2)] public int Y;")]
+    [InlineData("public A(int x, int y) { } [BonMember(2)] public required int Y;", "public A(int x, in int y) { } [BonMember(2)] public required int Y;")]
+    [InlineData("[BonMember(2)] public required int Y;", "public A() { } [BonMember(2)] public required int Y;", "struct")]
+    public void EditUpdatesTheGeneratedCode(string before, string after, string kind = "sealed class")
     {
-        var (oldCode, newCode) = (GetCode(before), GetCode(after));
+        var (oldCode, newCode) = (GetCode(before, kind), GetCode(after, kind));
 
         var expected = GeneratorRunner.Run(newCode).GeneratedSources["Context.g.cs"];
         var actual = GeneratorRunner.RunAfterEdit(oldCode, newCode);
@@ -26,6 +30,6 @@ public sealed class IncrementalTest : DiagnosticTestBase
         Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["Context.g.cs"]);
     }
 
-    private static string GetCode(string member) =>
-        $$"""[BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } {{member}} } {{Context}}""";
+    private static string GetCode(string member, string kind) =>
+        $$"""[BonObject] public {{kind}} A { [BonMember(1)] public int X { get; set; } {{member}} } {{Context}}""";
 }
