@@ -14,6 +14,33 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         Assert.Contains("Person", result.GeneratedSources["Context.g.cs"]);
     }
 
+    // BON6358
+
+    /// <summary>
+    /// Without a limit on the depth the generator would end with a stack overflow.
+    /// </summary>
+    [Theory]
+    [InlineData("Node<T[]>")]
+    [InlineData("Node<List<T>>")]
+    [InlineData("Node<(T, T)>")]
+    [InlineData("Node<Node<T>>")]
+    [InlineData("Dictionary<int, Node<T?[]>[]>")]
+    [InlineData("Node<T[]>.Inner")]
+    public void InfiniteNumberOfTypesIsRejected(string type) => RequireError(6358, $$"""
+        [BonObject] public sealed class Node<T>
+        {
+            [BonMember(1)] public {{type}}? X { get; set; }
+            [BonObject] public sealed class Inner { [BonMember(1)] public {{type}}? X { get; set; } }
+        }
+        [BonObject] public sealed class A { [BonMember(1)] public Node<int>? X { get; set; } }
+        """, "Node<T>");
+
+    [Fact]
+    public void GenericTypeWithMemberWithOtherTypeArguments() => RequireSuccess("""
+        [BonObject] public sealed class Node<T, U> { [BonMember(1)] public Node<U, T>? X { get; set; } [BonMember(2)] public Node<int, int>? Y { get; set; } }
+        [BonObject] public sealed class A { [BonMember(1)] public Node<List<int[]>, (string, long)>? X { get; set; } }
+        """);
+
     // BON1124
 
     [Fact]

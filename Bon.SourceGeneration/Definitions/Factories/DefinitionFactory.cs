@@ -12,6 +12,13 @@ namespace Bon.SourceGeneration.Definitions.Factories
     internal sealed class DefinitionFactory
     {
         /// <summary>
+        /// The maximum depth of the type arguments of a record. No real type comes close to this.
+        /// Without a limit a class Node&lt;T&gt; with a member of type Node&lt;T[]&gt; would lead to an infinite number of types.
+        /// The resulting stack overflow would terminate the compiler or IDE.
+        /// </summary>
+        private const int MaxNestingDepth = 20;
+
+        /// <summary>
         /// Contains the definitions of all records and unions that were encountered,
         /// including the ones that are still being built.
         /// This is what makes recursive types possible. It also prevents that a definition is built again for every path that
@@ -97,6 +104,15 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
         private RecordDefinition GetRecordDefinition(SymbolInfo symbolInfo)
         {
+            if (symbolInfo.Symbol.GetNestingDepth() > MaxNestingDepth)
+            {
+                throw new SourceGenerationException(
+                    $"The type arguments of '{symbolInfo.Symbol.OriginalDefinition}' are nested too deeply. " +
+                    "Perhaps it has a member of the same generic type with type arguments that become larger each time?",
+                    6358,
+                    symbolInfo.Symbol);
+            }
+
             var recordDefinition = _recordDefinitionFactory.GetRecordDefinitionWithoutMembers(symbolInfo);
 
             Add(recordDefinition);

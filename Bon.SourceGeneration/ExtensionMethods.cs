@@ -193,6 +193,30 @@ namespace Bon.SourceGeneration
         }
 
         /// <summary>
+        /// Returns how many types are used inside each other, for example 2 for List&lt;int[]&gt;.
+        /// </summary>
+        public static int GetNestingDepth(this ITypeSymbol symbol)
+        {
+            if (symbol is IArrayTypeSymbol array)
+            {
+                return 1 + array.ElementType.GetNestingDepth();
+            }
+
+            var depth = 0;
+
+            // A type inside a generic type also uses the type arguments of that type.
+            for (var type = symbol as INamedTypeSymbol; type != null; type = type.ContainingType)
+            {
+                foreach (var argument in type.TypeArguments)
+                {
+                    depth = Math.Max(depth, 1 + argument.GetNestingDepth());
+                }
+            }
+
+            return depth;
+        }
+
+        /// <summary>
         /// Whether the type and all the types it is nested in are accessible.
         /// </summary>
         public static bool IsAccessibleType(this ITypeSymbol symbol)
