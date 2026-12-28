@@ -244,12 +244,19 @@ public sealed class BonReader
 
     private int Read7BitEncodedInt()
     {
-        // Five bytes can contain a number that does not fit in an int.
-        var result = 0L;
+        var b = ReadByte();
 
-        for (var shift = 0; shift < 35; shift += 7)
+        return b < 128 ? b : ReadLarge7BitEncodedInt(b);
+    }
+
+    private int ReadLarge7BitEncodedInt(byte b)
+    {
+        // Five bytes can contain a number that does not fit in an int.
+        long result = b & 127;
+
+        for (var shift = 7; shift < 35; shift += 7)
         {
-            var b = ReadByte();
+            b = ReadByte();
             result |= (long)(b & 127) << shift;
 
             if (b < 128)

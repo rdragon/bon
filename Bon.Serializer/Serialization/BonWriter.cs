@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text.Unicode;
 
 namespace Bon.Serializer.Serialization;
 
@@ -163,11 +164,43 @@ public sealed class BonWriter : IDisposable
         }
         else
         {
-            var byteCount = Encoding.UTF8.GetByteCount(value);
-            Write7BitEncodedInt(byteCount);
-            Encoding.UTF8.GetBytes(value, Take(byteCount));
+            WriteLongString(value);
         }
     }
+
+    private void WriteLongString(string value)
+    {
+        // A character takes up at most three bytes. For a larger string this would be too much room.
+        const int MaxLength = 1 << 14;
+
+        if (value.Length > MaxLength)
+        {
+            var count = Encoding.UTF8.GetByteCount(value);
+            Write7BitEncodedInt(count);
+            Encoding.UTF8.GetBytes(value, Take(count));
+            return;
+        }
+
+        EnsureRoom(5 + 3 * value.Length);
+
+        // The number of bytes comes first, but is not known yet. Most strings are ASCII, which take up one byte per character.
+        var expectedSize = Get7BitEncodedSize(value.Length);
+        Utf8.FromUtf16(value, _buffer.AsSpan(_count + expectedSize), out _, out var byteCount);
+        var size = Get7BitEncodedSize(byteCount);
+
+        if (size != expectedSize)
+        {
+            _buffer.AsSpan(_count + expectedSize, byteCount).CopyTo(_buffer.AsSpan(_count + size));
+        }
+
+        Write7BitEncodedInt(byteCount);
+        _count += byteCount;
+    }
+
+    /// <summary>
+    /// Returns the number of bytes that <see cref="Write7BitEncodedInt"/> writes.
+    /// </summary>
+    private static int Get7BitEncodedSize(int value) => value < 128 ? 1 : 1 + BitOperations.Log2((uint)value) / 7;
 
     private void Write7BitEncodedInt(int value)
     {

@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace Bon.Serializer.Serialization;
 
@@ -24,21 +25,37 @@ public static class WholeNumberSerializer
     /// </summary>
     public static void Write(BonWriter writer, ulong? value)
     {
-        if (value is not { } number)
+        if (value is { } number)
+        {
+            Write(writer, number);
+        }
+        else
         {
             writer.Write(NativeSerializer.NULL);
-            return;
         }
+    }
 
+    /// <inheritdoc cref="Write(BonWriter, ulong?)"/>
+    public static void Write(BonWriter writer, ulong number)
+    {
+        // Most numbers are small. This part is inlined, so that they are written as fast as possible.
+        if (number < (1 << 7))
+        {
+            writer.Write((byte)number);
+        }
+        else
+        {
+            WriteLargeNumber(writer, number);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void WriteLargeNumber(BonWriter writer, ulong number)
+    {
         switch (number)
         {
-            case < (1 << 7):
-                writer.Write((byte)number);
-                break;
-
             case < (1 << 14):
-                writer.Write((byte)(128 | (number >> 8)));
-                writer.Write((byte)number);
+                writer.Write(BinaryPrimitives.ReverseEndianness((ushort)((128 << 8) | number)));
                 break;
 
             case < (1 << 21):
@@ -62,22 +79,31 @@ public static class WholeNumberSerializer
     /// Writes the value to the stream using 1, 2, 3, 5, or 9 bytes.
     /// The ZigZag encoding is used so that negative values take up around the same amount of bytes as positive values.
     /// </summary>
-    public static void WriteSigned(BonWriter writer, long? value) => Write(writer, ConvertToUnsigned(value));
+    public static void WriteSigned(BonWriter writer, long? value)
+    {
+        if (value is { } number)
+        {
+            Write(writer, ConvertToUnsigned(number));
+        }
+        else
+        {
+            writer.Write(NativeSerializer.NULL);
+        }
+    }
 
     public static ulong? Read(BonReader reader)
     {
         var b = reader.ReadByte();
 
         // Most numbers are small. This part is inlined, so that they are read as fast as possible.
-        return b < 128 ? b : ReadLargeNumberOrNull(reader, b);
+        return b < 128 ? b : b == NativeSerializer.NULL ? null : ReadLargeNumber(reader, b);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static ulong? ReadLargeNumberOrNull(BonReader reader, byte b)
+    private static ulong ReadLargeNumber(BonReader reader, byte b)
     {
         return b switch
         {
-            NativeSerializer.NULL => null,
             < 192 => ((ulong)(b & 127) << 8) | reader.ReadByte(),
             < 224 => ((ulong)(b & 63) << 16) | reader.ReadUInt16(),
             < 240 => ((ulong)(b & 31) << 32) | reader.ReadUInt32(),
@@ -89,8 +115,6 @@ public static class WholeNumberSerializer
 
     // The ZigZag encoding, see https://protobuf.dev/programming-guides/encoding/.
     private static ulong ConvertToUnsigned(long value) => (ulong)((value << 1) ^ (value >> 63));
-
-    private static ulong? ConvertToUnsigned(long? value) => value is long l ? ConvertToUnsigned(l) : null;
 
     private static long ConvertToSigned(ulong value) => (long)(value >> 1) ^ ((long)(value << 63) >> 63);
 
