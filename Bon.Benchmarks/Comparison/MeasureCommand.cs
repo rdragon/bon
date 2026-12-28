@@ -10,7 +10,7 @@ namespace Bon.Benchmarks.Comparison;
 /// </summary>
 internal static class MeasureCommand
 {
-    private static readonly TimeSpan WarmupTime = TimeSpan.FromMilliseconds(1400);
+    private static readonly TimeSpan WarmupTime = TimeSpan.FromMilliseconds(2500);
     private static readonly TimeSpan BatchTime = TimeSpan.FromMilliseconds(5);
     private const int BatchCount = 10;
 
@@ -31,7 +31,8 @@ internal static class MeasureCommand
             .ToArray();
 
         // The runtime needs some time to replace the code by its final optimized version. This happens in the background, so
-        // it takes the least time if all benchmarks are warmed up together.
+        // it takes the least time if all benchmarks are warmed up together. If the warmup is too short, the benchmarks with a single
+        // object are four times as slow in some of the processes.
         for (var start = Stopwatch.GetTimestamp(); Stopwatch.GetElapsedTime(start) < WarmupTime;)
         {
             foreach (var (_, run) in benchmarks)

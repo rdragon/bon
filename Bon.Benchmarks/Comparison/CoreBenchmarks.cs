@@ -25,6 +25,8 @@ public class CoreBenchmarks
     private MemoryStream _personData = null!;
     private byte[] _personBytes = null!;
     private NotSeekableStream _notSeekablePersonData = null!;
+    private FileStream _personsFile = null!;
+    private int _personsFileIndex;
     private MemoryStream _intsData = null!;
     private MemoryStream _stringsData = null!;
     private MemoryStream _structsData = null!;
@@ -48,6 +50,7 @@ public class CoreBenchmarks
         _personData = Serialize(_person);
         _personBytes = _personData.ToArray();
         _notSeekablePersonData = new NotSeekableStream(_personData);
+        _personsFile = CreatePersonsFile();
         _intsData = Serialize(_ints);
         _stringsData = Serialize(_strings);
         _structsData = Serialize(_structs);
@@ -74,6 +77,21 @@ public class CoreBenchmarks
     {
         _personData.Position = 0;
         return _serializer.Deserialize<Person>(_notSeekablePersonData)!;
+    }
+
+    /// <summary>
+    /// Reads the next message from a file with many small messages. This is slow if so many bytes are read ahead that the
+    /// <see cref="FileStream"/> cannot use its own buffer.
+    /// </summary>
+    [Benchmark]
+    public Person ReadFromFile()
+    {
+        if (_personsFileIndex++ % N == 0)
+        {
+            _personsFile.Position = 0;
+        }
+
+        return _serializer.Deserialize<Person>(_personsFile)!;
     }
 
     [Benchmark]
@@ -136,6 +154,24 @@ public class CoreBenchmarks
         _serializer.Serialize(stream, value);
 
         return stream;
+    }
+
+    /// <summary>
+    /// The file is deleted when the process ends. It is read-only, because otherwise getting its length takes most of the time.
+    /// </summary>
+    private FileStream CreatePersonsFile()
+    {
+        var path = Path.GetTempFileName();
+
+        using (var file = File.Create(path))
+        {
+            for (var i = 0; i < N; i++)
+            {
+                _serializer.Serialize(file, _person);
+            }
+        }
+
+        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.DeleteOnClose);
     }
 
     private T Deserialize<T>(MemoryStream stream)
