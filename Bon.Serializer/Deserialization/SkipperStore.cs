@@ -1,6 +1,6 @@
 ﻿namespace Bon.Serializer.Deserialization;
 
-internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseReflection
+internal sealed class SkipperStore(DeserializerStore deserializerStore)
 {
     private const byte NULL = NativeSerializer.NULL;
 
@@ -13,10 +13,8 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
         {
             { IsArray: true } => GetArraySkipper(schema),
             { IsNative: true } => GetNativeSkipper(schema),
-            { IsTuple2: true } => GetTuple2Skipper(schema),
-            { IsTuple3: true } => GetTuple3Skipper(schema),
-            { IsRecord: true } => GetRecordSkipper(schema),
             { IsUnion: true } => GetUnionSkipper(schema),
+            _ => GetRecordLikeSkipper(schema),
         };
     }
 
@@ -38,47 +36,10 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
         };
     }
 
-    private Action<BonInput> GetTuple2Skipper(Schema schema)
-    {
-        var skipItem1 = GetSkipper(schema.SchemaArguments[0]);
-        var skipItem2 = GetSkipper(schema.SchemaArguments[1]);
-        var isNullable = schema.IsNullable;
-
-        return (BonInput input) =>
-        {
-            if (isNullable && input.Reader.ReadByte() == NULL)
-            {
-                return;
-            }
-
-            skipItem1(input);
-            skipItem2(input);
-        };
-    }
-
-    private Action<BonInput> GetTuple3Skipper(Schema schema)
-    {
-        var skipItem1 = GetSkipper(schema.SchemaArguments[0]);
-        var skipItem2 = GetSkipper(schema.SchemaArguments[1]);
-        var skipItem3 = GetSkipper(schema.SchemaArguments[2]);
-        var isNullable = schema.IsNullable;
-
-        return (BonInput input) =>
-        {
-            if (isNullable && input.Reader.ReadByte() == NULL)
-            {
-                return;
-            }
-
-            skipItem1(input);
-            skipItem2(input);
-            skipItem3(input);
-        };
-    }
-
     private Action<BonInput> GetNativeSkipper(Schema schema) => deserializerStore.GetNativeSkipper(schema.SchemaType);
 
-    private Action<BonInput> GetRecordSkipper(Schema schema)
+    // For a tuple or record.
+    private Action<BonInput> GetRecordLikeSkipper(Schema schema)
     {
         // Created on first use, because a record can be recursive.
         Action<BonInput>[]? skippers = null;
@@ -91,7 +52,7 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
             }
 
             BonReader.EnsureSufficientStack();
-            skippers ??= schema.Members.Select(member => GetSkipper(member.Schema)).ToArray();
+            skippers ??= schema.GetValueSchemas().Select(GetSkipper).ToArray();
 
             foreach (var skipper in skippers)
             {

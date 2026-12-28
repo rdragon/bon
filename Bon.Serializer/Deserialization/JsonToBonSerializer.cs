@@ -51,7 +51,7 @@ internal static class JsonToBonSerializer
 
         EnsureSufficientStack();
 
-        var valueSchemas = schema.IsTuple ? schema.SchemaArguments : schema.Members.Select(member => member.Schema).ToArray();
+        var valueSchemas = schema.GetValueSchemas();
 
         if (schema.IsNullable)
         {

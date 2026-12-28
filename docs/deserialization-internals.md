@@ -59,7 +59,7 @@ At the end the reader calls `OnDeserialized`, if the type has one.
 
 The reader parameters are factories (`Func<Delegate>`) and not readers, because schemas can be recursive: a type can contain itself. The generated reader calls the factories the first time it runs, when the deserializer for the record itself is already in the store.
 
-`RecordDeserializer` walks the source members and target members side by side. Both are sorted by ID. When several source members must be skipped in a row, it combines their skippers into a single delegate. Up to three are combined by hand to avoid a loop. More than three are run in a loop.
+`RecordDeserializer` walks the source members and target members side by side. Both are sorted by ID. When several source members must be skipped in a row, it combines their skippers into a single delegate.
 
 `RecordDeserializer.IsCompatible` decides whether a source member has a compatible type, by comparing the kinds of the two schemas: native, array, two-element tuple, three-element tuple, record or union. A dictionary also needs an array of two-element tuples. A `Guid` can only be read from a `Guid`, a `string` or an array of bytes, and only be read as a `Guid`, a `string` or a collection. The check does not create the deserializer of the member, because schemas can be recursive.
 

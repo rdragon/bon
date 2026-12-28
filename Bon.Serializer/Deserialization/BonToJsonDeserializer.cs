@@ -68,7 +68,7 @@ internal static class BonToJsonDeserializer
             }
         }
 
-        var valueSchemas = schema.IsTuple ? schema.SchemaArguments : schema.Members.Select(member => member.Schema).ToArray();
+        var valueSchemas = schema.GetValueSchemas();
 
         return new JsonArray(valueSchemas.Select(valueSchema => Deserialize(reader, valueSchema)).ToArray());
     }

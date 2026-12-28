@@ -3,7 +3,7 @@
 // See bookmark 831853187 for all places where a record is serialized/deserialized.
 internal sealed class RecordDeserializer(
      DeserializerStore deserializerStore,
-     SkipperStore skipperStore) : IUseReflection
+     SkipperStore skipperStore)
 {
     private const byte NULL = NativeSerializer.NULL;
 
@@ -75,47 +75,17 @@ internal sealed class RecordDeserializer(
 
     private static Action<BonInput>? CombineSkippers(Action<BonInput>[] skippers)
     {
-        if (skippers.Length == 0)
-        {
-            return null;
-        }
-
-        var skip1 = skippers[0];
-
-        if (skippers.Length == 1)
-        {
-            return skip1;
-        }
-
-        var skip2 = skippers[1];
-
-        if (skippers.Length == 2)
-        {
-            return (BonInput input) =>
-            {
-                skip1(input);
-                skip2(input);
-            };
-        }
-
-        var skip3 = skippers[2];
-
-        if (skippers.Length == 3)
-        {
-            return (BonInput input) =>
-            {
-                skip1(input);
-                skip2(input);
-                skip3(input);
-            };
-        }
-
         // Bookmark 563732229
-        return (BonInput input) =>
+        return skippers.Length switch
         {
-            for (int i = 0; i < skippers.Length; i++)
+            0 => null,
+            1 => skippers[0],
+            _ => (BonInput input) =>
             {
-                skippers[i](input);
+                foreach (var skipper in skippers)
+                {
+                    skipper(input);
+                }
             }
         };
     }

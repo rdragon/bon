@@ -90,6 +90,11 @@ public sealed partial class Schema
     /// </summary>
     public bool IsArray => SchemaType == SchemaType.Array;
 
+    /// <summary>
+    /// Returns the schemas of the values that a tuple or record consists of, in the order in which the values are written.
+    /// </summary>
+    internal IReadOnlyList<Schema> GetValueSchemas() => IsTuple ? SchemaArguments : Members.Select(member => member.Schema).ToArray();
+
     public override bool Equals(object? obj) => obj is Schema schema && SchemaComparer.Equals(this, schema);
 
     public override int GetHashCode() => SchemaComparer.GetHashCode(this);
