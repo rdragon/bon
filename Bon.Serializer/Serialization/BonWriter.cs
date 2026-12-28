@@ -49,7 +49,13 @@ public sealed class BonWriter : IDisposable
     /// <summary>
     /// Returns everything that was written. Can only be used if there is no stream.
     /// </summary>
-    public byte[] ToArray() => _buffer.AsSpan(0, _count).ToArray();
+    public byte[] ToArray()
+    {
+        var bytes = GC.AllocateUninitializedArray<byte>(_count);
+        _buffer.AsSpan(0, _count).CopyTo(bytes);
+
+        return bytes;
+    }
 
     /// <summary>
     /// Makes the buffer available for other writers. Does not call <see cref="Flush"/>, because this is also called after an exception.
