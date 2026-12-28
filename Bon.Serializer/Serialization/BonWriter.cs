@@ -160,6 +160,17 @@ public sealed class BonWriter : IDisposable
     public void Write(double value) => BinaryPrimitives.WriteDoubleLittleEndian(Take(sizeof(double)), value);
 
     /// <summary>
+    /// Writes the lowest <paramref name="count"/> bytes of the value, at most eight.
+    /// This is faster than a loop, because always eight bytes are stored. The next value overwrites the ones that are not needed.
+    /// </summary>
+    internal void WriteLowestBytes(ulong value, int count)
+    {
+        EnsureRoom(sizeof(ulong));
+        BinaryPrimitives.WriteUInt64LittleEndian(_buffer.AsSpan(_count), value);
+        _count += count;
+    }
+
+    /// <summary>
     /// Writes a decimal in the same way as <see cref="BinaryWriter.Write(decimal)"/>.
     /// </summary>
     public void Write(decimal value)

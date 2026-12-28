@@ -1,5 +1,4 @@
-﻿using System.Buffers.Binary;
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 
 namespace Bon.Serializer.Serialization;
 
@@ -52,26 +51,21 @@ public static class WholeNumberSerializer
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void WriteLargeNumber(BonWriter writer, ulong number)
     {
-        switch (number)
+        if (number < (1L << 36))
         {
-            case < (1 << 14):
-                writer.Write(BinaryPrimitives.ReverseEndianness((ushort)((128 << 8) | number)));
-                break;
-
-            case < (1 << 21):
-                writer.Write((byte)(128 | 64 | (number >> 16)));
-                writer.Write((ushort)number);
-                break;
-
-            case < (1L << 36):
-                writer.Write((byte)(128 | 64 | 32 | (number >> 32)));
-                writer.Write((uint)number);
-                break;
-
-            default:
-                writer.Write((byte)(128 | 64 | 32 | 16));
-                writer.Write(number);
-                break;
+            // The first byte starts with one, two or three bits that are set and contains the highest bits of the number.
+            // It is followed by one, two or four bytes that contain the other bits.
+            // This is calculated without branches, because the processor often cannot predict the size of the next number.
+            var prefixLength = 1 + (number >= (1 << 14) ? 1 : 0) + (number >= (1 << 21) ? 1 : 0);
+            var otherBitCount = 4 << prefixLength;
+            var firstByte = (byte)(0xFF00 >> prefixLength) | (number >> otherBitCount);
+            var otherBits = number & ((1UL << otherBitCount) - 1);
+            writer.WriteLowestBytes(firstByte | (otherBits << 8), 1 + otherBitCount / 8);
+        }
+        else
+        {
+            writer.Write((byte)(128 | 64 | 32 | 16));
+            writer.Write(number);
         }
     }
 
