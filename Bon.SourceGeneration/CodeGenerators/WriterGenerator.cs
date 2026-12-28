@@ -1,6 +1,7 @@
 ﻿using Bon.SourceGeneration.Definitions;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Bon.SourceGeneration.CodeGenerators
 {
@@ -92,7 +93,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             var method = StartWriteMethod(id, definition, "value");
 
-            Write(method, definition.UnderlyingDefinition, $"({definition.UnderlyingDefinition.Type})value");
+            method.Add(Write($"({definition.UnderlyingDefinition.Type})value", definition.UnderlyingDefinition));
 
             AddMethod(method);
         }
@@ -134,7 +135,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             WriteNotNull(method);
             method.AddEmptyLine();
 
-            Write(method, definition.SwapNullability(), "value");
+            method.Add(Write("value", definition.SwapNullability()));
 
             AddMethod(method);
         }
@@ -164,10 +165,21 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private void WriteMembers(List<string> method, RecordDefinition definition)
         {
-            foreach (var member in definition.Members)
-            {
-                Write(method, member.Definition, member.IsVirtual ? "null" : $"value.{member.Identifier}");
-            }
+            WriteValues(method, definition.Members
+                .Select(member => (member.IsVirtual ? "null" : $"value.{member.Identifier}", member.Definition))
+                .ToArray());
+        }
+
+        private void WriteValues(List<string> method, IReadOnlyList<(string Argument, IDefinition Definition)> values)
+        {
+            method.AddRange(FixedWidth.HandleValues(values, "writer", Write, WriteFixedWidth));
+        }
+
+        private static string WriteFixedWidth(string argument, IDefinition definition, string bytes)
+        {
+            return definition is EnumDefinition enumDefinition
+                ? WriteFixedWidth($"({enumDefinition.UnderlyingDefinition.Type}){argument}", enumDefinition.UnderlyingDefinition, bytes)
+                : $"{((NativeDefinition)definition).GetWriteMethodName()}({bytes}, {argument});";
         }
 
         private void AddWriteMethod(UnionDefinition definition, int id)
@@ -191,7 +203,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
                 method.Add($"case {type} obj{typeCheck}:");
                 method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, {member.Id});");
-                Write(method, member.Definition, "obj");
+                method.Add(Write("obj", member.Definition));
                 method.Add("break;");
                 method.AddEmptyLine();
             }
@@ -221,7 +233,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.CollectionType == CollectionType.Set)
             {
-                WriteElements(method, "Set", "values", "value", () => Write(method, definition.ElementDefinition, "value"));
+                WriteElements(method, "Set", "values", "value", () => method.Add(Write("value", definition.ElementDefinition)));
                 AddMethod(method);
 
                 return;
@@ -241,7 +253,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add("for (var i = 0; i < count; i++)");
             method.Add("{");
-            Write(method, definition.ElementDefinition, $"{values}[i]");
+            method.Add(Write($"{values}[i]", definition.ElementDefinition));
             method.Add("}");
 
             AddMethod(method);
@@ -258,8 +270,8 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             WriteElements(method, "Dictionary", "dictionary", "(key, value)", () =>
             {
-                Write(method, definition.KeyDefinition, "key");
-                Write(method, definition.ValueDefinition, "value");
+                method.Add(Write("key", definition.KeyDefinition));
+                method.Add(Write("value", definition.ValueDefinition));
             });
 
             AddMethod(method);
@@ -282,12 +294,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             var dotValue = definition.IsNullable ? ".Value" : "";
-            var counter = 1;
-
-            foreach (var itemDefinition in definition.GetInnerDefinitions())
-            {
-                Write(method, itemDefinition, $"tuple{dotValue}.Item{counter++}");
-            }
+            WriteValues(method, definition.GetInnerDefinitions().Select((item, i) => ($"tuple{dotValue}.Item{i + 1}", item)).ToArray());
 
             AddMethod(method);
         }
@@ -336,19 +343,11 @@ namespace Bon.SourceGeneration.CodeGenerators
             _codeGenerator.AppendClassBody("}");
         }
 
-        private void Write(List<string> lines, IDefinition definition, string argument)
+        private string Write(string argument, IDefinition definition)
         {
-            switch (definition)
-            {
-                case NativeDefinition native:
-                    lines.Add($"{native.GetWriteMethodName()}(writer, {argument});");
-                    break;
+            var methodName = definition is NativeDefinition native ? native.GetWriteMethodName() : GetMethodName(definition, GetId(definition));
 
-                default:
-                    var id = GetId(definition);
-                    lines.Add($"{GetMethodName(definition, id)}(writer, {argument});");
-                    break;
-            }
+            return $"{methodName}(writer, {argument});";
         }
 
         private static string GetMethodName(IDefinition definition, int id)

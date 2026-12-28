@@ -11,11 +11,6 @@ namespace Bon.SourceGeneration.CodeGenerators
     /// </summary>
     internal sealed class ReaderGenerator
     {
-        /// <summary>
-        /// The same as BonReader.MaxTakeCount.
-        /// </summary>
-        private const int MaxTakeCount = 256;
-
         private readonly CodeGenerator _codeGenerator;
 
         private readonly HashSet<string> _writtenMethods = new HashSet<string>();
@@ -193,49 +188,14 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         /// <summary>
         /// Reads consecutive values and assigns them to variables.
-        /// If multiple values in a row have a fixed width, then the bytes of these values are taken from the reader all at once,
-        /// which is faster than reading the values one by one.
         /// </summary>
         private void ReadValues(List<string> method, IReadOnlyList<(string Variable, IDefinition Definition)> values)
         {
-            for (var i = 0; i < values.Count;)
-            {
-                var end = i;
-                var totalWidth = 0;
-
-                while (end < values.Count && GetFixedWidth(values[end].Definition) is int width && totalWidth + width <= MaxTakeCount)
-                {
-                    totalWidth += width;
-                    end++;
-                }
-
-                if (end - i < 2)
-                {
-                    method.Add($"var {values[i].Variable} = {Read(values[i].Definition)};");
-                    i++;
-                    continue;
-                }
-
-                var bytes = $"bytes{i}";
-                method.Add($"var {bytes} = input.Reader.Take({totalWidth});");
-
-                for (var offset = 0; i < end; i++)
-                {
-                    var (variable, definition) = values[i];
-                    method.Add($"var {variable} = {ReadFixedWidth(definition, $"{bytes}.Slice({offset})")};");
-                    offset += GetFixedWidth(definition).Value;
-                }
-            }
-        }
-
-        private static int? GetFixedWidth(IDefinition definition)
-        {
-            switch (definition)
-            {
-                case NativeDefinition native: return native.FixedWidth;
-                case EnumDefinition enumDefinition: return GetFixedWidth(enumDefinition.UnderlyingDefinition);
-                default: return null;
-            }
+            method.AddRange(FixedWidth.HandleValues(
+                values,
+                "input.Reader",
+                (variable, definition) => $"var {variable} = {Read(definition)};",
+                (variable, definition, bytes) => $"var {variable} = {ReadFixedWidth(definition, bytes)};"));
         }
 
         private static string ReadFixedWidth(IDefinition definition, string bytes)

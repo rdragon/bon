@@ -174,7 +174,8 @@ public static class NativeSerializer
         }
     }
 
-    // The values that always take up the same number of bytes. The generated code takes the bytes of multiple values at once, see BonReader.Take.
+    // The values that always take up the same number of bytes. The generated code takes the bytes of multiple values at once, see
+    // BonReader.Take and BonWriter.Take.
 
     public static bool ReadBool(ReadOnlySpan<byte> bytes) => bytes[0] != 0;
     public static byte ReadByte(ReadOnlySpan<byte> bytes) => bytes[0];
@@ -191,6 +192,23 @@ public static class NativeSerializer
     public static DateTimeOffset ReadDateTimeOffset(ReadOnlySpan<byte> bytes) => ReadLong(bytes).ToDateTimeOffset();
     public static TimeSpan ReadTimeSpan(ReadOnlySpan<byte> bytes) => ReadLong(bytes).ToTimeSpan();
     public static TimeOnly ReadTimeOnly(ReadOnlySpan<byte> bytes) => ReadLong(bytes).ToTimeOnly();
+
+
+    public static void WriteBool(Span<byte> bytes, bool value) => bytes[0] = value ? (byte)1 : (byte)0;
+    public static void WriteByte(Span<byte> bytes, byte value) => bytes[0] = value;
+    public static void WriteSByte(Span<byte> bytes, sbyte value) => bytes[0] = (byte)value;
+    public static void WriteShort(Span<byte> bytes, short value) => BinaryPrimitives.WriteInt16LittleEndian(bytes, value);
+    public static void WriteUShort(Span<byte> bytes, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(bytes, value);
+    public static void WriteInt(Span<byte> bytes, int value) => BinaryPrimitives.WriteInt32LittleEndian(bytes, value);
+    public static void WriteUInt(Span<byte> bytes, uint value) => BinaryPrimitives.WriteUInt32LittleEndian(bytes, value);
+    public static void WriteLong(Span<byte> bytes, long value) => BinaryPrimitives.WriteInt64LittleEndian(bytes, value);
+    public static void WriteULong(Span<byte> bytes, ulong value) => BinaryPrimitives.WriteUInt64LittleEndian(bytes, value);
+    public static void WriteFloat(Span<byte> bytes, float value) => BinaryPrimitives.WriteSingleLittleEndian(bytes, value);
+    public static void WriteDouble(Span<byte> bytes, double value) => BinaryPrimitives.WriteDoubleLittleEndian(bytes, value);
+    public static void WriteDateTime(Span<byte> bytes, DateTime value) => WriteLong(bytes, value.ToLong());
+    public static void WriteDateTimeOffset(Span<byte> bytes, DateTimeOffset value) => WriteLong(bytes, value.ToLong());
+    public static void WriteTimeSpan(Span<byte> bytes, TimeSpan value) => WriteLong(bytes, value.ToLong());
+    public static void WriteTimeOnly(Span<byte> bytes, TimeOnly value) => WriteLong(bytes, value.ToLong());
 
     // All nullable integers share one of two schemas. The number can be too large if the member had a larger type when the message
     // was written. It is then converted in the same way as at INativeSource: the result is the closest number that fits.

@@ -1,7 +1,7 @@
 namespace Bon.Serializer.Test.BonSerialization;
 
 /// <summary>
-/// If a type has multiple members in a row that always take up the same number of bytes, then these are read all at once.
+/// If a type has multiple members in a row that always take up the same number of bytes, then these are read and written all at once.
 /// Structs are directly written to the array or list that contains them.
 /// </summary>
 public sealed class FixedWidthTest : BonSerializerTestBase
@@ -23,6 +23,19 @@ public sealed class FixedWidthTest : BonSerializerTestBase
     [Fact] public void HashSetRoundTrip() => RoundTripSlow(Values.ToHashSet());
     [Fact] public void Nullables() => RoundTripSlow(new WithFixedWidths?[] { Values[1], null, Values[2] });
     [Fact] public void EmptyStructs() => RoundTripSlow(new EmptyStruct[3]);
+
+    /// <summary>
+    /// The buffer of the writer is smaller than the message, so it is written to the stream in parts.
+    /// </summary>
+    [Fact]
+    public void WriteToStream()
+    {
+        using var stream = new MemoryStream();
+        BonSerializer.Serialize(stream, Values);
+
+        Assert.Equal(BonSerializer.Serialize(Values), stream.ToArray());
+        Assert.True(stream.Length > 8192);
+    }
 
     [Fact]
     public void Members()

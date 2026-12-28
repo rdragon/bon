@@ -177,7 +177,7 @@ public sealed class BonWriter : IDisposable
     /// Returns a part of the buffer. The caller must fill it completely before the next write.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Span<byte> Take(int count)
+    public Span<byte> Take(int count)
     {
         EnsureRoom(count);
         var bytes = _buffer.AsSpan(_count, count);
