@@ -11,7 +11,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         /// </param>
         public static CodeGeneratorOutput GetCode(IEnumerable<IDefinition> foundDefinitions, ContextClass contextClass)
         {
-            DebugOutput.PrintDefinitions(foundDefinitions, "foundDefinitions.txt");
+            DebugOutput.WriteDefinitions(foundDefinitions, "foundDefinitions.txt");
             var codeGenerator = new CodeGenerator(contextClass);
             var schemaGenerator = new SchemaGenerator(codeGenerator);
             var writerGenerator = new WriterGenerator(codeGenerator);
@@ -21,7 +21,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             var readerFactoryGenerator = new ReaderFactoryGenerator(codeGenerator);
 
             var definitions = GetGeneratedOnlyDefinitions(foundDefinitions, new HashSet<string>()).ToArray();
-            DebugOutput.PrintDefinitions(definitions.Cast<IDefinition>(), "generatedOnlyDefinitions.txt");
+            DebugOutput.WriteDefinitions(definitions, "generatedOnlyDefinitions.txt");
             schemaGenerator.Run(definitions);
             writerGenerator.Run(definitions);
             readerGenerator.Run(definitions);

@@ -17,45 +17,39 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
-            var maybeDefinitions = context.SyntaxProvider.ForAttributeWithMetadataName(
+            var definitions = ReportErrors(context, context.SyntaxProvider.ForAttributeWithMetadataName(
                 "Bon.Serializer.BonObjectAttribute",
                 (_, _1) => true,
-                TransformBonObject).Where(maybe => maybe != null);
+                TransformBonObject)).Where(definition => definition != null);
 
-            var maybeContextClasses = context.SyntaxProvider.ForAttributeWithMetadataName(
+            var includedDefinitions = ReportErrors(context, context.SyntaxProvider.ForAttributeWithMetadataName(
                 "Bon.Serializer.BonSerializerContextAttribute",
                 (_, _1) => true,
-                TransformBonSerializerContext);
+                TransformBonIncludeTypes).SelectMany((maybes, _) => maybes));
 
-            var maybeIncludedDefinitions = context.SyntaxProvider.ForAttributeWithMetadataName(
+            var contextClasses = ReportErrors(context, context.SyntaxProvider.ForAttributeWithMetadataName(
                 "Bon.Serializer.BonSerializerContextAttribute",
                 (_, _1) => true,
-                TransformBonIncludeTypes).SelectMany((maybes, _) => maybes);
+                TransformBonSerializerContext));
 
-            var definitions = maybeDefinitions
-                .Where(maybe => maybe.HasData)
-                .Select((maybe, _) => maybe.Data)
-                .Collect();
-
-            var includedDefinitions = maybeIncludedDefinitions
-                .Where(maybe => maybe.HasData)
-                .Select((maybe, _) => maybe.Data)
-                .Collect();
-
-            var contextClasses = maybeContextClasses.Where(maybe => maybe.HasData).Select((maybe, _) => maybe.Data);
-            var maybeOutputs = contextClasses.Combine(definitions.Combine(includedDefinitions)).Select(TryGetOutput);
-            var outputs = maybeOutputs.Where(maybe => maybe.HasData).Select((maybe, _) => maybe.Data);
-
-            var diagnostics1 = maybeDefinitions.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
-            var diagnostics2 = maybeContextClasses.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
-            var diagnostics3 = maybeOutputs.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
-            var diagnostics4 = maybeIncludedDefinitions.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
+            var outputs = ReportErrors(context, contextClasses
+                .Combine(definitions.Collect().Combine(includedDefinitions.Collect()))
+                .Select(TryGetOutput));
 
             context.RegisterImplementationSourceOutput(outputs, WriteFile);
-            context.RegisterImplementationSourceOutput(diagnostics1, ReportDiagnostic);
-            context.RegisterImplementationSourceOutput(diagnostics2, ReportDiagnostic);
-            context.RegisterImplementationSourceOutput(diagnostics3, ReportDiagnostic);
-            context.RegisterImplementationSourceOutput(diagnostics4, ReportDiagnostic);
+        }
+
+        /// <summary>
+        /// Reports the diagnostics of the values without data, and returns the data of the other values.
+        /// </summary>
+        private static IncrementalValuesProvider<T> ReportErrors<T>(
+            IncrementalGeneratorInitializationContext context,
+            IncrementalValuesProvider<Maybe<T>> maybes)
+        {
+            var diagnostics = maybes.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
+            context.RegisterImplementationSourceOutput(diagnostics, (output, diagnostic) => output.ReportDiagnostic(diagnostic));
+
+            return maybes.Where(maybe => maybe.HasData).Select((maybe, _) => maybe.Data);
         }
 
         /// <summary>
@@ -65,7 +59,9 @@ namespace Bon.SourceGeneration.CodeGenerators
         /// </summary>
         private Maybe<IDefinition> TransformBonObject(GeneratorAttributeSyntaxContext context, CancellationToken _)
         {
-            var maybe = TryExecute((symbol, sourceGenerator) =>
+            var symbol = (INamedTypeSymbol)context.TargetSymbol;
+
+            return TryExecute(() =>
             {
                 DefinitionFactory.RequireAccessibleType(symbol);
 
@@ -75,12 +71,10 @@ namespace Bon.SourceGeneration.CodeGenerators
                     return null;
                 }
 
-                sourceGenerator._factory.Start(context.SemanticModel.Compilation);
+                _factory.Start(context.SemanticModel.Compilation);
 
-                return sourceGenerator._factory.GetDefinition(symbol);
-            }, (INamedTypeSymbol)context.TargetSymbol);
-
-            return maybe.HasData && maybe.Data is null ? null : maybe;
+                return _factory.GetDefinition(symbol);
+            });
         }
 
         /// <summary>
@@ -104,96 +98,80 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private Maybe<IDefinition> GetIncludedDefinition(ITypeSymbol type, ISymbol contextSymbol, Compilation compilation)
         {
-            return TryExecute((symbol, sourceGenerator) =>
+            return TryExecute(() =>
             {
-                if ((symbol as INamedTypeSymbol)?.IsUnboundGenericType == true)
+                if ((type as INamedTypeSymbol)?.IsUnboundGenericType == true)
                 {
                     throw new SourceGenerationException(
-                        $"The type '{symbol}' in the BonIncludeType attribute must have type arguments.",
+                        $"The type '{type}' in the BonIncludeType attribute must have type arguments.",
                         7305,
                         contextSymbol);
                 }
 
-                sourceGenerator._factory.Start(compilation);
+                _factory.Start(compilation);
 
-                return sourceGenerator._factory.GetDefinition(symbol);
-            }, type);
+                return _factory.GetDefinition(type);
+            });
         }
 
-        private Maybe<ContextClass> TransformBonSerializerContext(GeneratorAttributeSyntaxContext context, CancellationToken _)
+        private static Maybe<ContextClass> TransformBonSerializerContext(GeneratorAttributeSyntaxContext context, CancellationToken _)
         {
-            var isPartialClass = ((TypeDeclarationSyntax)context.TargetNode).Modifiers.Any(SyntaxKind.PartialKeyword);
+            var symbol = (INamedTypeSymbol)context.TargetSymbol;
 
-            if (!isPartialClass)
+            return TryExecute(() =>
             {
-                return new Maybe<ContextClass>(DiagnosticHelper.GetError(
-                    9622,
-                    $"The class '{context.TargetSymbol}' must be a partial class.",
-                    context.TargetSymbol));
-            }
-
-            if (context.TargetSymbol.ContainingType != null || ((INamedTypeSymbol)context.TargetSymbol).IsGenericType)
-            {
-                return new Maybe<ContextClass>(DiagnosticHelper.GetError(
-                    7436,
-                    $"The class '{context.TargetSymbol}' cannot be nested in another type or have type parameters.",
-                    context.TargetSymbol));
-            }
-
-            string debugOutputDirectory = null;
-
-            var attributes = context.TargetSymbol.GetAttributes();
-            foreach (var attribute in attributes)
-            {
-                var name = attribute.AttributeClass?.Name;
-
-                if (name == "BonDebugOutputAttribute")
+                if (!((TypeDeclarationSyntax)context.TargetNode).Modifiers.Any(SyntaxKind.PartialKeyword))
                 {
-                    debugOutputDirectory = (string)attribute.ConstructorArguments[0].Value;
+                    throw new SourceGenerationException($"The class '{symbol}' must be a partial class.", 9622, symbol);
                 }
-            }
 
-            return TryExecute((symbol, _1) =>
-            {
+                if (symbol.ContainingType != null || symbol.IsGenericType)
+                {
+                    throw new SourceGenerationException(
+                        $"The class '{symbol}' cannot be nested in another type or have type parameters.",
+                        7436,
+                        symbol);
+                }
+
                 var namespaceName = symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToString();
 
+                var debugOutputDirectory = symbol.GetAttributes()
+                    .Where(attribute => attribute.AttributeClass?.Name == "BonDebugOutputAttribute")
+                    .SelectMany(attribute => attribute.ConstructorArguments)
+                    .Select(argument => argument.Value)
+                    .OfType<string>()
+                    .FirstOrDefault();
+
                 return new ContextClass(namespaceName, symbol.Name, symbol.IsRecord, debugOutputDirectory);
-            }, (INamedTypeSymbol)context.TargetSymbol);
+            });
         }
 
-        private Maybe<CodeGeneratorOutput> TryGetOutput(
+        private static Maybe<CodeGeneratorOutput> TryGetOutput(
             (ContextClass ContextClass, (ImmutableArray<IDefinition> Found, ImmutableArray<IDefinition> Included) Definitions) tuple,
             CancellationToken _)
         {
-            return TryExecute((data, _1) =>
-            {
-                return CodeGeneration.GetCode(data.Definitions.Found.Concat(data.Definitions.Included), data.ContextClass);
-            }, tuple);
+            return TryExecute(() =>
+                CodeGeneration.GetCode(tuple.Definitions.Found.Concat(tuple.Definitions.Included), tuple.ContextClass));
         }
 
         private static void WriteFile(SourceProductionContext context, CodeGeneratorOutput output)
         {
             var fileName = $"{output.ClassName}.g.cs";
-            DebugOutput.WriteAllText(output.Code, fileName, output.DebugOutputDirectory);
+            DebugOutput.WriteCode(output.Code, fileName, output.DebugOutputDirectory);
             context.AddSource(fileName, output.Code);
         }
 
-        private static void ReportDiagnostic(SourceProductionContext context, Diagnostic diagnostic)
-        {
-            context.ReportDiagnostic(diagnostic);
-        }
-
-        private Maybe<TOut> TryExecute<TIn, TOut>(Func<TIn, SourceGenerator, TOut> func, TIn parameter)
+        private static Maybe<T> TryExecute<T>(Func<T> func)
         {
             try
             {
-                return new Maybe<TOut>(func(parameter, this));
+                return new Maybe<T>(func());
             }
             catch (Exception ex)
             {
                 DebugOutput.WriteException(ex);
 
-                return new Maybe<TOut>(GetDiagnostic(ex));
+                return new Maybe<T>(GetDiagnostic(ex));
             }
         }
 

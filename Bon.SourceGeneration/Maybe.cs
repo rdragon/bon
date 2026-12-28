@@ -26,8 +26,8 @@ namespace Bon.SourceGeneration
             HasData &&
             obj is Maybe<T> other &&
             other.HasData &&
-            Data.Equals(other.Data);
+            Equals(Data, other.Data);
 
-        public override int GetHashCode() => HasData ? Data.GetHashCode() : 0;
+        public override int GetHashCode() => Data?.GetHashCode() ?? 0;
     }
 }
