@@ -152,14 +152,4 @@ internal sealed class CollectionDeserializer(
             return set;
         };
     }
-
-    public static byte[]? ReadByteArray(BonReader reader)
-    {
-        if (IntSerializer.ReadCount(reader) is not int count)
-        {
-            return null;
-        }
-
-        return reader.ReadNumberArray<byte>(count);
-    }
 }

@@ -280,6 +280,17 @@ public sealed class BytesTest : BonSerializerTestBase
     [Fact] public void NullableShortBytes() => RequireSameSerialization((long?)NullableShort, NullableShort);
     [Fact] public void NullableIntBytes1() => RequireSameSerialization((long?)NullableInt, NullableInt);
 
+    // Assert.Equal cannot be used for the decimals themselves, because for example 1.0 and 1.00 are equal.
+    [Fact]
+    public void AllBitsOfDecimals()
+    {
+        decimal[] values = [0, -0.0m, 1.0m, 1.00m, -1.5m, decimal.MaxValue, decimal.MinValue, new(1, 2, 3, true, 28)];
+
+        var result = BonSerializer.Deserialize<decimal[]>(BonSerializer.Serialize(values))!;
+
+        Assert.Equal(values.Select(decimal.GetBits), result.Select(decimal.GetBits));
+    }
+
     // Guid and Guid? have their own schema type, but the body is the same as that of a byte array.
 
     [Fact]

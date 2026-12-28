@@ -51,6 +51,15 @@ public sealed class GuidConverterTest : BonSerializerTestBase
     }
 
     [Fact]
+    public void BytesOfAnotherLengthBecomeDefault()
+    {
+        byte[][] values = [[], new byte[15], new byte[17], new byte[10_000], Value.ToByteArray()];
+
+        Assert.Equal([Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty, Value], Serialize(values).DeserializeSlow<Guid[]>()!);
+        Assert.Equal([null, null, null, null, Value], Serialize(values).DeserializeSlow<Guid?[]>()!);
+    }
+
+    [Fact]
     public void GuidReadAsOtherTypeIsDefault()
     {
         DeserializeSlow(Value, 0);

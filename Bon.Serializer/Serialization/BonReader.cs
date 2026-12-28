@@ -126,7 +126,22 @@ public sealed class BonReader
     public ulong ReadUInt64() => BinaryPrimitives.ReadUInt64LittleEndian(Take(sizeof(ulong)));
     public float ReadSingle() => BinaryPrimitives.ReadSingleLittleEndian(Take(sizeof(float)));
     public double ReadDouble() => BinaryPrimitives.ReadDoubleLittleEndian(Take(sizeof(double)));
-    public decimal ReadDecimal() => new([ReadInt32(), ReadInt32(), ReadInt32(), ReadInt32()]);
+
+    /// <summary>
+    /// Reads a decimal that was written by <see cref="BinaryWriter.Write(decimal)"/>.
+    /// </summary>
+    public decimal ReadDecimal()
+    {
+        var bytes = Take(sizeof(decimal));
+        var flags = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+
+        return new decimal(
+            BinaryPrimitives.ReadInt32LittleEndian(bytes),
+            BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]),
+            BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]),
+            isNegative: flags < 0,
+            scale: (byte)(flags >> 16));
+    }
 
     /// <summary>
     /// Reads a string that was written by <see cref="BinaryWriter.Write(string)"/>.
@@ -247,6 +262,17 @@ public sealed class BonReader
         _position += count;
 
         return bytes;
+    }
+
+    /// <summary>
+    /// Skips the next bytes.
+    /// </summary>
+    internal void Skip(long count)
+    {
+        while (count > 0)
+        {
+            count -= Take((int)Math.Min(count, MaxTakeCount)).Length;
+        }
     }
 
     /// <summary>

@@ -137,13 +137,31 @@ public static class NativeSerializer
     public static float? ReadNullableFloat(BonReader reader) => (float?)FractionalNumberSerializer.Read(reader);
     public static double? ReadNullableDouble(BonReader reader) => FractionalNumberSerializer.Read(reader);
     public static decimal? ReadNullableDecimal(BonReader reader) => reader.ReadByte() == NULL ? null : reader.ReadDecimal();
-    public static Guid? ReadNullableGuid(BonReader reader) => CollectionDeserializer.ReadByteArray(reader)?.ToGuid();
     public static char? ReadNullableChar(BonReader reader) => (char?)ReadNullableUShort(reader);
     public static DateTime? ReadNullableDateTime(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTime();
     public static DateTimeOffset? ReadNullableDateTimeOffset(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTimeOffset();
     public static TimeSpan? ReadNullableTimeSpan(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToTimeSpan();
     public static DateOnly? ReadNullableDateOnly(BonReader reader) => ((long?)WholeNumberSerializer.Read(reader))?.TryToDateOnly();
     public static TimeOnly? ReadNullableTimeOnly(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToTimeOnly();
+
+    /// <summary>
+    /// The value can be a byte array of any length. Returns null if it does not have the length of a Guid.
+    /// </summary>
+    public static Guid? ReadNullableGuid(BonReader reader)
+    {
+        if (IntSerializer.ReadCount(reader) is not int count)
+        {
+            return null;
+        }
+
+        if (count != 16)
+        {
+            reader.Skip(count);
+            return null;
+        }
+
+        return new Guid(reader.Take(16));
+    }
 
     // The values that always take up the same number of bytes. The generated code takes the bytes of multiple values at once, see BonReader.Take.
 

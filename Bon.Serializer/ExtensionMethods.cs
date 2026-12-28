@@ -368,8 +368,6 @@ internal static partial class ExtensionMethods
         TimeOnlyRegex().IsMatch(value) &&
         TimeSpan.TryParseExact(value.AsSpan().Trim(), "c", CultureInfo.InvariantCulture, out var time) ? TimeOnly.FromTimeSpan(time) : null;
 
-    public static Guid? ToGuid(this byte[]? value) => value?.Length == 16 ? new(value) : null;
-
     public static string ToHexString(this byte[] bytes) =>
         string.Join(" ", Convert.ToHexString(bytes).Chunk(2).Select(xs => new string(xs)));
 

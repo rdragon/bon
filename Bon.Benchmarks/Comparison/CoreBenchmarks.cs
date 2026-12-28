@@ -36,6 +36,10 @@ public class CoreBenchmarks
     private MemoryStream[] _shapesData = null!;
     private int _shapesIndex;
     private MemoryStream _oldItemsData = null!;
+    private Guid[] _guids = null!;
+    private decimal[] _decimals = null!;
+    private MemoryStream _guidsData = null!;
+    private MemoryStream _decimalsData = null!;
 
     [GlobalSetup]
     public async Task Setup()
@@ -46,6 +50,9 @@ public class CoreBenchmarks
         _strings = N.CreateValues(CreateString);
         _structs = N.CreateValues(CreateStruct);
         _products = N.CreateValues(CreateProduct);
+
+        _guids = N.CreateValues(CreateGuid);
+        _decimals = N.CreateValues(() => _random.Next() / 100m);
 
         _personData = Serialize(_person);
         _personBytes = _personData.ToArray();
@@ -59,6 +66,8 @@ public class CoreBenchmarks
         _dictionaryData = Serialize(Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()));
         _shapesData = 64.CreateValues(() => Serialize(N.CreateValues(CreateShape)));
         _oldItemsData = Serialize(N.CreateValues(() => new OldItem { A = _random.Next(), B = _random.Next() }));
+        _guidsData = Serialize(_guids);
+        _decimalsData = Serialize(_decimals);
     }
 
     // The fixed costs of a message, such as finding the deserializer, are only visible in the benchmarks with a single object.
@@ -123,6 +132,12 @@ public class CoreBenchmarks
     public SameItem[] ReadOtherSchema() => Deserialize<SameItem[]>(_oldItemsData);
 
     [Benchmark]
+    public Guid[] ReadGuids() => Deserialize<Guid[]>(_guidsData);
+
+    [Benchmark]
+    public decimal[] ReadDecimals() => Deserialize<decimal[]>(_decimalsData);
+
+    [Benchmark]
     public Stream WriteSingleObject() => Write(_person);
 
     [Benchmark]
@@ -139,6 +154,9 @@ public class CoreBenchmarks
 
     [Benchmark]
     public Stream WriteNestedArrays() => Write(_products);
+
+    [Benchmark]
+    public Stream WriteDecimals() => Write(_decimals);
 
     private Stream Write<T>(T value)
     {
@@ -181,6 +199,14 @@ public class CoreBenchmarks
     }
 
     private string CreateString() => new('a', _random.Next(1, 20));
+
+    private Guid CreateGuid()
+    {
+        var bytes = new byte[16];
+        _random.NextBytes(bytes);
+
+        return new Guid(bytes);
+    }
 
     private NumberStruct CreateStruct() =>
         new(_random.NextInt64(), _random.Next(), (short)_random.Next(), (byte)_random.Next(), _random.Next(2) == 0);

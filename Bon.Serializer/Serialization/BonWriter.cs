@@ -90,11 +90,12 @@ public sealed class BonWriter : IDisposable
     {
         Span<int> parts = stackalloc int[4];
         decimal.GetBits(value, parts);
+        var bytes = Take(sizeof(decimal));
 
-        foreach (var part in parts)
-        {
-            Write(part);
-        }
+        BinaryPrimitives.WriteInt32LittleEndian(bytes, parts[0]);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[4..], parts[1]);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[8..], parts[2]);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[12..], parts[3]);
     }
 
     /// <summary>
