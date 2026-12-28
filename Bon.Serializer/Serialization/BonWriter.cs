@@ -24,10 +24,15 @@ public sealed class BonWriter : IDisposable
     private const int MaxKeptBufferSize = 1 << 16;
 
     /// <summary>
-    /// The writer that the next message of this thread can use, see <see cref="Rent"/>.
+    /// The writer that was last created by <see cref="Rent"/> on this thread.
     /// </summary>
     [ThreadStatic]
-    private static BonWriter? _freeWriter;
+    private static BonWriter? _threadWriter;
+
+    /// <summary>
+    /// Whether <see cref="Rent"/> returned this writer and <see cref="Return"/> was not called yet.
+    /// </summary>
+    private bool _isRented;
 
     private Stream? _stream;
     private byte[] _buffer = ArrayPool<byte>.Shared.Rent(InitialBufferSize);
@@ -53,8 +58,14 @@ public sealed class BonWriter : IDisposable
     /// </summary>
     internal static BonWriter Rent(Stream? stream = null)
     {
-        var writer = _freeWriter ?? new BonWriter();
-        _freeWriter = null;
+        var writer = _threadWriter;
+
+        if (writer is null || writer._isRented)
+        {
+            _threadWriter = writer = new BonWriter();
+        }
+
+        writer._isRented = true;
         writer._stream = stream;
 
         return writer;
@@ -62,19 +73,20 @@ public sealed class BonWriter : IDisposable
 
     /// <summary>
     /// Makes the writer available for the next message. The writer cannot be used anymore by the caller.
-    /// This does not have to be called after an exception. The writer is then garbage collected.
+    /// This does not have to be called after an exception. The next message then gets a new writer.
     /// </summary>
     internal static void Return(BonWriter writer)
     {
         if (writer._buffer.Length > MaxKeptBufferSize)
         {
+            // The writer stays rented, so the next message gets a new writer.
             writer.Dispose();
             return;
         }
 
         writer._stream = null;
         writer._count = 0;
-        _freeWriter = writer;
+        writer._isRented = false;
     }
 
     /// <summary>

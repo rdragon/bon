@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -26,12 +27,20 @@ public sealed class BonReader
     private const int MaxTakeCount = 256;
 
     /// <summary>
-    /// The reader that the next message of this thread can use, see <see cref="Rent(byte[])"/>.
+    /// The reader that was last created by <see cref="Rent(byte[])"/> on this thread.
     /// </summary>
     [ThreadStatic]
-    private static BonReader? _freeReader;
+    private static BonReader? _threadReader;
 
-    private Stream _stream = Stream.Null;
+    /// <summary>
+    /// Whether <see cref="Rent(byte[])"/> returned this reader and <see cref="Return"/> was not called yet.
+    /// </summary>
+    private bool _isRented;
+
+    /// <summary>
+    /// Null if the message is a byte array.
+    /// </summary>
+    private Stream? _stream;
     private bool _canSeek;
     private byte[] _buffer = [];
 
@@ -76,26 +85,33 @@ public sealed class BonReader
 
     private static BonReader RentNow()
     {
-        var reader = _freeReader ?? new BonReader();
-        _freeReader = null;
+        var reader = _threadReader;
+
+        if (reader is null || reader._isRented)
+        {
+            _threadReader = reader = new BonReader();
+        }
+
+        reader._isRented = true;
 
         return reader;
     }
 
     /// <summary>
     /// Makes the reader available for the next message. The reader cannot be used anymore by the caller.
-    /// This does not have to be called after an exception. The reader is then garbage collected.
+    /// This does not have to be called after an exception. The next message then gets a new reader.
     /// </summary>
     internal static void Return(BonReader reader)
     {
         // Otherwise the bytes and the stream could not be garbage collected.
-        reader.Initialize([]);
-        _freeReader = reader;
+        reader._stream = null;
+        reader._buffer = null!;
+        reader._isRented = false;
     }
 
     private void Initialize(byte[] bytes)
     {
-        _stream = Stream.Null;
+        _stream = null;
         _canSeek = true;
         _buffer = bytes;
         _position = 0;
@@ -128,7 +144,10 @@ public sealed class BonReader
     /// <summary>
     /// The number of bytes that have not been read yet. Null if the stream does not support seeking.
     /// </summary>
-    public long? RemainingCount => _canSeek ? BufferedCount + _stream.Length - _stream.Position : null;
+    public long? RemainingCount =>
+        _stream is null ? BufferedCount :
+        _canSeek ? BufferedCount + _stream.Length - _stream.Position :
+        null;
 
     /// <summary>
     /// Returns false if there are certainly fewer than <paramref name="count"/> bytes left.
@@ -143,7 +162,7 @@ public sealed class BonReader
         if (BufferedCount > 0)
         {
             // Unlike the setter of Position, this does not always clear the buffer of a FileStream.
-            _stream.Seek(-BufferedCount, SeekOrigin.Current);
+            _stream?.Seek(-BufferedCount, SeekOrigin.Current);
             _position = _end;
         }
     }
@@ -179,7 +198,7 @@ public sealed class BonReader
         }
 
         // This is faster than using the buffer for a single byte.
-        var value = _stream.ReadByte();
+        var value = _stream!.ReadByte();
 
         if (value < 0)
         {
@@ -338,6 +357,11 @@ public sealed class BonReader
 
         if (bufferedCount < bytes.Length)
         {
+            if (_stream is null)
+            {
+                ThrowEndOfStream();
+            }
+
             _stream.ReadExactly(bytes[bufferedCount..]);
         }
     }
@@ -380,7 +404,7 @@ public sealed class BonReader
         if (!_canSeek)
         {
             // The buffer is empty, because never more is read than needed.
-            _stream.ReadExactly(_buffer.AsSpan(0, count));
+            _stream!.ReadExactly(_buffer.AsSpan(0, count));
             _position = 0;
             _end = count;
             return;
@@ -406,9 +430,10 @@ public sealed class BonReader
         _position = 0;
         _end = bufferedCount;
 
-        _end += _stream.ReadAtLeast(_buffer.AsSpan(_end), count - _end);
+        _end += _stream!.ReadAtLeast(_buffer.AsSpan(_end), count - _end);
     }
 
+    [DoesNotReturn]
     private static void ThrowEndOfStream() => throw new EndOfStreamException("Unable to read beyond the end of the stream.");
 
     /// <summary>

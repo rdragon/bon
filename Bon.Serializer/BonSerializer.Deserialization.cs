@@ -28,7 +28,7 @@ partial class BonSerializer
 
     private T Deserialize<T>(BonReader reader)
     {
-        var format = GetMessageFormat<T>();
+        var format = _messageFormatStore.Get<T>();
 
         // Most messages have the schema that the type currently has. Then the schema does not have to be read.
         if (reader.TrySkip(format.Header))

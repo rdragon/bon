@@ -35,7 +35,7 @@ partial class BonSerializer
             return;
         }
 
-        var format = GetMessageFormat<T>();
+        var format = _messageFormatStore.Get<T>();
         var writeValue = format.Write ??= _writerStore.GetWriter<T>();
 
         if (includeHeader)
