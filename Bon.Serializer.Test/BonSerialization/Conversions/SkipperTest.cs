@@ -66,4 +66,52 @@ public sealed class SkipperTest : BonSerializerTestBase
 
     // Test the code at bookmark 563732229
     [Fact] public void SkipFourInts() => DeserializeSlow(new FourInts(1, 2, 3, 4), DefaultWithInt);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    [InlineData(5000)]
+    public void SkipCollectionsOfNumbersAndStrings(int count)
+    {
+        var numbers = Enumerable.Range(0, count).ToArray();
+
+        var value = new WithSkippedMembers
+        {
+            Bytes = numbers.Select(x => (byte)x).ToArray(),
+            Shorts = numbers.Select(x => (short)x).ToList(),
+            Longs = numbers.Select(x => (long)x).ToHashSet(),
+            NullDoubles = null,
+            Text = new string('é', count),
+            NullText = null,
+            Texts = ["", null, "abc"],
+            Last = 7,
+        };
+
+        var bytes = BonSerializer.Serialize(value);
+
+        Assert.Equal(7, BonSerializer.Deserialize<WithLastMember>(bytes)!.Last);
+        Assert.Equal(7, BonSerializer.Deserialize<WithLastMember>(new MemoryStream(bytes))!.Last);
+        Assert.Equal(7, BonSerializer.Deserialize<WithLastMember>(new BufferedStream(new MemoryStream(bytes)))!.Last);
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<WithLastMember>(bytes[..^5]));
+    }
+}
+
+[BonObject]
+public sealed class WithSkippedMembers
+{
+    [BonMember(1)] public byte[] Bytes { get; set; } = [];
+    [BonMember(2)] public List<short> Shorts { get; set; } = [];
+    [BonMember(3)] public HashSet<long> Longs { get; set; } = [];
+    [BonMember(4)] public double[]? NullDoubles { get; set; }
+    [BonMember(5)] public string Text { get; set; } = "";
+    [BonMember(6)] public string? NullText { get; set; }
+    [BonMember(7)] public string?[] Texts { get; set; } = [];
+    [BonMember(8)] public int Last { get; set; }
+}
+
+[BonObject]
+public sealed class WithLastMember
+{
+    [BonMember(8)] public int Last { get; set; }
 }

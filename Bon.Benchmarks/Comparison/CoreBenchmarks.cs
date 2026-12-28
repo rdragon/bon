@@ -40,6 +40,7 @@ public class CoreBenchmarks
     private decimal[] _decimals = null!;
     private MemoryStream _guidsData = null!;
     private MemoryStream _decimalsData = null!;
+    private MemoryStream _documentsData = null!;
 
     [GlobalSetup]
     public async Task Setup()
@@ -68,6 +69,7 @@ public class CoreBenchmarks
         _oldItemsData = Serialize(N.CreateValues(() => new OldItem { A = _random.Next(), B = _random.Next() }));
         _guidsData = Serialize(_guids);
         _decimalsData = Serialize(_decimals);
+        _documentsData = Serialize(N.CreateValues(() => new Document { Id = _random.Next(), Title = CreateString(), Numbers = 20.CreateValues(_random.Next) }));
     }
 
     // The fixed costs of a message, such as finding the deserializer, are only visible in the benchmarks with a single object.
@@ -130,6 +132,9 @@ public class CoreBenchmarks
 
     [Benchmark]
     public SameItem[] ReadOtherSchema() => Deserialize<SameItem[]>(_oldItemsData);
+
+    [Benchmark]
+    public DocumentId[] ReadRemovedMembers() => Deserialize<DocumentId[]>(_documentsData);
 
     [Benchmark]
     public Guid[] ReadGuids() => Deserialize<Guid[]>(_guidsData);
@@ -230,3 +235,20 @@ public sealed record class Circle([property: BonMember(1)] int Radius) : IShape;
 
 [BonObject]
 public sealed record class Rectangle([property: BonMember(1)] int Width, [property: BonMember(2)] int Height) : IShape;
+
+[BonObject]
+public sealed class Document
+{
+    [BonMember(1)] public int Id { get; set; }
+    [BonMember(2)] public string Title { get; set; } = "";
+    [BonMember(3)] public int[] Numbers { get; set; } = [];
+}
+
+/// <summary>
+/// A <see cref="Document"/> without most of its members.
+/// </summary>
+[BonObject]
+public sealed class DocumentId
+{
+    [BonMember(1)] public int Id { get; set; }
+}

@@ -153,6 +153,11 @@ public sealed class BonReader
         return Encoding.UTF8.GetString(length <= _buffer.Length ? Take(length) : ReadNumberArray<byte>(length));
     }
 
+    /// <summary>
+    /// Skips the bytes that <see cref="ReadString"/> would read.
+    /// </summary>
+    internal void SkipString() => Skip(Read7BitEncodedInt());
+
     private int Read7BitEncodedInt()
     {
         // Five bytes can contain a number that does not fit in an int.

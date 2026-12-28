@@ -163,6 +163,17 @@ public static class NativeSerializer
         return new Guid(reader.Take(16));
     }
 
+    /// <summary>
+    /// Does the same as <see cref="ReadString"/>, but without creating a string.
+    /// </summary>
+    internal static void SkipString(BonReader reader)
+    {
+        if (reader.ReadByte() != NULL)
+        {
+            reader.SkipString();
+        }
+    }
+
     // The values that always take up the same number of bytes. The generated code takes the bytes of multiple values at once, see BonReader.Take.
 
     public static bool ReadBool(ReadOnlySpan<byte> bytes) => bytes[0] != 0;

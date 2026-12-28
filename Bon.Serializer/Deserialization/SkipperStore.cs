@@ -10,6 +10,11 @@ internal sealed class SkipperStore
     public Dictionary<SchemaType, Action<BonInput>> NativeSkippers { get; } = [];
 
     /// <summary>
+    /// Contains the number of bytes of a value for each schema type for which this is always the same.
+    /// </summary>
+    public Dictionary<SchemaType, int> NumberSizes { get; } = [];
+
+    /// <summary>
     /// Returns a method that reads binary data formatted according to the schema and throws away the result.
     /// </summary>
     public Action<BonInput> GetSkipper(Schema schema)
@@ -25,7 +30,14 @@ internal sealed class SkipperStore
 
     private Action<BonInput> GetArraySkipper(Schema schema)
     {
-        var skipElement = GetSkipper(schema.SchemaArguments[0]);
+        var elementSchema = schema.SchemaArguments[0];
+
+        if (NumberSizes.TryGetValue(elementSchema.SchemaType, out var size))
+        {
+            return (BonInput input) => input.Reader.Skip((long)size * (IntSerializer.ReadCount(input.Reader) ?? 0));
+        }
+
+        var skipElement = GetSkipper(elementSchema);
 
         return (BonInput input) =>
         {

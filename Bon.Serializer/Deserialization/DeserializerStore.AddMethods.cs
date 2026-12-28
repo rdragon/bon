@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Deserialization;
+﻿using System.Runtime.CompilerServices;
+
+namespace Bon.Serializer.Deserialization;
 
 partial class DeserializerStore
 {
@@ -44,6 +46,8 @@ partial class DeserializerStore
         AddNativeReader(Schema.Char, static input => NativeSerializer.ReadNullableChar(input.Reader));
         AddNativeReader(Schema.Date, static input => NativeSerializer.ReadNullableDateOnly(input.Reader));
         AddNativeReader(Schema.Guid, static input => NativeSerializer.ReadNullableGuid(input.Reader));
+
+        _skipperStore.NativeSkippers[SchemaType.String] = static input => NativeSerializer.SkipString(input.Reader);
     }
 
     /// <summary>
@@ -52,6 +56,7 @@ partial class DeserializerStore
     private void AddNumberReader<T>(Schema sourceSchema, Read<T> reader) where T : unmanaged, INumber<T>
     {
         AddNativeReader(sourceSchema, reader);
+        _skipperStore.NumberSizes[sourceSchema.SchemaType] = Unsafe.SizeOf<T>();
         _elementsReaders[(sourceSchema, typeof(T))] = (ReadElements<T>)(static (input, elements) => input.Reader.ReadNumbers(elements));
     }
 
