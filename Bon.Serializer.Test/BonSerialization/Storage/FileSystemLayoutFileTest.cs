@@ -80,6 +80,37 @@ public sealed class FileSystemLayoutFileTest : StorageTestBase, IDisposable
     }
 
     [Fact]
+    public async Task FailedAppendDoesNotChangeTheFile()
+    {
+        await File.WriteAllBytesAsync(_path, [1, 2]);
+        var layoutFile = new FullDiskLayoutFile(_path);
+        var tag = await layoutFile.GetEntityTagAsync();
+
+        var exception = await Assert.ThrowsAsync<IOException>(() => layoutFile.TryAppendAsync(Stream(3, 4, 5), tag));
+
+        Assert.Equal("The disk is full.", exception.Message);
+        Assert.Equal<byte[]>([1, 2], await File.ReadAllBytesAsync(_path));
+    }
+
+    /// <summary>
+    /// Only the first byte that is appended fits on the disk.
+    /// </summary>
+    private sealed class FullDiskLayoutFile(string path) : FileSystemLayoutFile(path)
+    {
+        protected override Stream GetFileStream(bool forAppending) => forAppending ? new FullDiskStream(_path) : base.GetFileStream(false);
+    }
+
+    private sealed class FullDiskStream(string path) :
+        FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None, bufferSize: 0)
+    {
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            Write(buffer, offset, 1);
+            throw new IOException("The disk is full.");
+        }
+    }
+
+    [Fact]
     public async Task DoesNotAppendWithAnInvalidEntityTag()
     {
         var layoutFile = new FileSystemLayoutFile(_path);

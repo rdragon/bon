@@ -25,8 +25,21 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
             return null;
         }
 
-        fileStream.Position = fileStream.Length;
-        await stream.CopyToAsync(fileStream).ConfigureAwait(false);
+        var length = fileStream.Length;
+        fileStream.Position = length;
+
+        try
+        {
+            await stream.CopyToAsync(fileStream).ConfigureAwait(false);
+        }
+        catch
+        {
+            // For example because the disk is full. A layout that is only partly written would make the whole file unreadable.
+            fileStream.SetLength(length);
+
+            throw;
+        }
+
         fileStream.Position = 0;
 
         return await GetEntityTag(fileStream).ConfigureAwait(false);
@@ -65,9 +78,9 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
         if (forAppending)
         {
             // The layouts must be on the disk before a message refers to them. Otherwise a power failure could lose the layouts of a message
-            // that is already stored elsewhere.
+            // that is already stored elsewhere. There is no buffer, because after a failed write it would be written again.
             return new FileStream(
-                _path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 4096, FileOptions.WriteThrough);
+                _path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 0, FileOptions.WriteThrough);
         }
 
         if (!readOnly)
