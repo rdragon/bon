@@ -76,6 +76,7 @@ public sealed class NullableConversionTest : BonSerializerTestBase
     [Fact] public void NullableTuple3ToTuple3() => DeserializeSlow(NullableTuple3, Tuple3);
     [Fact] public void Tuple3ToNullableTuple3() => DeserializeSlow(Tuple3, NullableTuple3);
     [Fact] public void WithNullableTuple3ToWithTuple3() => DeserializeSlow(WithNullableTuple3, WithTuple3);
+    [Fact] public void DefaultWithNullableTuple3ToWithTuple3() => DeserializeSlow(DefaultWithNullableTuple3, RealDefaultWithTuple3);
     [Fact] public void WithTuple3ToWithNullableTuple3() => DeserializeSlow(WithTuple3, WithNullableTuple3);
 
     [Fact] public void WithDictionaryToWithNullableDictionary() => DeserializeFast(WithDictionary, WithNullableDictionary);

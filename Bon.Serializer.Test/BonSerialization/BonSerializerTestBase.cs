@@ -410,6 +410,7 @@ public class BonSerializerTestBase
     public static (Dog, int, IAnimal)? DefaultNullableTuple3 => null;
     public static WithTuple3 WithTuple3 => new(Tuple3);
     public static WithTuple3 DefaultWithTuple3 => new(DefaultTuple3);
+    public static WithTuple3 RealDefaultWithTuple3 => new(default);
     public static WithNullableTuple3 WithNullableTuple3 => new(Tuple3);
     public static WithNullableTuple3 DefaultWithNullableTuple3 => new(null);
     public static WithTuple3OfNullables WithTuple3OfNullables => new((Dog, Int, IAnimal));
