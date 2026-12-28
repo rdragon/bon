@@ -153,8 +153,6 @@ namespace Bon.SourceGeneration
             return false;
         }
 
-        public static int AddHashOf<T>(this int hash, T value) => hash * 87977 + (value?.GetHashCode() ?? 0);
-
         public static Location TryGetLocation(this ISymbol symbol)
         {
             if (symbol.Locations.Length > 0)

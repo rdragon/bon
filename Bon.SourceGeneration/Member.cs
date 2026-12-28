@@ -86,18 +86,6 @@ namespace Bon.SourceGeneration
                 member.Definition.Equals(Definition, ancestors);
         }
 
-        public void AppendHashCode(AncestorCollection ancestors, ref int hashCode)
-        {
-            hashCode = hashCode.AddHashOf(Name)
-                .AddHashOf(Id)
-                .AddHashOf(ConstructorIndex)
-                .AddHashOf(HasSetter)
-                .AddHashOf(RequiresInitializer)
-                .AddHashOf(DefaultArgument);
-
-            Definition.AppendHashCode(ancestors, ref hashCode);
-        }
-
         public override string ToString() => Name;
 
         public static Member CreateVirtualMember()

@@ -35,32 +35,7 @@ namespace Bon.SourceGeneration
         public void Add(object x, object y)
         {
             _right[y] = _left.Count;
-            Add(x);
-        }
-
-        /// <summary>
-        /// Adds <paramref name="x"/> to the left chain.
-        /// </summary>
-        public void Add(object x)
-        {
             _left.Add(x, _left.Count);
-        }
-
-        /// <summary>
-        /// If <paramref name="x"/> is found in the left chain, appends the hash code of the corresponding index to
-        /// <paramref name="hashCode"/> and returns true.
-        /// Returns false if <paramref name="x"/> is not found.
-        /// </summary>
-        public bool TryAppendHashCode(object x, ref int hashCode)
-        {
-            if (_left.TryGetValue(x, out var index))
-            {
-                hashCode = hashCode.AddHashOf(index);
-
-                return true;
-            }
-
-            return false;
         }
     }
 }

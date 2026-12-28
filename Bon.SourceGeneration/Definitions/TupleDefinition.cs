@@ -15,7 +15,7 @@ namespace Bon.SourceGeneration.Definitions
             _itemDefinitions = itemDefinitions;
         }
 
-        // No need to override Equals and GetHashCode because the base implementation is sufficient.
+        // No need to override Equals because the base implementation is sufficient.
 
         public override IEnumerable<IDefinition> GetInnerDefinitions() => _itemDefinitions;
     }

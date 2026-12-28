@@ -44,14 +44,7 @@ namespace Bon.SourceGeneration.Definitions
             return Equals(obj, new AncestorCollection());
         }
 
-        public override int GetHashCode()
-        {
-            var hashCode = 0;
-
-            AppendHashCode(new AncestorCollection(), ref hashCode);
-
-            return hashCode;
-        }
+        public override int GetHashCode() => Type.GetHashCode();
 
         public virtual bool Equals(object obj, AncestorCollection ancestors)
         {
@@ -99,26 +92,6 @@ namespace Bon.SourceGeneration.Definitions
             }
 
             return true;
-        }
-
-        public virtual void AppendHashCode(AncestorCollection ancestors, ref int hashCode)
-        {
-            if (ancestors.TryAppendHashCode(this, ref hashCode))
-            {
-                return;
-            }
-
-            hashCode = hashCode.AddHashOf(SchemaType)
-                .AddHashOf(Type)
-                .AddHashOf(IsValueType);
-
-            // Not removed afterwards, for the same reason as in the Equals method.
-            ancestors.Add(this);
-
-            foreach (var obj in GetInnerObjects())
-            {
-                obj.AppendHashCode(ancestors, ref hashCode);
-            }
         }
 
         public override string ToString() => Type;

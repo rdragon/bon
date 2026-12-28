@@ -150,9 +150,6 @@ namespace Bon.SourceGeneration
 
         public override bool Equals(object obj) => Equals(obj as Accessor);
 
-        public override int GetHashCode() =>
-            0.AddHashOf(TypeArguments)
-                .AddHashOf(Attribute)
-                .AddHashOf(Signature);
+        public override int GetHashCode() => Signature.GetHashCode();
     }
 }

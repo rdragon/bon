@@ -19,7 +19,7 @@ namespace Bon.SourceGeneration.Definitions
             Members = members;
         }
 
-        // No need to override Equals and GetHashCode because the base implementation is sufficient.
+        // No need to override Equals because the base implementation is sufficient.
 
         IReadOnlyList<IMember> ICustomDefinition.Members => Members;
 
@@ -53,12 +53,6 @@ namespace Bon.SourceGeneration.Definitions
                 obj is UnionMember other &&
                 Id == other.Id &&
                 Definition.Equals(other.Definition, ancestors);
-        }
-
-        public void AppendHashCode(AncestorCollection ancestors, ref int hashCode)
-        {
-            hashCode = hashCode.AddHashOf(Id);
-            Definition.AppendHashCode(ancestors, ref hashCode);
         }
     }
 }

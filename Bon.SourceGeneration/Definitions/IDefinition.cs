@@ -82,12 +82,10 @@ namespace Bon.SourceGeneration.Definitions
     }
 
     /// <summary>
-    /// Defines an equality and hash code method that keep track of ancestors to prevent infinite recursion.
+    /// Defines an equality method that keeps track of ancestors to prevent infinite recursion.
     /// </summary>
     internal interface IRecursiveEquatable
     {
         bool Equals(object obj, AncestorCollection ancestors);
-
-        void AppendHashCode(AncestorCollection ancestors, ref int hashCode);
     }
 }

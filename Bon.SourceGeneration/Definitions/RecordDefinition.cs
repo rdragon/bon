@@ -107,13 +107,6 @@ namespace Bon.SourceGeneration.Definitions
             return base.Equals(obj, ancestors);
         }
 
-        public override void AppendHashCode(AncestorCollection ancestors, ref int hashCode)
-        {
-            hashCode = hashCode.AddHashOf(HasValidConstructor)
-                .AddHashOf(HasOnDeserialized);
-            base.AppendHashCode(ancestors, ref hashCode);
-        }
-
         IReadOnlyList<IMember> ICustomDefinition.Members => Members;
 
         /// <summary>

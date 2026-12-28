@@ -35,7 +35,7 @@ namespace Bon.SourceGeneration.Definitions
             CollectionType = collectionType;
         }
 
-        // No need to override Equals and GetHashCode because the base implementation is sufficient.
+        // No need to override Equals because the base implementation is sufficient.
         // ReadCollectionType and CollectionType are determined by Type.
 
         public string GetConstructor(string count)

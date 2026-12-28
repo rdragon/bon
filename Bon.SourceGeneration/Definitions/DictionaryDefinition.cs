@@ -33,7 +33,7 @@ namespace Bon.SourceGeneration.Definitions
                 new[] { keyDefinition, valueDefinition });
         }
 
-        // No need to override Equals and GetHashCode because the base implementation is sufficient.
+        // No need to override Equals because the base implementation is sufficient.
 
         public string GetConstructor(string count)
         {
