@@ -27,9 +27,9 @@ internal sealed class RecordDeserializer(
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
     /// </summary>
-    public Read<T?>? TryCreateDeserializer<T>(Schema sourceSchema, Schema? targetSchema)
+    public Read<T?>? TryCreateDeserializer<T>(Schema sourceSchema, Schema targetSchema)
     {
-        if (!sourceSchema.IsRecord || targetSchema?.IsRecord != true)
+        if (!sourceSchema.IsRecord || !targetSchema.IsRecord)
         {
             return null;
         }

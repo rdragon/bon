@@ -13,7 +13,7 @@ internal static class JsonToBonSerializer
             case { IsNative: true }: SerializeNative(writer, jsonNode, schema); break;
             case { IsUnion: true }: SerializeUnion(writer, jsonNode, schema); break;
             case { IsArray: true }: SerializeArray(writer, jsonNode, schema); break;
-            default: SerializeRecordLike(writer, jsonNode, schema.IsNullable, schema); break;
+            default: SerializeRecordLike(writer, jsonNode, schema); break;
         }
     }
 
@@ -44,7 +44,7 @@ internal static class JsonToBonSerializer
     }
 
     // for tuple and record
-    private static void SerializeRecordLike(BonWriter writer, JsonNode? jsonNode, bool isNullable, Schema schema)
+    private static void SerializeRecordLike(BonWriter writer, JsonNode? jsonNode, Schema schema)
     {
         // See bookmark 831853187 for all places where a record is serialized/deserialized.
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
@@ -53,7 +53,7 @@ internal static class JsonToBonSerializer
 
         var valueSchemas = schema.IsTuple ? schema.SchemaArguments : schema.Members.Select(member => member.Schema).ToArray();
 
-        if (isNullable)
+        if (schema.IsNullable)
         {
             if (jsonNode is null)
             {
@@ -75,7 +75,7 @@ internal static class JsonToBonSerializer
     {
         // See bookmark 628227999 for all places where a union is serialized/deserialized.
 
-        if (schema.IsNullable && jsonNode is null)
+        if (jsonNode is null)
         {
             IntSerializer.WriteNull(writer);
 
@@ -101,7 +101,7 @@ internal static class JsonToBonSerializer
             return;
         }
 
-        var array = ExpectNotNull(jsonNode).AsArray();
+        var array = jsonNode.AsArray();
         IntSerializer.Write(writer, array.Count);
 
         foreach (var element in array)

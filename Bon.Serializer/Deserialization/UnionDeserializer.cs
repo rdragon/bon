@@ -3,11 +3,11 @@
 internal sealed class UnionDeserializer(
      DeserializerStore deserializerStore) : IUseReflection
 {
-    public Read<T?>? TryCreateDeserializer<T>(Schema sourceSchema, Schema? targetSchema)
+    public Read<T?>? TryCreateDeserializer<T>(Schema sourceSchema, Schema targetSchema)
     {
         // See bookmark 628227999 for all places where a union is serialized/deserialized.
 
-        if (!sourceSchema.IsUnion || targetSchema?.IsUnion != true)
+        if (!sourceSchema.IsUnion || !targetSchema.IsUnion)
         {
             return null;
         }
