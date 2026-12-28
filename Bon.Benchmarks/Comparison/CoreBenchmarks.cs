@@ -31,7 +31,8 @@ public class CoreBenchmarks
     private MemoryStream _objectsData = null!;
     private MemoryStream _productsData = null!;
     private MemoryStream _dictionaryData = null!;
-    private MemoryStream _shapesData = null!;
+    private MemoryStream[] _shapesData = null!;
+    private int _shapesIndex;
     private MemoryStream _oldItemsData = null!;
 
     [GlobalSetup]
@@ -53,7 +54,7 @@ public class CoreBenchmarks
         _objectsData = Serialize(N.CreateValues(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() }));
         _productsData = Serialize(_products);
         _dictionaryData = Serialize(Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()));
-        _shapesData = Serialize(N.CreateValues(CreateShape));
+        _shapesData = 64.CreateValues(() => Serialize(N.CreateValues(CreateShape)));
         _oldItemsData = Serialize(N.CreateValues(() => new OldItem { A = _random.Next(), B = _random.Next() }));
     }
 
@@ -93,8 +94,12 @@ public class CoreBenchmarks
     [Benchmark]
     public Dictionary<int, int> ReadDictionary() => Deserialize<Dictionary<int, int>>(_dictionaryData);
 
+    /// <summary>
+    /// Reads a different message each time. Otherwise the processor learns in which order the types occur, and how well it does that
+    /// depends on small unrelated differences in the code.
+    /// </summary>
     [Benchmark]
-    public IShape[] ReadUnions() => Deserialize<IShape[]>(_shapesData);
+    public IShape[] ReadUnions() => Deserialize<IShape[]>(_shapesData[_shapesIndex++ % _shapesData.Length]);
 
     [Benchmark]
     public SameItem[] ReadOtherSchema() => Deserialize<SameItem[]>(_oldItemsData);
