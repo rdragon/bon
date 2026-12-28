@@ -110,7 +110,7 @@ public static class NativeSerializer
     public static ulong ReadULong(BonReader reader) => reader.ReadUInt64();
     public static float ReadFloat(BonReader reader) => reader.ReadSingle();
     public static double ReadDouble(BonReader reader) => reader.ReadDouble();
-    public static decimal ReadDecimal(BonReader reader) => ReadNullableDecimal(reader) ?? default;
+    public static decimal ReadDecimal(BonReader reader) => reader.ReadByte() == NULL ? default : reader.ReadDecimal();
     public static Guid ReadGuid(BonReader reader) => ReadNullableGuid(reader) ?? default;
     public static char ReadChar(BonReader reader) => ReadNullableChar(reader) ?? default;
     public static DateTime ReadDateTime(BonReader reader) => reader.ReadInt64().ToDateTime();
