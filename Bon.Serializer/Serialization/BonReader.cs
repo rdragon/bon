@@ -15,6 +15,9 @@ namespace Bon.Serializer.Serialization;
 /// </summary>
 public sealed class BonReader
 {
+    /// <summary>
+    /// The largest size of a block. This is <see cref="MaxTakeCount"/> times a power of two, see <see cref="FillBuffer"/>.
+    /// </summary>
     private const int MaxBufferSize = 4096;
 
     /// <summary>
@@ -24,7 +27,7 @@ public sealed class BonReader
 
     private readonly Stream _stream;
     private readonly bool _canSeek;
-    private readonly byte[] _buffer;
+    private byte[] _buffer;
 
     /// <summary>
     /// The index in the buffer of the next byte to read.
@@ -49,16 +52,8 @@ public sealed class BonReader
         _stream = stream;
         _canSeek = stream.CanSeek;
 
-        if (!_canSeek)
-        {
-            _buffer = new byte[MaxTakeCount];
-            return;
-        }
-
-        var remaining = stream.Length - stream.Position;
-
         // A derived class could have other contents than its buffer.
-        if (remaining > 0 && stream.GetType() == typeof(MemoryStream) && ((MemoryStream)stream).TryGetBuffer(out var segment))
+        if (_canSeek && stream.Position < stream.Length && stream.GetType() == typeof(MemoryStream) && ((MemoryStream)stream).TryGetBuffer(out var segment))
         {
             _buffer = segment.Array!;
             _position = segment.Offset + (int)stream.Position;
@@ -67,7 +62,7 @@ public sealed class BonReader
         }
         else
         {
-            _buffer = new byte[Math.Clamp(remaining, MaxTakeCount, MaxBufferSize)];
+            _buffer = new byte[MaxTakeCount];
         }
     }
 
@@ -90,7 +85,8 @@ public sealed class BonReader
     {
         if (BufferedCount > 0)
         {
-            _stream.Position -= BufferedCount;
+            // Unlike the setter of Position, this does not always clear the buffer of a FileStream.
+            _stream.Seek(-BufferedCount, SeekOrigin.Current);
             _position = _end;
         }
     }
@@ -268,7 +264,16 @@ public sealed class BonReader
         }
 
         var bufferedCount = BufferedCount;
-        _buffer.AsSpan(_position, bufferedCount).CopyTo(_buffer);
+        var oldBuffer = _buffer;
+
+        // The first block is small and every next block is twice as large, because a stream can contain many small messages.
+        // The bytes after a message are read again for the next message, so there should not be many more of them than bytes in the message.
+        if (_end > 0 && _buffer.Length < MaxBufferSize)
+        {
+            _buffer = new byte[2 * _buffer.Length];
+        }
+
+        oldBuffer.AsSpan(_position, bufferedCount).CopyTo(_buffer);
         _position = 0;
         _end = bufferedCount;
 

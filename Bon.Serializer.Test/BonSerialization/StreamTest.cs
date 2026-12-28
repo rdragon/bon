@@ -77,6 +77,18 @@ public sealed class StreamTest : BonSerializerTestBase
         Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<int>(stream));
     }
 
+    /// <summary>
+    /// A stream can contain many small messages. Reading far beyond the end of each of them would be slow.
+    /// </summary>
+    [Fact]
+    public void ReadsLittleMoreThanTheMessage()
+    {
+        var stream = new CountingStream([.. BonSerializer.Serialize("a"), .. new byte[100_000]]);
+
+        Assert.Equal("a", BonSerializer.Deserialize<string>(stream));
+        Assert.InRange(stream.ReadCount, 1, 256);
+    }
+
     private void Check<T>(string kind, T value) => Check(kind, value, x => x);
 
     private void Check<T>(string kind, T value, Func<T, object?> getContents)
@@ -111,6 +123,18 @@ public sealed class StreamTest : BonSerializerTestBase
 
         stream.ReadExactly(new byte[Padding.Length]);
         return stream;
+    }
+
+    private sealed class CountingStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public int ReadCount { get; private set; }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var result = base.Read(buffer, offset, count);
+            ReadCount += result;
+            return result;
+        }
     }
 
     /// <summary>
