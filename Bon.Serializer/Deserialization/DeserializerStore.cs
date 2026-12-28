@@ -1,16 +1,16 @@
 ﻿namespace Bon.Serializer.Deserialization;
 
-internal sealed partial class DeserializerStore(
-    SchemaStore schemaStore) : IUseReflection
+internal sealed partial class DeserializerStore : IUseReflection
 {
-    private SkipperStore? _skipperStore;
-    private RecordDeserializer? _recordDeserializer;
-    private UnionDeserializer? _unionDeserializer;
-    private CollectionDeserializer? _collectionDeserializer;
-    private DictionaryDeserializer? _dictionaryDeserializer;
-    private Tuple2Deserializer? _tuple2Deserializer;
-    private Tuple3Deserializer? _tuple3Deserializer;
-    private ConvertingDeserializer? _convertingDeserializer;
+    private readonly SchemaStore _schemaStore;
+    private readonly SkipperStore _skipperStore;
+    private readonly RecordDeserializer _recordDeserializer;
+    private readonly UnionDeserializer _unionDeserializer;
+    private readonly CollectionDeserializer _collectionDeserializer;
+    private readonly DictionaryDeserializer _dictionaryDeserializer;
+    private readonly Tuple2Deserializer _tuple2Deserializer;
+    private readonly Tuple3Deserializer _tuple3Deserializer;
+    private readonly ConvertingDeserializer _convertingDeserializer;
 
     /// <summary>
     /// Contains all deserializer methods.
@@ -40,14 +40,18 @@ internal sealed partial class DeserializerStore(
     /// </summary>
     public Dictionary<(Type Type, int MemberId), Type> MemberTypes { get; } = [];
 
-    private SkipperStore SkipperStore => _skipperStore ??= new SkipperStore(this);
-    private RecordDeserializer RecordDeserializer => _recordDeserializer ??= new RecordDeserializer(this, SkipperStore);
-    private CollectionDeserializer CollectionDeserializer => _collectionDeserializer ??= new CollectionDeserializer(this);
-    private DictionaryDeserializer DictionaryDeserializer => _dictionaryDeserializer ??= new DictionaryDeserializer(this);
-    private UnionDeserializer UnionDeserializer => _unionDeserializer ??= new UnionDeserializer(this);
-    private Tuple2Deserializer Tuple2Deserializer => _tuple2Deserializer ??= new Tuple2Deserializer(this);
-    private Tuple3Deserializer Tuple3Deserializer => _tuple3Deserializer ??= new Tuple3Deserializer(this);
-    private ConvertingDeserializer ConvertingDeserializer => _convertingDeserializer ??= new ConvertingDeserializer(this);
+    public DeserializerStore(SchemaStore schemaStore)
+    {
+        _schemaStore = schemaStore;
+        _skipperStore = new(this);
+        _recordDeserializer = new(this, _skipperStore);
+        _unionDeserializer = new(this);
+        _collectionDeserializer = new(this);
+        _dictionaryDeserializer = new(this);
+        _tuple2Deserializer = new(this);
+        _tuple3Deserializer = new(this);
+        _convertingDeserializer = new(this);
+    }
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
@@ -99,19 +103,19 @@ internal sealed partial class DeserializerStore(
 
         // The target schema is required for the record and union deserialization.
         // This call also makes sure that the target type is deserializable.
-        var targetSchema = schemaStore.GetOrAddSchema(targetType);
+        var targetSchema = _schemaStore.GetOrAddSchema(targetType);
 
         return
             KeyValuePairHelper.TryCreateDeserializer(this, sourceSchema, targetType) ??
-            ConvertingDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
+            _convertingDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
             NativeDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
             TryCreateGuidToCollectionDeserializer<T>(sourceSchema, targetSchema) ??
-            CollectionDeserializer.TryCreateDeserializer<T>(sourceSchema) ??
-            DictionaryDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
-            Tuple2Deserializer.TryCreateDeserializer(sourceSchema, targetType) ??
-            Tuple3Deserializer.TryCreateDeserializer(sourceSchema, targetType) ??
-            RecordDeserializer.TryCreateDeserializer<T>(sourceSchema, targetSchema) ??
-            UnionDeserializer.TryCreateDeserializer<T>(sourceSchema, targetSchema) ??
+            _collectionDeserializer.TryCreateDeserializer<T>(sourceSchema) ??
+            _dictionaryDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
+            _tuple2Deserializer.TryCreateDeserializer(sourceSchema, targetType) ??
+            _tuple3Deserializer.TryCreateDeserializer(sourceSchema, targetType) ??
+            _recordDeserializer.TryCreateDeserializer<T>(sourceSchema, targetSchema) ??
+            _unionDeserializer.TryCreateDeserializer<T>(sourceSchema, targetSchema) ??
             GetSkipper<T>(sourceSchema);
     }
 
@@ -126,7 +130,7 @@ internal sealed partial class DeserializerStore(
     /// </summary>
     public Read<T?> GetSkipper<T>(Schema schema)
     {
-        var skipper = SkipperStore.GetSkipper(schema);
+        var skipper = _skipperStore.GetSkipper(schema);
 
         return input =>
         {
@@ -146,5 +150,5 @@ internal sealed partial class DeserializerStore(
     public void AddEnum<TEnum, TNumber>(Func<TNumber, TEnum> fromNumber)
         where TEnum : struct, Enum
         where TNumber : struct, INumber<TNumber> =>
-        ConvertingDeserializer.AddEnum(fromNumber);
+        _convertingDeserializer.AddEnum(fromNumber);
 }

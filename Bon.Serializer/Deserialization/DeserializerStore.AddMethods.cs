@@ -8,7 +8,7 @@ partial class DeserializerStore
     /// </param>
     public void AddDeserializer(Type targetType, Delegate deserializer)
     {
-        var schema = schemaStore.GetOrAddSchema(targetType);
+        var schema = _schemaStore.GetOrAddSchema(targetType);
         _deserializers[(schema, targetType)] = deserializer;
     }
 
@@ -17,10 +17,10 @@ partial class DeserializerStore
     /// </param>
     public void AddElementsReader<T>(ReadElements<T> readElements) where T : struct
     {
-        _elementsReaders[(schemaStore.GetOrAddSchema(typeof(T)), typeof(T))] = readElements;
+        _elementsReaders[(_schemaStore.GetOrAddSchema(typeof(T)), typeof(T))] = readElements;
     }
 
-    public void AddReaderFactory(Type type, Delegate factory) => RecordDeserializer.ReaderFactories[type] = factory;
+    public void AddReaderFactory(Type type, Delegate factory) => _recordDeserializer.ReaderFactories[type] = factory;
 
     public void AddNativeReaders()
     {
