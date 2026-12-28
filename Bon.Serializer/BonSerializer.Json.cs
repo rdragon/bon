@@ -18,29 +18,33 @@ partial class BonSerializer
     public JsonObject BonToJson(Stream stream)
     {
         var reader = new BonReader(stream);
-        var schema = ReadSchema(reader);
-
-        var result = new JsonObject
-        {
-            ["body"] = BonToJsonDeserializer.Deserialize(reader, schema),
-            ["schema"] = SchemaJsonSerializer.Write(schema),
-        };
-
+        var result = BonToJson(reader);
         reader.ReturnUnreadBytes();
-
         return result;
     }
 
     /// <summary>
-    /// Deserializes a value from a stream and then converts the value to a JSON string.
+    /// Deserializes a value from a byte array and then converts the value to a JSON string.
     /// If unknown layout IDs are encountered then an exception is thrown. Call <see cref="LoadLatestLayoutsAsync"/> first
     /// to make sure that layouts that were added to the storage by other serializers are known.
     /// </summary>
     public string BonToJson(byte[] bytes)
     {
-        var stream = new MemoryStream(bytes);
-        var jsonObject = BonToJson(stream);
-        return jsonObject.ToJsonString();
+        var reader = new BonReader(bytes);
+        var result = BonToJson(reader);
+        RequireEnd(reader);
+        return result.ToJsonString();
+    }
+
+    private JsonObject BonToJson(BonReader reader)
+    {
+        var schema = ReadSchema(reader);
+
+        return new JsonObject
+        {
+            ["body"] = BonToJsonDeserializer.Deserialize(reader, schema),
+            ["schema"] = SchemaJsonSerializer.Write(schema),
+        };
     }
 
     /// <summary>

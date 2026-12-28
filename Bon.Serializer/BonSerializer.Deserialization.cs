@@ -9,10 +9,7 @@ partial class BonSerializer
     {
         var reader = new BonReader(bytes);
         var result = Deserialize<T>(reader);
-        if (reader.RemainingCount > 0)
-        {
-            throw new DeserializationFailedException($"{reader.RemainingCount} bytes were not read.");
-        }
+        RequireEnd(reader);
         return result;
     }
 
@@ -34,6 +31,17 @@ partial class BonSerializer
         var deserialize = _deserializerStore.GetDeserializer<T>(schema);
         var input = new BonInput(reader);
         return deserialize(input);
+    }
+
+    /// <summary>
+    /// Throws if there are still bytes left.
+    /// </summary>
+    private static void RequireEnd(BonReader reader)
+    {
+        if (reader.RemainingCount > 0)
+        {
+            throw new DeserializationFailedException($"{reader.RemainingCount} bytes were not read.");
+        }
     }
 
     private Schema ReadSchema(BonReader reader)

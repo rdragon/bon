@@ -104,6 +104,26 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
         Assert.Equal([(byte)SchemaType.Int, 5, 0, 0, 0], BonSerializer.JsonToBon(json));
     }
 
+    [Fact]
+    public void BytesAfterTheMessageAreRejected()
+    {
+        var bytes = BonSerializer.Serialize(5);
+
+        var exception = Assert.Throws<DeserializationFailedException>(() => BonSerializer.BonToJson([.. bytes, 1, 2]));
+
+        Assert.Equal("2 bytes were not read.", exception.Message);
+    }
+
+    [Fact]
+    public void StreamCanContainMultipleMessages()
+    {
+        var stream = new MemoryStream([.. BonSerializer.Serialize(5), .. BonSerializer.Serialize("a")]);
+
+        Assert.Equal("5", BonSerializer.BonToJson(stream)["body"]!.ToJsonString());
+        Assert.Equal("\"a\"", BonSerializer.BonToJson(stream)["body"]!.ToJsonString());
+        Assert.Equal(stream.Length, stream.Position);
+    }
+
     private void Run<T>(T value)
     {
         var expectedJson = JsonSerializer.Serialize(value);
