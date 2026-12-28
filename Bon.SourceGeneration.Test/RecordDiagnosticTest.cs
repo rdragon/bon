@@ -116,6 +116,18 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         """, $"[BonObject] public class Page {{ {member} }}", "IAnimal", "MemberOfA", "MemberOfB");
 
     /// <summary>
+    /// The type argument is Point, while the member of the generic type has the type Nullable&lt;Point&gt;.
+    /// </summary>
+    [Theory]
+    [InlineData("T?")]
+    [InlineData("List<T?>?")]
+    public void ErrorInStructOfOtherProjectIsReportedWhereItIsUsed(string type) => RequireErrorsAt(1761, $$"""
+        [BonObject] public sealed class Node<T> where T : struct { [BonMember(1)] public {{type}} X { get; set; } }
+        [BonObject] public sealed class A { [BonMember(1)] public Point? MemberOfA { get; set; } }
+        [BonObject] public sealed class B { [BonMember(1)] public Node<Point>? MemberOfB { get; set; } }
+        """, "[BonObject] public struct Point { [BonMember(1)] public Uri? Y { get; set; } }", "MemberOfA", "MemberOfB");
+
+    /// <summary>
     /// Requires that the generator reports one error at each of the provided names, and no other errors.
     /// </summary>
     private static void RequireErrorsAt(int number, string code, string? libraryCode, params string[] names)

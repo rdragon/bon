@@ -132,12 +132,12 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     _unionDefinitionFactory.TryGetUnionDefinition(symbolInfo) ??
                     GetRecordDefinition(symbolInfo);
             }
-            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(symbol, Compilation))
+            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(symbolInfo.Symbol, Compilation))
             {
                 // For example an error in a member that is inherited from a class in another project.
                 // If a class without a BonObject attribute inherits from Node<Uri>, then the error is reported at every record that derives
                 // from that class, and not at the class itself. This is accepted, because it is rare and the message names the wrong type.
-                throw new SourceGenerationException(ex, symbol);
+                throw new SourceGenerationException(ex, symbolInfo.Symbol);
             }
         }
 
