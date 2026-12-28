@@ -16,7 +16,7 @@ Some details:
 
 - The writer is chosen by the static type `T`, never by `value.GetType()`. Only the writer of a [union](#unions) looks at the actual type to choose the implementation. The writer of a class throws if the actual type is a derived class, because the members of the derived class would be lost.
 - Nothing is inspected before writing. The value is walked once.
-- `BonWriter` is faster than `BinaryWriter` because it does not call the stream for every value. It writes its buffer (4096 bytes) to the stream when the buffer is full and at the end of the message, so a large message does not have to fit in memory. The buffer is borrowed from the `ArrayPool`.
+- `BonWriter` is faster than `BinaryWriter` because it does not call the stream for every value. It writes its buffer (4096 bytes, or more if an earlier message needed more) to the stream when the buffer is full and at the end of the message, so a large message does not have to fit in memory. The buffer is borrowed from the `ArrayPool`.
 - Every thread keeps one `BonWriter` with its buffer for the next message (`BonWriter.Rent` and `Return`), because creating them takes about as long as writing a small object. A buffer of more than 64 KB is not kept.
 - If an exception is thrown while writing, a part of the message can already have been written to the stream.
 - The `byte[]` overload of `Serialize` uses a `BonWriter` without a stream. Its buffer grows until it contains the complete message.

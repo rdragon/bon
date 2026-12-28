@@ -77,6 +77,9 @@ public sealed class BonWriter : IDisposable
     /// </summary>
     internal static void Return(BonWriter writer)
     {
+        // Otherwise the stream could not be garbage collected.
+        writer._stream = null;
+
         if (writer._buffer.Length > MaxKeptBufferSize)
         {
             // The writer stays rented, so the next message gets a new writer.
@@ -84,7 +87,6 @@ public sealed class BonWriter : IDisposable
             return;
         }
 
-        writer._stream = null;
         writer._count = 0;
         writer._isRented = false;
     }

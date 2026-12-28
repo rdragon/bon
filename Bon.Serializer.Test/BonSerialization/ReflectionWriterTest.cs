@@ -15,6 +15,17 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     private static Dictionary<ushort, Guid> UShortGuidDictionary => new() { [7] = GuidA, [9] = GuidB };
     private static (ushort, Guid)[] UShortGuidTuples => [(7, GuidA), (9, GuidB)];
 
+    // Arrays
+
+    // In C# an array of a derived type can be used as an array of its base type.
+    [Fact]
+    public void ArrayOfDerivedTypeSerializesLikeArrayOfBaseType()
+    {
+        RequireSameSerialization<IAnimal[], IAnimal[]>(new Cat[] { Cat, OtherCat }, [Cat, OtherCat]);
+        RequireSameSerialization<IEnumerable<IAnimal>, IAnimal[]>(new Cat[] { Cat, OtherCat }, [Cat, OtherCat]);
+        RequireSameSerialization<IAnimal[], IAnimal[]>(new Cat[0], []);
+    }
+
     // Dictionaries
 
     [Fact]

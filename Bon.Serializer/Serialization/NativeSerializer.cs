@@ -237,8 +237,19 @@ public static class NativeSerializer
     /// <summary>
     /// Returns the elements of the collection. Anything other than an array or list is copied.
     /// </summary>
-    internal static ReadOnlySpan<T> GetSpan<T>(IEnumerable<T> collection) =>
-        collection is List<T> list ? CollectionsMarshal.AsSpan(list) : collection as T[] ?? collection.ToArray();
+    internal static ReadOnlySpan<T> GetSpan<T>(IEnumerable<T> collection)
+    {
+        if (collection is List<T> list)
+        {
+            // If another thread changes the list while it is being written, then this is not always noticed. The message can then
+            // contain a mix of old, new and default elements. Accepted, because a List does not support this in general.
+            return CollectionsMarshal.AsSpan(list);
+        }
+
+        // This cannot be combined with the code above, because then the array would first be converted to a Span,
+        // which throws if it is an array of a derived type.
+        return collection as T[] ?? collection.ToArray();
+    }
 
     /// <summary>
     /// Called when a value has a type that derives from the class that it should be written as.
