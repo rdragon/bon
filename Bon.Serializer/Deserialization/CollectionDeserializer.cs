@@ -76,10 +76,9 @@ internal sealed class CollectionDeserializer(
 
             var array = new TElement[count];
 
-            // Storing an object in an array is slower, because its type has to be checked.
-            foreach (ref var element in array.AsSpan())
+            for (var i = 0; i < array.Length; i++)
             {
-                element = readElement(input);
+                array[i] = readElement(input);
             }
 
             return array;
