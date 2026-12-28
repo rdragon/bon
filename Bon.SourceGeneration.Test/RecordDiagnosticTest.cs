@@ -66,6 +66,10 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             """, "should be public or internal");
 
     [Fact]
+    public void TypeWithFileModifierIsRejected() =>
+        RequireError(1124, "[BonObject] file sealed class A { [BonMember(1)] public int X { get; set; } }", "should be public or internal");
+
+    [Fact]
     public void InternalAndNestedPublicTypesAreAccepted() => RequireSuccess("""
         [BonObject] internal sealed class Internal { [BonMember(1)] public int X { get; set; } }
 

@@ -11,7 +11,7 @@ The source generator reports problems with your types as compiler errors with an
 
 | ID | Message (abbreviated) | Fix |
 | --- | --- | --- |
-| BON1124 | Type should be public or internal. | Make the type `public` or `internal`. Nested private types are not supported. |
+| BON1124 | Type should be public or internal. | Make the type `public` or `internal`. Nested private types and types with the `file` modifier are not supported. |
 | BON1761 | Type must have a `BonObjectAttribute`. | A type that you use as a member type, or in `[BonDerivedType]`, needs `[BonObject]`. Types that Bon does not support at all, such as `SortedSet<T>` or `Uri`, end up here as well. |
 | BON2085 | The `BonMember` attribute cannot be used on static members. | Remove `[BonMember]`, or make the member an instance member. This also applies to `const` fields. |
 | BON2677 | The class does not have an accessible empty constructor nor a constructor with the correct parameter names and types. | Add a parameterless constructor, or a constructor with one parameter per serialized member (same name, same type). See [Creating instances](defining-types.md#creating-instances-setters-and-constructors). |

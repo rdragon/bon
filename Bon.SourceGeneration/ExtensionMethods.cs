@@ -223,7 +223,8 @@ namespace Bon.SourceGeneration
         {
             for (var type = symbol; type != null; type = type.ContainingType)
             {
-                if (!type.IsAccessible())
+                // A type with the file modifier can only be used in its own file.
+                if (!type.IsAccessible() || (type as INamedTypeSymbol)?.IsFileLocal == true)
                 {
                     return false;
                 }
