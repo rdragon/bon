@@ -6,10 +6,13 @@ using System.Linq;
 
 namespace Bon.SourceGeneration.Definitions.Factories
 {
+    /// <summary>
+    /// Creates the definition of a type and of all types that it refers to.
+    /// </summary>
     internal sealed class DefinitionFactory
     {
         /// <summary>
-        /// Contains the definitions of all records and unions that were encountered since the last call to <see cref="Start"/>,
+        /// Contains the definitions of all records and unions that were encountered,
         /// including the ones that are still being built.
         /// This is what makes recursive types possible. It also prevents that a definition is built again for every path that
         /// leads to it, because the number of paths can grow factorially with the number of types.
@@ -19,25 +22,16 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// <summary>
         /// The compilation that will contain the generated code.
         /// </summary>
-        private Compilation _compilation;
+        private readonly Compilation _compilation;
 
         private readonly RecordDefinitionFactory _recordDefinitionFactory;
         private readonly UnionDefinitionFactory _unionDefinitionFactory;
 
-        public DefinitionFactory()
+        public DefinitionFactory(Compilation compilation)
         {
+            _compilation = compilation;
             _recordDefinitionFactory = new RecordDefinitionFactory(this);
             _unionDefinitionFactory = new UnionDefinitionFactory(this);
-        }
-
-        /// <summary>
-        /// Should be called before the definition of a type with a BonObject attribute is requested.
-        /// </summary>
-        /// <param name="compilation">The compilation that will contain the generated code.</param>
-        public void Start(Compilation compilation)
-        {
-            _definitions.Clear();
-            _compilation = compilation;
         }
 
         /// <summary>

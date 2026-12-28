@@ -30,6 +30,20 @@ public sealed class IncrementalTest : DiagnosticTestBase
         Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["Context.g.cs"]);
     }
 
+    /// <summary>
+    /// An IDE can use the same generator for several versions of the code at the same time.
+    /// </summary>
+    [Fact]
+    public void GeneratorCanRunInParallel()
+    {
+        var codes = Enumerable.Range(2, 100).Select(id => GetCode($"[BonMember({id})] public B? Y; ", "sealed class") +
+            "[BonObject] public sealed class B { [BonMember(1)] public A? Z { get; set; } }").ToArray();
+
+        var expected = codes.Select(code => GeneratorRunner.Run(code).GeneratedSources["Context.g.cs"]);
+
+        Assert.Equal(expected, GeneratorRunner.RunInParallel(codes));
+    }
+
     private static string GetCode(string member, string kind) =>
         $$"""[BonObject] public {{kind}} A { [BonMember(1)] public int X { get; set; } {{member}} } {{Context}}""";
 }

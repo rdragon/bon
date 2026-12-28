@@ -13,8 +13,6 @@ namespace Bon.SourceGeneration.CodeGenerators
     [Generator]
     internal sealed class SourceGenerator : IIncrementalGenerator
     {
-        private readonly DefinitionFactory _factory = new DefinitionFactory();
-
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
             var definitions = ReportErrors(context, context.SyntaxProvider.ForAttributeWithMetadataName(
@@ -57,7 +55,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         /// No code can be generated for a type with type parameters. The closed forms of the type, such as Node&lt;int&gt;, are found
         /// via the types that refer to them.
         /// </summary>
-        private Maybe<IDefinition> TransformBonObject(GeneratorAttributeSyntaxContext context, CancellationToken _)
+        private static Maybe<IDefinition> TransformBonObject(GeneratorAttributeSyntaxContext context, CancellationToken _)
         {
             var symbol = (INamedTypeSymbol)context.TargetSymbol;
 
@@ -71,16 +69,14 @@ namespace Bon.SourceGeneration.CodeGenerators
                     return null;
                 }
 
-                _factory.Start(context.SemanticModel.Compilation);
-
-                return _factory.GetDefinition(symbol);
+                return new DefinitionFactory(context.SemanticModel.Compilation).GetDefinition(symbol);
             });
         }
 
         /// <summary>
         /// Returns the definitions of the types in the BonIncludeType attributes of the context class.
         /// </summary>
-        private ImmutableArray<Maybe<IDefinition>> TransformBonIncludeTypes(GeneratorAttributeSyntaxContext context, CancellationToken _)
+        private static ImmutableArray<Maybe<IDefinition>> TransformBonIncludeTypes(GeneratorAttributeSyntaxContext context, CancellationToken _)
         {
             var contextSymbol = context.TargetSymbol;
 
@@ -96,7 +92,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 .ToImmutableArray();
         }
 
-        private Maybe<IDefinition> GetIncludedDefinition(ITypeSymbol type, ISymbol contextSymbol, Compilation compilation)
+        private static Maybe<IDefinition> GetIncludedDefinition(ITypeSymbol type, ISymbol contextSymbol, Compilation compilation)
         {
             return TryExecute(() =>
             {
@@ -108,9 +104,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                         contextSymbol);
                 }
 
-                _factory.Start(compilation);
-
-                return _factory.GetDefinition(type);
+                return new DefinitionFactory(compilation).GetDefinition(type);
             });
         }
 

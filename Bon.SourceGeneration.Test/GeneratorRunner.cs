@@ -116,6 +116,25 @@ internal static class GeneratorRunner
     }
 
     /// <summary>
+    /// Runs the same generator on all the code samples at the same time. Returns the code that was generated for each of them.
+    /// </summary>
+    public static string[] RunInParallel(IReadOnlyList<string> codes)
+    {
+        var generator = CreateGenerator();
+        var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
+
+        return codes.AsParallel().AsOrdered().WithDegreeOfParallelism(8)
+            .Select(code => CSharpCompilation.Create(
+                "GeneratorInput",
+                [CSharpSyntaxTree.ParseText(Header + code, parseOptions)],
+                References.Value,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)))
+            .Select(compilation => CSharpGeneratorDriver.Create(generator).RunGenerators(compilation).GetRunResult())
+            .Select(result => Assert.Single(result.GeneratedTrees).ToString())
+            .ToArray();
+    }
+
+    /// <summary>
     /// Can be added to the code of a library to give the code that is passed to the generator access to its internal members.
     /// </summary>
     public const string InternalsVisible = "// InternalsVisible\n";
