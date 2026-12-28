@@ -37,14 +37,14 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// <summary>
         /// The compilation that will contain the generated code.
         /// </summary>
-        private readonly Compilation _compilation;
+        public Compilation Compilation { get; }
 
         private readonly RecordDefinitionFactory _recordDefinitionFactory;
         private readonly UnionDefinitionFactory _unionDefinitionFactory;
 
         private DefinitionFactory(Compilation compilation)
         {
-            _compilation = compilation;
+            Compilation = compilation;
             _recordDefinitionFactory = new RecordDefinitionFactory(this);
             _unionDefinitionFactory = new UnionDefinitionFactory(this);
         }
@@ -86,8 +86,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
 
             return symbol.IsAccessible() &&
-                (SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, _compilation.Assembly) ||
-                symbol.ContainingAssembly.GivesAccessTo(_compilation.Assembly));
+                (SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, Compilation.Assembly) ||
+                symbol.ContainingAssembly.GivesAccessTo(Compilation.Assembly));
         }
 
         /// <summary>
@@ -96,7 +96,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// </summary>
         public bool IsAssignableTo(ITypeSymbol source, ITypeSymbol target)
         {
-            var conversion = _compilation.ClassifyCommonConversion(source, target);
+            var conversion = Compilation.ClassifyCommonConversion(source, target);
 
             return conversion.IsImplicit && !conversion.IsUserDefined;
         }
@@ -132,7 +132,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     _unionDefinitionFactory.TryGetUnionDefinition(symbolInfo) ??
                     GetRecordDefinition(symbolInfo);
             }
-            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(symbol))
+            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(symbol, Compilation))
             {
                 // For example an error in a member that is inherited from a class in another project.
                 throw new SourceGenerationException(ex, symbol);

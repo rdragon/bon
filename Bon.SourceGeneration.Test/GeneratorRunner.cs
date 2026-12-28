@@ -42,9 +42,12 @@ internal static class GeneratorRunner
     /// </summary>
     /// <param name="libraryCode">Optional code of another project that is referenced by the code.</param>
     /// <param name="inGlobalNamespace">Whether to place the code in the global namespace instead.</param>
-    public static GeneratorResult Run(string code, string? libraryCode = null, bool inGlobalNamespace = false)
+    /// <param name="inIde">
+    /// Whether to reference the other project like an IDE does. The generator then has access to the source code of that project.
+    /// </param>
+    public static GeneratorResult Run(string code, string? libraryCode = null, bool inGlobalNamespace = false, bool inIde = false)
     {
-        var references = libraryCode is null ? References.Value : [.. References.Value, CompileLibrary(libraryCode).Reference];
+        var references = libraryCode is null ? References.Value : [.. References.Value, GetLibraryReference(libraryCode, inIde)];
         // The compiler only reports missing XML comments if the documentation mode is Diagnose.
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.Diagnose);
         var syntaxTree = CSharpSyntaxTree.ParseText((inGlobalNamespace ? Usings : Header) + code, parseOptions);
@@ -87,7 +90,7 @@ internal static class GeneratorRunner
         Assert.Empty(result.Diagnostics);
 
         var loadContext = new AssemblyLoadContext(null, isCollectible: true);
-        var library = loadContext.LoadFromStream(new MemoryStream(CompileLibrary(libraryCode).Image));
+        var library = loadContext.LoadFromStream(new MemoryStream(Emit(CompileLibrary(libraryCode))));
         loadContext.Resolving += (_, name) => name.Name == library.GetName().Name ? library : null;
 
         return loadContext.LoadFromStream(new MemoryStream(Emit(result.OutputCompilation)));
@@ -146,10 +149,20 @@ internal static class GeneratorRunner
     public const string MissingAssembly = "// MissingAssembly\n";
 
     /// <summary>
-    /// Returns the assembly of the library, and the reference to use when compiling code that uses the library.
+    /// Returns the reference to use when compiling code that uses the library.
     /// Just like in a normal build this is a reference assembly, which does not contain the members that the code has no access to.
     /// </summary>
-    private static (byte[] Image, MetadataReference Reference) CompileLibrary(string code)
+    /// <param name="inIde">See <see cref="Run"/>.</param>
+    private static MetadataReference GetLibraryReference(string code, bool inIde)
+    {
+        var compilation = CompileLibrary(code);
+
+        return inIde ?
+            compilation.ToMetadataReference() :
+            MetadataReference.CreateFromImage(Emit(compilation, new EmitOptions(metadataOnly: true, includePrivateMembers: false)));
+    }
+
+    private static CSharpCompilation CompileLibrary(string code)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
         var syntaxTrees = new List<SyntaxTree> { CSharpSyntaxTree.ParseText(Header + code, parseOptions) };
@@ -169,15 +182,11 @@ internal static class GeneratorRunner
             references = [.. references, CompileMissingAssembly()];
         }
 
-        var compilation = CSharpCompilation.Create(
+        return CSharpCompilation.Create(
             "Library",
             syntaxTrees,
             references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-
-        var referenceOptions = new EmitOptions(metadataOnly: true, includePrivateMembers: false);
-
-        return (Emit(compilation), MetadataReference.CreateFromImage(Emit(compilation, referenceOptions)));
     }
 
     private static MetadataReference CompileMissingAssembly()

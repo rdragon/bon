@@ -218,7 +218,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             {
                 return _definitionFactory.GetDefinition(type);
             }
-            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(member.ContainingType))
+            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(member.ContainingType, _definitionFactory.Compilation))
             {
                 throw new SourceGenerationException(ex, member);
             }

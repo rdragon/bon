@@ -77,13 +77,15 @@ public sealed class IncludeTypeTest
     }
 
     [Theory]
-    [InlineData("NoBonObject")]
-    [InlineData("LocalNode<NoBonObject>")]
-    public void TypeWithoutBonObjectIsRejected(string type)
+    [InlineData("NoBonObject", false)]
+    [InlineData("NoBonObject", true)]
+    [InlineData("LocalNode<NoBonObject>", false)]
+    [InlineData("LocalNode<NoBonObject>", true)]
+    public void TypeWithoutBonObjectIsRejected(string type, bool inIde)
     {
         const string Node = "[BonObject] public sealed class LocalNode<T> { [BonMember(1)] public T? Value { get; set; } } ";
 
-        var diagnostic = Assert.Single(GeneratorRunner.Run(Node + GetContext(type), Library).Diagnostics);
+        var diagnostic = Assert.Single(GeneratorRunner.Run(Node + GetContext(type), Library, inIde: inIde).Diagnostics);
 
         Assert.Equal("BON1761", diagnostic.Id);
         Assert.Equal("Context", diagnostic.Location.SourceTree?.ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));

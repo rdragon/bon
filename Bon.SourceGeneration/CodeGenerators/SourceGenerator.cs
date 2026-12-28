@@ -116,7 +116,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 {
                     return DefinitionFactory.GetDefinition(type, compilation);
                 }
-                catch (SourceGenerationException ex) when (ex.ShouldMoveTo((ITypeSymbol)contextSymbol))
+                catch (SourceGenerationException ex) when (ex.ShouldMoveTo((ITypeSymbol)contextSymbol, compilation))
                 {
                     throw new SourceGenerationException(ex, contextSymbol);
                 }

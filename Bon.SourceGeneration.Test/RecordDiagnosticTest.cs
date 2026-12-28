@@ -100,14 +100,36 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         """, $"public abstract class Base {{ {member} }}", "Derived");
 
     /// <summary>
+    /// The user cannot change the class Page, so the error is reported where that class is chosen.
+    /// </summary>
+    [Theory]
+    [InlineData(1761, "[BonMember(1)] public Uri? X { get; set; }")]
+    [InlineData(1761, "[BonMember(1)] public List<Uri>? X { get; set; }")]
+    [InlineData(3348, "[BonMember(1)] protected internal int X { get; set; }")]
+    public void ErrorInTypeOfOtherProjectIsReportedWhereItIsUsed(int number, string member) => RequireErrorsAt(number, """
+        [BonObject] public sealed class Node<T> { [BonMember(1)] public List<T>? Y { get; set; } }
+        [BonObject] public sealed class A { [BonMember(1)] public Page? MemberOfA { get; set; } }
+        [BonObject] public sealed class B { [BonMember(1)] public Node<Page>? MemberOfB { get; set; } }
+        [BonDerivedType(1, typeof(Cat<Page>))] public interface IAnimal { }
+        [BonObject] public sealed class Cat<T> : IAnimal { [BonMember(1)] public T? Z { get; set; } }
+        [BonObject] public sealed class C { [BonMember(1)] public IAnimal? MemberOfC { get; set; } }
+        """, $"[BonObject] public class Page {{ {member} }}", "IAnimal", "MemberOfA", "MemberOfB");
+
+    /// <summary>
     /// Requires that the generator reports one error at each of the provided names, and no other errors.
     /// </summary>
     private static void RequireErrorsAt(int number, string code, string? libraryCode, params string[] names)
     {
-        var diagnostics = GeneratorRunner.Run(code + "\n" + Context, libraryCode).Diagnostics;
+        RequireErrorsAt(false);
+        RequireErrorsAt(true);
 
-        Assert.All(diagnostics, diagnostic => Assert.Equal($"BON{number:0000}", diagnostic.Id));
-        Assert.Equal(names.Order(), diagnostics.Select(GetCodeAtLocation).Order());
+        void RequireErrorsAt(bool inIde)
+        {
+            var diagnostics = GeneratorRunner.Run(code + "\n" + Context, libraryCode, inIde: inIde).Diagnostics;
+
+            Assert.All(diagnostics, diagnostic => Assert.Equal($"BON{number:0000}", diagnostic.Id));
+            Assert.Equal(names.Order(), diagnostics.Select(GetCodeAtLocation).Order());
+        }
     }
 
     private static string? GetCodeAtLocation(Diagnostic diagnostic) =>
