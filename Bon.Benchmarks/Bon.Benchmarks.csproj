@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Report/ReportTemplate.html" LogicalName="ReportTemplate.html" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="$(BonRoot)\Bon.Serializer\Bon.Serializer.csproj" />
     <ProjectReference Include="$(BonRoot)\Bon.SourceGeneration\Bon.SourceGeneration.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>

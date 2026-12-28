@@ -12,10 +12,22 @@ This compares the working copy, including uncommitted changes, with `HEAD`. Add 
 - The allocated bytes hardly vary, so there even a small difference is almost always real.
 - Both versions run the benchmarks of the working copy ([CoreBenchmarks.cs](Comparison/CoreBenchmarks.cs)). So the benchmarks must compile with the baseline: you cannot compare with a commit from before a change of the public API that they use.
 
+## How does Bon compare with MessagePack?
+
+```powershell
+dotnet run -c Release -- report
+```
+
+This creates [docs/performance.html](../docs/performance.html), a report with graphs of the time, the message size and the allocated memory of Bon and [MessagePack](https://github.com/Cysharp/MessagePack-CSharp). Open it in a browser. It takes about two minutes. Add a number to use fewer or more rounds than ten, for example `report 3` for a quick look.
+
+- The report uses the working copy, including uncommitted changes. Run the command again after a change to update the report.
+- To see the effect of a small change on Bon itself, use `compare`. It is more precise, because it alternates between the two versions of Bon.
+- The scenarios are in [Scenarios.cs](Report/Scenarios.cs). The report explains how they are measured.
+
 ## Other benchmarks
 
 ```powershell
 dotnet run -c Release -- --filter *DeserializeArrayOfPerson*
 ```
 
-This uses BenchmarkDotNet. Most of these benchmarks compare Bon with other serializers. Do not compare the times of two separate runs: on a processor with both fast and slow cores the same code can take twice as long in the next run.
+This uses BenchmarkDotNet. Most of these benchmarks compare Bon with other serializers, also with Protobuf and JSON. Do not compare the times of two separate runs: on a processor with both fast and slow cores the same code can take twice as long in the next run.

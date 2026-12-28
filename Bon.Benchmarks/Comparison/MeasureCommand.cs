@@ -16,11 +16,7 @@ internal static class MeasureCommand
 
     public static async Task Run()
     {
-        // Other operating systems only allow this for administrators.
-        if (OperatingSystem.IsWindows())
-        {
-            Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
-        }
+        UseHighPriority();
 
         var instance = new CoreBenchmarks();
         await instance.Setup();
@@ -57,10 +53,7 @@ internal static class MeasureCommand
             count *= 2;
         }
 
-        GC.Collect();
-        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        RunBatch(run, count);
-        var bytes = (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / count;
+        var bytes = GetAllocatedBytes(run, count);
 
         // The median ignores batches that were interrupted by something else on the machine.
         var batches = Enumerable.Range(0, BatchCount).Select(_ => RunBatch(run, count).TotalNanoseconds / count).ToArray();
@@ -68,7 +61,28 @@ internal static class MeasureCommand
         return (batches.Median(), bytes);
     }
 
-    private static TimeSpan RunBatch(Func<object> run, int count)
+    public static void UseHighPriority()
+    {
+        // Other operating systems only allow this for administrators.
+        if (OperatingSystem.IsWindows())
+        {
+            Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
+        }
+    }
+
+    /// <summary>
+    /// Returns the average number of bytes that a single call allocates.
+    /// </summary>
+    public static long GetAllocatedBytes(Func<object> run, int count)
+    {
+        GC.Collect();
+        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+        RunBatch(run, count);
+
+        return (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / count;
+    }
+
+    public static TimeSpan RunBatch(Func<object> run, int count)
     {
         var start = Stopwatch.GetTimestamp();
 

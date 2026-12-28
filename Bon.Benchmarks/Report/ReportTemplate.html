@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bon and MessagePack: performance report</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --bon: #257de0;
+    --mp: #f47230;
+    --neutral: #a3a3a3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --bon: #338ced;
+      --mp: #e76624;
+      --neutral: #7a7a7a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 48px 0 4px; }
+  p { max-width: 760px; margin: 6px 0; }
+  .muted { color: var(--ink-2); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
+  .card h3 { font-size: 15px; margin: 0 0 2px; }
+  .card .sub { color: var(--ink-2); font-size: 13px; margin: 0 0 10px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-top: 24px; }
+  .tiles .card { margin: 0; }
+  .tile-label { color: var(--ink-2); font-size: 13px; }
+  .tile-value { font-size: 32px; font-weight: 600; line-height: 1.25; }
+  .tile-note { color: var(--ink-2); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 16px; margin-top: 16px; }
+  .pair .card { margin: 0; min-width: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend i.line { height: 2px; width: 16px; border-radius: 1px; vertical-align: 4px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink-2); }
+  svg text.name, svg text.value { fill: var(--ink); }
+  svg text.group { font-weight: 600; fill: var(--ink-2); }
+  .hit { fill: transparent; outline: none; }
+  .hit:hover, .hit:focus-visible { fill: var(--ink); fill-opacity: 0.05; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 5px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--ink-2); font-weight: 600; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.group td { font-weight: 600; color: var(--ink-2); padding-top: 16px; }
+  td b { font-weight: 650; }
+  td small { display: block; color: var(--ink-2); font-size: 12px; }
+  #tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); padding: 10px 12px; font-size: 13px; max-width: 320px; visibility: hidden; }
+  #tooltip .title { font-weight: 600; }
+  #tooltip .row { display: flex; align-items: center; gap: 8px; }
+  #tooltip .row i { width: 14px; height: 2px; }
+  #tooltip .row b { min-width: 74px; }
+  li { max-width: 760px; margin: 4px 0; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bon and MessagePack: performance report</h1>
+  <p class="muted" id="environment"></p>
+  <div class="tiles" id="tiles"></div>
+  <p class="muted" id="tiles-note"></p>
+
+  <h2>Time</h2>
+  <p>How many times as fast Bon is as MessagePack. A bar to the right means that Bon is faster, a bar to the left that MessagePack is
+    faster. The thin line is the 95% range of the measurement.</p>
+  <div class="card"><h3>Serialize</h3><p class="sub">From an object to a <code>byte[]</code>, unless the name says otherwise</p><div id="write"></div></div>
+  <div class="card"><h3>Deserialize</h3><p class="sub">From a <code>byte[]</code> to an object, unless the name says otherwise</p><div id="read"></div></div>
+
+  <h2>Size</h2>
+  <p>How many times as small the output of Bon is. Bon stores every <code>int</code> in 4 bytes, MessagePack stores small numbers in 1 to 3
+    bytes. Bon needs a layout file to read its messages, which is not included in these sizes.</p>
+  <div class="card"><h3>Size of the message</h3><p class="sub" id="size-sub"></p><div id="size"></div></div>
+
+  <h2>Memory</h2>
+  <p>How many times as little memory Bon allocates. When serializing, most of the allocated memory is the resulting <code>byte[]</code>. When
+    deserializing it is the resulting object, which is the same for both.</p>
+  <div class="card"><h3>Allocated by serializing</h3><p class="sub">To a <code>byte[]</code>. The scenarios with a stream are only in the table</p><div id="write-memory"></div></div>
+  <div class="card"><h3>Allocated by deserializing</h3><p class="sub">Including the resulting object</p><div id="read-memory"></div></div>
+
+  <h2>Number of elements</h2>
+  <p>The time per element for an array of <code>OrderLine</code> objects. With few elements the fixed cost of a message dominates.</p>
+  <div class="pair">
+    <div class="card"><h3>Serialize</h3><p class="sub">Nanoseconds per element</p><div id="scaling-write"></div></div>
+    <div class="card"><h3>Deserialize</h3><p class="sub">Nanoseconds per element</p><div id="scaling-read"></div></div>
+  </div>
+
+  <h2>First message</h2>
+  <p id="startup-text"></p>
+  <div class="card"><h3>Time until the first <code>Order</code> has been serialized and deserialized</h3><p class="sub">Milliseconds, in a new process</p><div id="startup"></div></div>
+
+  <h2>All results</h2>
+  <p>The faster or smaller one is bold. If the difference in time is smaller than the measurement can tell, neither is bold.</p>
+  <div class="card scroll"><table id="table"></table></div>
+
+  <h2>How this is measured</h2>
+  <ul id="method"></ul>
+</main>
+<div id="tooltip"></div>
+
+<script>
+const report = "REPORT_DATA";
+const { environment, scenarios, scaling, startup } = report;
+const optimizedGroup = "MessagePack with DotNetOptimized";
+const main = scenarios.filter(s => s.group !== optimizedGroup);
+const svgNamespace = "http://www.w3.org/2000/svg";
+
+const byId = id => document.getElementById(id);
+const geometricMean = values => Math.exp(values.reduce((sum, value) => sum + Math.log(value), 0) / values.length);
+
+function element(parent, name, attributes = {}, text) {
+  const node = parent instanceof SVGElement || name === "svg" ? document.createElementNS(svgNamespace, name) : document.createElement(name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+
+function formatTime(nanoseconds) {
+  return nanoseconds < 1000 ? `${nanoseconds.toFixed(nanoseconds < 100 ? 1 : 0)} ns` : `${(nanoseconds / 1000).toFixed(nanoseconds < 1e5 ? 1 : 0)} µs`;
+}
+const formatBytes = bytes => `${bytes.toLocaleString("en-US")} B`;
+const formatRatio = ratio => `${ratio.toFixed(ratio < 9.95 ? 2 : 1)}×`;
+
+const speedWords = { wins: "is faster", times: ratio => `is ${ratio} as fast`, equal: "Equally fast" };
+const sizeWords = { wins: "is smaller", times: ratio => `is ${ratio} as small`, equal: "Equal" };
+const memoryWords = { wins: "allocates less", times: ratio => `allocates ${ratio} as little`, equal: "Equal" };
+
+/** Describes a ratio by the side that wins, so that the number is always at least one. */
+function describe(ratio, words) {
+  if (Math.abs(ratio - 1) < 0.005) return words.equal;
+  return ratio > 1 ? `Bon ${words.times(formatRatio(ratio))}` : `MessagePack ${words.times(formatRatio(1 / ratio))}`;
+}
+
+// Tooltip
+
+const tooltip = byId("tooltip");
+
+function showTooltip(target, title, rows, notes, event) {
+  tooltip.replaceChildren();
+  element(tooltip, "div", { class: "title" }, title);
+  for (const [color, value, label] of rows) {
+    const row = element(tooltip, "div", { class: "row" });
+    element(row, "i", { style: `background: var(${color})` });
+    element(row, "b", {}, value);
+    element(row, "span", { class: "muted" }, label);
+  }
+  for (const note of notes) element(tooltip, "div", { class: "muted" }, note);
+  const box = target.getBoundingClientRect();
+  const x = event?.clientX ?? box.left + box.width / 2;
+  const y = event?.clientY ?? box.top + box.height / 2;
+  tooltip.style.left = `${Math.max(8, Math.min(x + 14, innerWidth - tooltip.offsetWidth - 8))}px`;
+  tooltip.style.top = `${y + 14 + tooltip.offsetHeight > innerHeight ? y - 14 - tooltip.offsetHeight : y + 14}px`;
+  tooltip.style.visibility = "visible";
+}
+
+function addTooltip(target, label, getContent) {
+  target.setAttribute("tabindex", "0");
+  target.setAttribute("role", "img");
+  target.setAttribute("aria-label", label);
+  const show = event => showTooltip(target, ...getContent(), event);
+  target.addEventListener("pointermove", show);
+  target.addEventListener("focus", () => show());
+  for (const name of ["pointerleave", "blur"]) target.addEventListener(name, () => tooltip.style.visibility = "hidden");
+}
+
+// Charts
+
+function addLegend(parent, items, kind = "") {
+  const legend = element(parent, "div", { class: "legend" });
+  for (const [color, label] of items) {
+    const item = element(legend, "span");
+    element(item, "i", { class: kind, style: `background: var(${color})` });
+    item.append(label);
+  }
+}
+
+/** Returns a bar that is square at the baseline and rounded at the other end. */
+function barPath(from, to, y, height) {
+  const radius = Math.min(4, Math.abs(to - from), height / 2);
+  const side = Math.sign(to - from) * radius;
+  return `M${from},${y}H${to - side}q${side},0 ${side},${radius}V${y + height - radius}q0,${radius} ${-side},${radius}H${from}Z`;
+}
+
+/**
+ * Shows a ratio per scenario on a logarithmic scale, so that twice as fast and twice as slow are equally far from the center.
+ * @param getItem Returns { ratio, low, high, bon, messagePack } or null.
+ */
+function ratioChart(id, scenarios, words, getItem) {
+  const items = scenarios.map(scenario => ({ scenario, ...getItem(scenario) })).filter(item => item.ratio);
+  const [left, right, rowHeight, groupHeight, top] = [190, 60, 24, 34, 24];
+  const width = 1040;
+  const groups = [...new Set(items.map(item => item.scenario.group))];
+  const height = top + groups.length * groupHeight + items.length * rowHeight + 8;
+  const logs = items.flatMap(item => [item.ratio, item.low ?? 1, item.high ?? 1]).map(Math.log2);
+  const min = Math.min(-1, Math.floor(Math.min(...logs)));
+  const max = Math.max(1, Math.ceil(Math.max(...logs)));
+  // The room on both sides of the scale is for the value of the longest bars.
+  const x = ratio => left + 50 + (Math.log2(ratio) - min) / (max - min) * (width - left - right - 50);
+
+  addLegend(byId(id), [
+    ["--bon", `Bon ${words.wins}`],
+    ["--mp", `MessagePack ${words.wins}`],
+    ...(items.some(item => item.low) ? [["--neutral", "No clear difference"]] : []),
+  ]);
+  const svg = element(byId(id), "svg", { viewBox: `0 0 ${width} ${height}` });
+
+  for (let power = min; power <= max; power++) {
+    const tick = 2 ** power;
+    element(svg, "line", { x1: x(tick), x2: x(tick), y1: top, y2: height, stroke: power ? "var(--grid)" : "var(--axis)" });
+    element(svg, "text", { x: x(tick), y: 14, "text-anchor": "middle" }, power ? `${power > 0 ? tick : 2 ** -power}×` : "equal");
+  }
+
+  let y = top;
+  for (const group of groups) {
+    y += groupHeight;
+    element(svg, "text", { x: 0, y: y - 9, class: "group" }, group);
+    for (const item of items.filter(item => item.scenario.group === group)) {
+      const { ratio, low, high, bon, messagePack } = item;
+      const isClear = low ? low > 1 || high < 1 : Math.abs(ratio - 1) >= 0.005;
+      const color = !isClear ? "--neutral" : ratio > 1 ? "--bon" : "--mp";
+      const middle = y + rowHeight / 2;
+      const hit = element(svg, "rect", { class: "hit", x: 0, y, width, height: rowHeight, rx: 4 });
+      element(svg, "text", { x: left - 8, y: middle + 4, "text-anchor": "end", class: "name" }, item.scenario.name);
+      element(svg, "path", { d: barPath(x(1), x(ratio), y + 5, rowHeight - 10), fill: `var(${color})`, "pointer-events": "none" });
+      if (low) {
+        element(svg, "line", { x1: x(low), x2: x(high), y1: middle, y2: middle, stroke: "var(--ink)", "stroke-width": 1.5, "pointer-events": "none" });
+      }
+      const end = ratio >= 1 ? Math.max(x(ratio), x(high ?? ratio)) + 6 : Math.min(x(ratio), x(low ?? ratio)) - 6;
+      const value = formatRatio(ratio >= 1 ? ratio : 1 / ratio);
+      element(svg, "text", { x: end, y: middle + 4, "text-anchor": ratio >= 1 ? "start" : "end", class: "value", "pointer-events": "none" }, value);
+      const summary = describe(ratio, words);
+      addTooltip(hit, `${item.scenario.name}: ${summary}. Bon ${bon}, MessagePack ${messagePack}.`, () => [
+        item.scenario.name,
+        [["--bon", bon, "Bon"], ["--mp", messagePack, "MessagePack"]],
+        [summary, ...(low ? [`95% range of the ratio: ${low.toFixed(2)} – ${high.toFixed(2)}`] : []), item.scenario.description],
+      ]);
+      y += rowHeight;
+    }
+  }
+}
+
+/** Returns round numbers from zero up to at least the maximum. */
+function getTicks(max) {
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const step = [0.25, 0.5, 1, 2.5].map(x => x * magnitude).find(step => max / step <= 5);
+  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
+}
+
+function scalingChart(id, operation) {
+  const [width, height, left, right, top, bottom] = [500, 280, 40, 92, 12, 44];
+  const points = scaling.map(s => ({ count: +s.name, bon: s[operation].bonNanoseconds / s.name, messagePack: s[operation].messagePackNanoseconds / s.name }));
+  const ticks = getTicks(Math.max(...points.flatMap(p => [p.bon, p.messagePack])));
+  const x = i => left + 16 + i / (points.length - 1) * (width - left - right - 16);
+  const y = value => height - bottom - value / ticks.at(-1) * (height - top - bottom);
+  const series = [["bon", "--bon", "Bon"], ["messagePack", "--mp", "MessagePack"]];
+
+  addLegend(byId(id), series.map(([, color, label]) => [color, label]), "line");
+  const svg = element(byId(id), "svg", { viewBox: `0 0 ${width} ${height}` });
+  for (const tick of ticks) {
+    element(svg, "line", { x1: left, x2: width - right, y1: y(tick), y2: y(tick), stroke: tick ? "var(--grid)" : "var(--axis)" });
+    element(svg, "text", { x: left - 6, y: y(tick) + 4, "text-anchor": "end" }, tick);
+  }
+  points.forEach((p, i) => element(svg, "text", { x: x(i), y: height - bottom + 18, "text-anchor": "middle" }, p.count.toLocaleString("en-US")));
+  element(svg, "text", { x: (left + width - right) / 2, y: height - 6, "text-anchor": "middle" }, "Number of elements");
+
+  const crosshair = element(svg, "line", { y1: top, y2: height - bottom, stroke: "var(--axis)", visibility: "hidden" });
+  const last = points.at(-1);
+  for (const [key, color, label] of series) {
+    element(svg, "polyline", { points: points.map((p, i) => `${x(i)},${y(p[key])}`).join(" "), fill: "none", stroke: `var(${color})`, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+    points.forEach((p, i) => element(svg, "circle", { cx: x(i), cy: y(p[key]), r: 4, fill: `var(${color})`, stroke: "var(--surface)", "stroke-width": 2 }));
+    // The names only fit if the lines end well apart. Otherwise the legend is enough.
+    if (Math.abs(y(last.bon) - y(last.messagePack)) > 14) {
+      element(svg, "text", { x: x(points.length - 1) + 10, y: y(last[key]) + 4, class: "value" }, label);
+    }
+  }
+  const step = x(1) - x(0);
+  points.forEach((p, i) => {
+    const hit = element(svg, "rect", { class: "hit", x: x(i) - step / 2, y: top, width: step, height: height - top - bottom, style: "fill-opacity: 0" });
+    addTooltip(hit, `${p.count} elements: Bon ${p.bon.toFixed(1)} ns, MessagePack ${p.messagePack.toFixed(1)} ns per element`, () => [
+      `${p.count.toLocaleString("en-US")} ${p.count === 1 ? "element" : "elements"}`,
+      [["--bon", `${p.bon.toFixed(1)} ns`, "Bon"], ["--mp", `${p.messagePack.toFixed(1)} ns`, "MessagePack"]],
+      ["Per element"],
+    ]);
+    for (const name of ["pointerenter", "focus"]) hit.addEventListener(name, () => { crosshair.setAttribute("x1", x(i)); crosshair.setAttribute("x2", x(i)); crosshair.setAttribute("visibility", "visible"); });
+    for (const name of ["pointerleave", "blur"]) hit.addEventListener(name, () => crosshair.setAttribute("visibility", "hidden"));
+  });
+}
+
+function startupChart() {
+  const [width, left, right, rowHeight] = [1040, 100, 70, 32];
+  const rows = [["Bon", "--bon", startup.bonMilliseconds], ["MessagePack", "--mp", startup.messagePackMilliseconds]];
+  const max = Math.max(...rows.map(row => row[2]));
+  const svg = element(byId("startup"), "svg", { viewBox: `0 0 ${width} ${rows.length * rowHeight}` });
+  element(svg, "line", { x1: left, x2: left, y1: 0, y2: rows.length * rowHeight, stroke: "var(--axis)" });
+  rows.forEach(([name, color, value], i) => {
+    const y = i * rowHeight;
+    const end = left + value / max * (width - left - right);
+    element(svg, "text", { x: left - 8, y: y + rowHeight / 2 + 4, "text-anchor": "end", class: "name" }, name);
+    element(svg, "path", { d: barPath(left, end, y + 7, rowHeight - 14), fill: `var(${color})` });
+    element(svg, "text", { x: end + 6, y: y + rowHeight / 2 + 4, class: "value" }, `${value.toFixed(0)} ms`);
+  });
+}
+
+// Page
+
+byId("environment").textContent =
+  `${environment.date} · Bon ${environment.bonCommit} · MessagePack ${environment.messagePackVersion} · ${environment.runtime} · ${environment.processor} · ${environment.operatingSystem}`;
+
+function addTile(label, value, note) {
+  const tile = element(byId("tiles"), "div", { class: "card" });
+  element(tile, "div", { class: "tile-label" }, label);
+  element(tile, "div", { class: "tile-value" }, value);
+  element(tile, "div", { class: "tile-note" }, note);
+}
+
+const operations = name => main.map(s => s[name]).filter(o => o);
+const countWins = name => `faster in ${operations(name).filter(o => o.low > 1).length} of ${operations(name).length} scenarios, slower in ${operations(name).filter(o => o.high < 1).length}`;
+const meanSize = geometricMean(main.map(s => s.bonSize / s.messagePackSize));
+const meanReadBytes = geometricMean(main.map(s => s.read.bonBytes / s.read.messagePackBytes));
+const formatPercentage = (ratio, more, less) => `${Math.abs(100 * (ratio - 1)).toFixed(0)}% ${ratio > 1 ? more : less}`;
+
+addTile("Serialize", formatRatio(geometricMean(operations("write").map(o => o.ratio))), `as fast as MessagePack; ${countWins("write")}`);
+addTile("Deserialize", formatRatio(geometricMean(operations("read").map(o => o.ratio))), `as fast as MessagePack; ${countWins("read")}`);
+addTile("Message size", formatPercentage(meanSize, "larger", "smaller"), `than MessagePack; smaller in ${main.filter(s => s.bonSize < s.messagePackSize).length} of ${main.length} scenarios`);
+addTile("Allocated by deserializing", formatPercentage(meanReadBytes, "more", "less"), "than MessagePack, including the resulting objects");
+byId("tiles-note").textContent =
+  "Bon compared with MessagePack, as the geometric mean of all scenarios with the default options of MessagePack. Every scenario counts equally, so these numbers depend on the choice of scenarios. Look at the scenarios that resemble your own data.";
+
+for (const operation of ["write", "read"]) {
+  ratioChart(operation, scenarios, speedWords, s => s[operation] && {
+    ratio: s[operation].ratio,
+    low: s[operation].low,
+    high: s[operation].high,
+    bon: formatTime(s[operation].bonNanoseconds),
+    messagePack: formatTime(s[operation].messagePackNanoseconds),
+  });
+  ratioChart(`${operation}-memory`, scenarios.filter(s => operation === "read" || s.group !== "Streams"), memoryWords, s => s[operation] && {
+    ratio: s[operation].messagePackBytes / s[operation].bonBytes,
+    bon: formatBytes(s[operation].bonBytes),
+    messagePack: formatBytes(s[operation].messagePackBytes),
+  });
+}
+
+ratioChart("size", scenarios.filter(s => s.group !== "Streams"), sizeWords, s => ({
+  ratio: s.messagePackSize / s.bonSize,
+  bon: formatBytes(s.bonSize),
+  messagePack: formatBytes(s.messagePackSize),
+}));
+byId("size-sub").textContent = `The layout file for all types in the benchmark project is ${formatBytes(startup.layoutFileSize)}`;
+
+scalingChart("scaling-write", "write");
+scalingChart("scaling-read", "read");
+startupChart();
+byId("startup-text").textContent =
+  "The runtime still has to load and compile the code, and Bon also has to load the layout file and register all types. Bon registers all types of the benchmark project, also those that are not used.";
+
+function addTable() {
+  const table = byId("table");
+  const head = element(element(table, "thead"), "tr");
+  ["Scenario", "Serialize: Bon", "MessagePack", "Deserialize: Bon", "MessagePack", "Size: Bon", "MessagePack", "Allocated by serializing: Bon", "MessagePack", "Allocated by deserializing: Bon", "MessagePack"]
+    .forEach(text => element(head, "th", { style: "white-space: normal; vertical-align: bottom" }, text));
+  const body = element(table, "tbody");
+  let group;
+
+  for (const s of scenarios) {
+    if (s.group !== group) {
+      group = s.group;
+      element(element(body, "tr", { class: "group" }), "td", { colspan: 11 }, group);
+    }
+    const row = element(body, "tr");
+    element(element(row, "td", {}, s.name), "small", {}, s.description);
+
+    const add = (bon, messagePack, format, bonWins, messagePackWins) => {
+      for (const [value, wins] of [[bon, bonWins], [messagePack, messagePackWins]]) element(element(row, "td"), wins ? "b" : "span", {}, format(value));
+    };
+    const addBytes = (bon, messagePack) => add(bon, messagePack, value => value.toLocaleString("en-US"), bon < messagePack, messagePack < bon);
+
+    for (const operation of [s.write, s.read]) {
+      if (operation) add(operation.bonNanoseconds, operation.messagePackNanoseconds, formatTime, operation.low > 1, operation.high < 1);
+      else add("", "", value => value);
+    }
+    addBytes(s.bonSize, s.messagePackSize);
+    if (s.write) addBytes(s.write.bonBytes, s.write.messagePackBytes);
+    else add("", "", value => value);
+    addBytes(s.read.bonBytes, s.read.messagePackBytes);
+  }
+}
+addTable();
+
+for (const text of [
+  `The measurements are done in ${environment.roundCount} separate processes, because the speed of the same code can differ by 10% between two processes. In every process Bon and MessagePack alternate, so a change in the speed of the machine affects both. Only the fast cores of the processor are used.`,
+  "All code is warmed up first, so the times are those of the final code of the JIT compiler. All scenarios are warmed up together, like in an application that uses many types.",
+  "The ratio is the median of the ratios of all processes. The 95% range is based on how much that median changes if random processes are used (bootstrapping).",
+  "A few scenarios can be outside their range by accident. Trust a small difference only if another report shows it as well.",
+  "MessagePack is used with integer keys, which is its fastest and most compact format, and with its source generator. The scenarios use its default options, which write a Guid and a decimal as text that other languages can read. Bon can only be read by .NET, so the last group uses the options with the .NET formats of MessagePack (DotNetOptimized).",
+  "MessagePack protects dictionaries against keys that are chosen to have the same hash code, also with the default options. This makes reading a dictionary slower. Bon has no such protection.",
+  "Before the measurements every value is read back by both serializers, and the results must be equal.",
+  "The concurrent garbage collector is turned off, because its background thread makes the times of large values unreliable.",
+]) element(byId("method"), "li", {}, text);
+</script>
+</body>
+</html>

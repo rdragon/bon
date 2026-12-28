@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO.Compression;
 
 namespace Bon.Benchmarks.Comparison;
@@ -17,8 +16,8 @@ internal static class CompareCommand
 
     public static async Task Run(string commit)
     {
-        var root = await RunProcess("git", ["rev-parse", "--show-toplevel"]);
-        var hash = await RunProcess("git", ["rev-parse", "--short", "--verify", commit + "^{commit}"]);
+        var root = await ProcessRunner.Run("git", ["rev-parse", "--show-toplevel"]);
+        var hash = await ProcessRunner.Run("git", ["rev-parse", "--short", "--verify", commit + "^{commit}"]);
         var directory = Directory.CreateTempSubdirectory("Bon.Benchmarks.");
 
         try
@@ -45,7 +44,7 @@ internal static class CompareCommand
         var zipFile = outputDirectory + ".zip";
 
         // Without the .editorconfig the build fails on warnings that are disabled there.
-        await RunProcess("git", ["-C", root, "archive", "-o", zipFile, hash, "Bon.Serializer", "Bon.SourceGeneration", ".editorconfig"]);
+        await ProcessRunner.Run("git", ["-C", root, "archive", "-o", zipFile, hash, "Bon.Serializer", "Bon.SourceGeneration", ".editorconfig"]);
         ZipFile.ExtractToDirectory(zipFile, outputDirectory);
     }
 
@@ -58,7 +57,7 @@ internal static class CompareCommand
         var project = Path.Combine(root, "Bon.Benchmarks", "Bon.Benchmarks.csproj");
 
         // The last two arguments prevent that a background process keeps using the files, because then they cannot be deleted.
-        await RunProcess("dotnet", ["build", project, "-c", "Release", $"-p:BonRoot={bonRoot}", $"-p:ArtifactsPath={outputDirectory}",
+        await ProcessRunner.Run("dotnet", ["build", project, "-c", "Release", $"-p:BonRoot={bonRoot}", $"-p:ArtifactsPath={outputDirectory}",
             "-p:UseSharedCompilation=false", "-nodeReuse:false"]);
 
         return Path.Combine(outputDirectory, "bin", "Bon.Benchmarks", "release", "Bon.Benchmarks.dll");
@@ -95,7 +94,7 @@ internal static class CompareCommand
     }
 
     private static async Task<Measurement[]> Measure(string program) =>
-        (await RunProcess("dotnet", [program, "measure"])).Split('\n').Select(Measurement.Parse).ToArray();
+        (await ProcessRunner.Run("dotnet", [program, "measure"])).Split('\n').Select(Measurement.Parse).ToArray();
 
     private static void WriteTable(List<Measurement[]> baseline, List<Measurement[]> workingCopy)
     {
@@ -109,7 +108,8 @@ internal static class CompareCommand
             var oldTimes = baseline.Select(round => round[i].Nanoseconds).ToArray();
             var newTimes = workingCopy.Select(round => round[i].Nanoseconds).ToArray();
             var (oldTime, newTime) = (oldTimes.Median(), newTimes.Median());
-            var (low, high) = GetRange(oldTimes, newTimes);
+            var (low, high) = Statistics.GetRange(random =>
+                random.GetItems(newTimes, newTimes.Length).Median() / random.GetItems(oldTimes, oldTimes.Length).Median());
             var oldBytes = baseline.Select(round => (double)round[i].Bytes).Median();
             var newBytes = workingCopy.Select(round => (double)round[i].Bytes).Median();
 
@@ -120,31 +120,5 @@ internal static class CompareCommand
 
         Console.WriteLine();
         Console.WriteLine("The time only differs if 1.00 is outside the range. Run the command again to be sure.");
-    }
-
-    /// <summary>
-    /// Returns the 95% confidence interval of the ratio, based on how much the ratio changes if random rounds are used (bootstrapping).
-    /// </summary>
-    private static (double Low, double High) GetRange(double[] oldTimes, double[] newTimes)
-    {
-        var random = new Random(1);
-
-        var ratios = Enumerable.Range(0, 10_000)
-            .Select(_ => random.GetItems(newTimes, newTimes.Length).Median() / random.GetItems(oldTimes, oldTimes.Length).Median())
-            .Order()
-            .ToArray();
-
-        return (ratios[250], ratios[^251]);
-    }
-
-    private static async Task<string> RunProcess(string fileName, string[] args)
-    {
-        using var process = Process.Start(new ProcessStartInfo(fileName, args) { RedirectStandardOutput = true })!;
-        var output = (await process.StandardOutput.ReadToEndAsync()).Trim();
-        await process.WaitForExitAsync();
-
-        return process.ExitCode == 0
-            ? output
-            : throw new InvalidOperationException($"'{fileName} {string.Join(' ', args)}' failed. {output}");
     }
 }
