@@ -92,34 +92,6 @@ public sealed class LimitedSchemaPrinterTest
                     Create(SchemaType.Tuple2, Schema.Int, Schema.Long),
                     Create(SchemaType.NullableTuple3, Schema.Byte, Schema.Short, Schema.Double)))));
 
-    // Invalid schemas
-
-    [Theory]
-    [InlineData(SchemaType.Array, 0, 1)]
-    [InlineData(SchemaType.Array, 2, 1)]
-    [InlineData(SchemaType.Tuple2, 1, 2)]
-    [InlineData(SchemaType.Tuple2, 3, 2)]
-    [InlineData(SchemaType.Tuple3, 2, 3)]
-    [InlineData(SchemaType.Tuple3, 4, 3)]
-    public void WrongNumberOfSchemaArgumentsIsRejected(SchemaType schemaType, int actualCount, int expectedCount)
-    {
-        var schema = Schema.Create(schemaType, Enumerable.Repeat(Schema.Int, actualCount).ToArray());
-
-        var exception = Assert.Throws<DeserializationFailedException>(() => Print(schema));
-        Assert.Equal(
-            $"Invalid '{schemaType}' schema. Found {actualCount} schema argument(s) but expecting {expectedCount}.",
-            exception.Message);
-    }
-
-    [Fact]
-    public void WrongNumberOfSchemaArgumentsInNullableTupleIsRejected()
-    {
-        var schema = Create(SchemaType.NullableTuple2, Schema.Int);
-
-        var exception = Assert.Throws<DeserializationFailedException>(() => Print(schema));
-        Assert.Contains("Found 1 schema argument(s) but expecting 2", exception.Message);
-    }
-
     // Multi-line
 
     [Fact]
@@ -148,8 +120,4 @@ public sealed class LimitedSchemaPrinterTest
         Assert.Equal(
             "  Array\n      Int\n",
             PrintMultiLine(Create(SchemaType.Array, Schema.Int), "  "));
-
-    [Fact]
-    public void MultiLineDoesNotValidateTheNumberOfSchemaArguments() =>
-        Assert.Equal("Array\n    Int\n    Int\n", PrintMultiLine(Create(SchemaType.Array, Schema.Int, Schema.Int)));
 }

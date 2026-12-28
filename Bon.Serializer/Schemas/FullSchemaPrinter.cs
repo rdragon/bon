@@ -10,11 +10,9 @@ internal sealed class FullSchemaPrinter
 
     private readonly Queue<Schema> _yetToPrint = [];
 
-    private readonly HashSet<Schema> _printed = [];
+    private readonly HashSet<string> _printedNames = [];
 
     private readonly HashSet<SchemaType> _schemaTypesToPrint = [];
-
-    private readonly Dictionary<Schema, string> _classNames = [];
 
     /// <summary>
     /// Prints the given schema and all its inner schemas.
@@ -86,13 +84,15 @@ internal sealed class FullSchemaPrinter
 
     private void PrintSchema(Schema schema)
     {
-        if (!_printed.Add(schema))
+        var name = LimitedSchemaPrinter.GetNameOfCustomSchema(schema);
+
+        if (!_printedNames.Add(name))
         {
             return;
         }
 
         AppendLine();
-        AppendLine($"class {GetClassName(schema)}(");
+        AppendLine($"class {name}(");
         PrintMembers(schema.Members);
         AppendLine(");");
     }
@@ -116,53 +116,27 @@ internal sealed class FullSchemaPrinter
 
     private string GetTypeOfSchema(Schema schema)
     {
-        if (IsSpecialNativeType(schema.SchemaType))
+        if (LimitedSchemaPrinter.IsSpecialNativeType(schema.SchemaType))
         {
             _schemaTypesToPrint.Add(schema.SchemaType);
         }
+
+        var suffix = schema.IsNullable ? "?" : "";
 
         return schema switch
         {
             { IsNative: true } => LimitedSchemaPrinter.PrintSchemaType(schema.SchemaType),
             { IsArray: true } => $"{GetTypeOfSchema(schema.SchemaArguments[0])}[]?",
-            { IsTuple: true } => GetTypeOfTupleSchema(schema),
-            { IsCustom: true } => GetTypeOfCustomSchema(schema),
+            { IsTuple: true } => $"({string.Join(", ", schema.SchemaArguments.Select(GetTypeOfSchema))}){suffix}",
+            { IsCustom: true } => GetTypeOfCustomSchema(schema) + suffix,
         };
-    }
-
-    private string GetTypeOfTupleSchema(Schema schema)
-    {
-        var suffix = schema.IsNullable ? "?" : "";
-
-        return $"({string.Join(", ", schema.SchemaArguments.Select(GetTypeOfSchema))}){suffix}";
-    }
-
-    private static bool IsSpecialNativeType(SchemaType schemaType)
-    {
-        return schemaType is SchemaType.WholeNumber or SchemaType.SignedWholeNumber or SchemaType.FractionalNumber;
     }
 
     private string GetTypeOfCustomSchema(Schema schema)
     {
-        if (schema.SchemaType == SchemaType.NullableRecord)
-        {
-            return GetTypeOfCustomSchema(schema.GetClone(SchemaType.Record)) + "?";
-        }
-
         _yetToPrint.Enqueue(schema);
-        return GetClassName(schema) + (schema.SchemaType == SchemaType.Union ? "?" : "");
-    }
 
-    private string GetClassName(Schema schema)
-    {
-        if (_classNames.TryGetValue(schema, out var name))
-        {
-            return name;
-        }
-
-        name = schema.SchemaType + "_" + schema.LayoutId;
-        _classNames.Add(schema, name);
-        return name;
+        return LimitedSchemaPrinter.GetNameOfCustomSchema(schema);
     }
 
     private void PrintSchemaTypes()

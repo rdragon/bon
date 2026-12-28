@@ -93,8 +93,6 @@ public sealed partial class Schema
     public override bool Equals(object? obj) => obj is Schema schema && SchemaComparer.Equals(this, schema);
 
     public override int GetHashCode() => SchemaComparer.GetHashCode(this);
-
-    public Schema GetClone(SchemaType schemaType) => Create(schemaType, SchemaArguments, LayoutId, Members);
 }
 
 /// <summary>

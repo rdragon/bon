@@ -30,7 +30,6 @@ public sealed class SchemaComparerTest
     // Arrays
 
     [Fact] public void SameArraysAreEqual() => RequireEqual(Array(Schema.Int), Array(Schema.Int));
-    [Fact] public void ArrayIsEqualToItself() => RequireEqual(Array(Schema.Int), Array(Schema.Int).GetClone(SchemaType.Array));
     [Fact] public void ArraysOfDifferentElementsAreDifferent() => RequireDifferent(Array(Schema.Int), Array(Schema.Long));
     [Fact] public void ArrayOfNullableElementsIsDifferent() => RequireDifferent(Array(Schema.Int), Array(Schema.WholeNumber));
 
