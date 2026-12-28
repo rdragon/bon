@@ -67,7 +67,7 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
 | `DeserializationFailedException` | Unknown layout ID n. | The layout file is corrupt: a layout refers to a layout that is not in the file. |
 | `DeserializationFailedException` | Unknown union ID n. | The data is corrupt: the layout of the interface or abstract class does not contain this ID. |
-| `DeserializationFailedException` | Invalid element count. | The data is corrupt. |
+| `DeserializationFailedException` | Invalid element count. / Invalid string length. / Invalid decimal. | The data is corrupt. |
 | `DeserializationFailedException` | A dictionary key is null. | The key type of the dictionary was changed into an [incompatible type](evolving-types.md), a `(K, V)?[]` that contains `null` is read as a dictionary, or the data is corrupt. |
 | `DeserializationFailedException` | The schema is nested too deeply. | The header contains more than 100 arrays or tuples inside each other. The data is corrupt or malicious. |
 | `DeserializationFailedException` | The data is nested too deeply. | A value of a recursive type, such as a linked list, is nested so deeply that reading it would overflow the stack. |

@@ -291,6 +291,17 @@ public sealed class BytesTest : BonSerializerTestBase
         Assert.Equal(values.Select(decimal.GetBits), result.Select(decimal.GetBits));
     }
 
+    [Fact]
+    public void DecimalWithTooManyDecimalPlacesFails()
+    {
+        var bytes = BonSerializer.Serialize(1m);
+        bytes[^2] = 29;
+
+        var exception = Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<decimal>(bytes));
+
+        Assert.Equal("Invalid decimal. It has 29 decimal places, but the maximum is 28.", exception.Message);
+    }
+
     // Guid and Guid? have their own schema type, but the body is the same as that of a byte array.
 
     [Fact]

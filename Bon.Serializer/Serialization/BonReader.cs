@@ -134,14 +134,23 @@ public sealed class BonReader
     {
         var bytes = Take(sizeof(decimal));
         var flags = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var scale = (byte)(flags >> 16);
+
+        if (scale > 28)
+        {
+            ThrowInvalidDecimal(scale);
+        }
 
         return new decimal(
             BinaryPrimitives.ReadInt32LittleEndian(bytes),
             BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]),
             BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]),
             isNegative: flags < 0,
-            scale: (byte)(flags >> 16));
+            scale);
     }
+
+    private static void ThrowInvalidDecimal(byte scale) =>
+        throw new DeserializationFailedException($"Invalid decimal. It has {scale} decimal places, but the maximum is 28.");
 
     /// <summary>
     /// Reads a string that was written by <see cref="BinaryWriter.Write(string)"/>.
