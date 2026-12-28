@@ -42,7 +42,17 @@ public static class NativeSerializer
     public static void WriteFloat(BonWriter writer, float value) => writer.Write(value);
     public static void WriteDouble(BonWriter writer, double value) => writer.Write(value);
     public static void WriteDecimal(BonWriter writer, decimal value) => WriteNullableDecimal(writer, value);
-    public static void WriteGuid(BonWriter writer, Guid value) => WriteNullableGuid(writer, value);
+
+    /// <summary>
+    /// Writes the same as for a byte array with the bytes of the Guid.
+    /// </summary>
+    public static void WriteGuid(BonWriter writer, Guid value)
+    {
+        var bytes = writer.Take(17);
+        bytes[0] = 16; // The number of bytes, see WholeNumberSerializer.
+        value.TryWriteBytes(bytes[1..]);
+    }
+
     public static void WriteChar(BonWriter writer, char value) => WholeNumberSerializer.Write(writer, value.ToNullableULong());
     public static void WriteDateTime(BonWriter writer, DateTime value) => writer.Write(value.ToLong());
     public static void WriteDateTimeOffset(BonWriter writer, DateTimeOffset value) => writer.Write(value.ToLong());
@@ -88,9 +98,7 @@ public static class NativeSerializer
     {
         if (value is Guid guid)
         {
-            var bytes = writer.Take(17);
-            bytes[0] = 16; // The number of bytes, see WholeNumberSerializer.
-            guid.TryWriteBytes(bytes[1..]);
+            WriteGuid(writer, guid);
         }
         else
         {
