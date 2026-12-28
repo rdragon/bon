@@ -22,6 +22,12 @@ internal sealed partial class DeserializerStore(
     private readonly ConcurrentDictionary<(Schema SourceSchema, Type TargetType), Delegate> _deserializers = new();
 
     /// <summary>
+    /// Contains the methods of type <see cref="ReadElements{T}"/> that the source generation context provides for structs.
+    /// This dictionary becomes read-only after the source generation context has run.
+    /// </summary>
+    private readonly Dictionary<(Schema SourceSchema, Type TargetType), Delegate> _elementsReaders = [];
+
+    /// <summary>
     /// Provides easy access to the skipper for each native schema type.
     /// </summary>
     private readonly Dictionary<SchemaType, Action<BonInput>> _nativeSkippers = [];
@@ -55,6 +61,13 @@ internal sealed partial class DeserializerStore(
             return (Read<T>)store.CreateDeserializer<T>(tuple.SourceSchema);
         }
     }
+
+    /// <summary>
+    /// Returns a method that reads multiple values at once.
+    /// Returns null if there is no such method, then <see cref="GetDeserializer{T}"/> should be used.
+    /// </summary>
+    public ReadElements<T>? TryGetElementsReader<T>(Schema sourceSchema) =>
+        (ReadElements<T>?)_elementsReaders.GetValueOrDefault((sourceSchema, typeof(T)));
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.

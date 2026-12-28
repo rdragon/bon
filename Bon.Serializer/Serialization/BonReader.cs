@@ -15,16 +15,12 @@ namespace Bon.Serializer.Serialization;
 /// </summary>
 public sealed class BonReader
 {
-    /// <summary>
-    /// The largest value that is read using <see cref="Take"/>, except for strings, is a decimal.
-    /// </summary>
-    private const int MinBufferSize = 16;
     private const int MaxBufferSize = 4096;
 
     /// <summary>
-    /// Only the bytes of a single value are in the buffer, so this only needs to be large enough for most strings.
+    /// The largest number of bytes that can be taken at once, see <see cref="Take"/>.
     /// </summary>
-    private const int NotSeekableBufferSize = 256;
+    private const int MaxTakeCount = 256;
 
     private readonly Stream _stream;
     private readonly bool _canSeek;
@@ -55,7 +51,7 @@ public sealed class BonReader
 
         if (!_canSeek)
         {
-            _buffer = new byte[NotSeekableBufferSize];
+            _buffer = new byte[MaxTakeCount];
             return;
         }
 
@@ -71,7 +67,7 @@ public sealed class BonReader
         }
         else
         {
-            _buffer = new byte[Math.Clamp(remaining, MinBufferSize, MaxBufferSize)];
+            _buffer = new byte[Math.Clamp(remaining, MaxTakeCount, MaxBufferSize)];
         }
     }
 
@@ -233,10 +229,10 @@ public sealed class BonReader
 
     /// <summary>
     /// Returns the next bytes. They are only valid until the next read.
-    /// The count cannot be larger than the size of the buffer, unless that many bytes do not exist.
+    /// The count cannot be larger than <see cref="MaxTakeCount"/>.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private ReadOnlySpan<byte> Take(int count)
+    public ReadOnlySpan<byte> Take(int count)
     {
         if (count > BufferedCount)
         {

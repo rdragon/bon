@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Deserialization;
+﻿using System.Runtime.InteropServices;
+
+namespace Bon.Serializer.Deserialization;
 
 // See bookmark 791351735 for all places where an array is serialized/deserialized.
 internal sealed class CollectionDeserializer(
@@ -74,6 +76,22 @@ internal sealed class CollectionDeserializer(
             return (Read<TElement[]?>)CreateNumberReader<TElement>(nameof(CreateNumberArrayReader));
         }
 
+        if (deserializerStore.TryGetElementsReader<TElement>(sourceSchema.SchemaArguments[0]) is { } readElements)
+        {
+            return (BonInput input) =>
+            {
+                if (IntSerializer.ReadCount(input.Reader) is not int count)
+                {
+                    return null;
+                }
+
+                var array = new TElement[count];
+                readElements(input, array);
+
+                return array;
+            };
+        }
+
         var readElement = deserializerStore.GetDeserializer<TElement>(sourceSchema.SchemaArguments[0]);
 
         return (BonInput input) =>
@@ -104,6 +122,23 @@ internal sealed class CollectionDeserializer(
         if (IsNumber<T>(sourceSchema.SchemaArguments[0]))
         {
             return (Read<List<T>?>)CreateNumberReader<T>(nameof(CreateNumberListReader));
+        }
+
+        if (deserializerStore.TryGetElementsReader<T>(sourceSchema.SchemaArguments[0]) is { } readElements)
+        {
+            return (BonInput input) =>
+            {
+                if (IntSerializer.ReadCount(input.Reader) is not int count)
+                {
+                    return null;
+                }
+
+                var list = new List<T>(count);
+                CollectionsMarshal.SetCount(list, count);
+                readElements(input, CollectionsMarshal.AsSpan(list));
+
+                return list;
+            };
         }
 
         var readElement = deserializerStore.GetDeserializer<T>(sourceSchema.SchemaArguments[0]);

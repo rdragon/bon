@@ -42,6 +42,40 @@ namespace Bon.SourceGeneration.Definitions
             }
         }
 
+        /// <summary>
+        /// The number of bytes that a value takes up in a message. Null if this depends on the value.
+        /// </summary>
+        public int? FixedWidth
+        {
+            get
+            {
+                switch (Type)
+                {
+                    case "bool":
+                    case "byte":
+                    case "sbyte":
+                        return 1;
+                    case "short":
+                    case "ushort":
+                        return 2;
+                    case "int":
+                    case "uint":
+                    case "float":
+                        return 4;
+                    case "long":
+                    case "ulong":
+                    case "double":
+                    case "global::System.DateTime":
+                    case "global::System.DateTimeOffset":
+                    case "global::System.TimeSpan":
+                    case "global::System.TimeOnly":
+                        return 8;
+                    default:
+                        return null;
+                }
+            }
+        }
+
         private NativeDefinition(string type, SchemaType schemaType, bool isValueType, string schemaIdentifier) :
             base(type, schemaType, isValueType, !isValueType || type.EndsWith("?"))
         {

@@ -30,4 +30,7 @@ public sealed class BonFacade
 
     public void AddDeserializer(Type type, Delegate deserializer) =>
         _deserializerStore.AddDeserializer(type, deserializer);
+
+    public void AddElementsReader<T>(ReadElements<T> readElements) where T : struct =>
+        _deserializerStore.AddElementsReader(readElements);
 }

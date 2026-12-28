@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Serialization;
+﻿using System.Buffers.Binary;
+
+namespace Bon.Serializer.Serialization;
 
 // This class is directly used by the source generated code.
 public static class NativeSerializer
@@ -90,6 +92,24 @@ public static class NativeSerializer
     public static TimeSpan? ReadNullableTimeSpan(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.ToTimeSpan();
     public static DateOnly? ReadNullableDateOnly(BonReader reader) => ((long?)WholeNumberSerializer.Read(reader))?.TryToDateOnly();
     public static TimeOnly? ReadNullableTimeOnly(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToTimeOnly();
+
+    // The values that always take up the same number of bytes. The generated code takes the bytes of multiple values at once, see BonReader.Take.
+
+    public static bool ReadBool(ReadOnlySpan<byte> bytes) => bytes[0] != 0;
+    public static byte ReadByte(ReadOnlySpan<byte> bytes) => bytes[0];
+    public static sbyte ReadSByte(ReadOnlySpan<byte> bytes) => (sbyte)bytes[0];
+    public static short ReadShort(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadInt16LittleEndian(bytes);
+    public static ushort ReadUShort(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadUInt16LittleEndian(bytes);
+    public static int ReadInt(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadInt32LittleEndian(bytes);
+    public static uint ReadUInt(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+    public static long ReadLong(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadInt64LittleEndian(bytes);
+    public static ulong ReadULong(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadUInt64LittleEndian(bytes);
+    public static float ReadFloat(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadSingleLittleEndian(bytes);
+    public static double ReadDouble(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadDoubleLittleEndian(bytes);
+    public static DateTime ReadDateTime(ReadOnlySpan<byte> bytes) => ReadLong(bytes).ToDateTime();
+    public static DateTimeOffset ReadDateTimeOffset(ReadOnlySpan<byte> bytes) => ReadLong(bytes).ToDateTimeOffset();
+    public static TimeSpan ReadTimeSpan(ReadOnlySpan<byte> bytes) => ReadLong(bytes).ToTimeSpan();
+    public static TimeOnly ReadTimeOnly(ReadOnlySpan<byte> bytes) => ReadLong(bytes).ToTimeOnly();
 
     // All nullable integers share one of two schemas. The number can be too large if the member had a larger type when the message
     // was written. It is then converted in the same way as at INativeSource: the result is the closest number that fits.

@@ -12,6 +12,14 @@ partial class DeserializerStore
         _deserializers[(schema, targetType)] = deserializer;
     }
 
+    /// <param name="readElements">
+    /// Does the same as calling the method that was provided to <see cref="AddDeserializer"/> for each element, but faster.
+    /// </param>
+    public void AddElementsReader<T>(ReadElements<T> readElements) where T : struct
+    {
+        _elementsReaders[(schemaStore.GetOrAddSchema(typeof(T)), typeof(T))] = readElements;
+    }
+
     public void AddReaderFactory(Type type, Delegate factory) => RecordDeserializer.ReaderFactories[type] = factory;
 
     public void AddNativeReaders()
