@@ -21,7 +21,13 @@ public sealed class BonReader
     private const int MinBufferSize = 16;
     private const int MaxBufferSize = 4096;
 
+    /// <summary>
+    /// Only the bytes of a single value are in the buffer, so this only needs to be large enough for most strings.
+    /// </summary>
+    private const int NotSeekableBufferSize = 256;
+
     private readonly Stream _stream;
+    private readonly bool _canSeek;
     private readonly byte[] _buffer;
 
     /// <summary>
@@ -37,6 +43,7 @@ public sealed class BonReader
     public BonReader(byte[] bytes)
     {
         _stream = Stream.Null;
+        _canSeek = true;
         _buffer = bytes;
         _end = bytes.Length;
     }
@@ -44,10 +51,11 @@ public sealed class BonReader
     public BonReader(Stream stream)
     {
         _stream = stream;
+        _canSeek = stream.CanSeek;
 
-        if (!stream.CanSeek)
+        if (!_canSeek)
         {
-            _buffer = new byte[MaxBufferSize];
+            _buffer = new byte[NotSeekableBufferSize];
             return;
         }
 
@@ -72,7 +80,7 @@ public sealed class BonReader
     /// <summary>
     /// The number of bytes that have not been read yet. Null if the stream does not support seeking.
     /// </summary>
-    public long? RemainingCount => _stream.CanSeek ? BufferedCount + _stream.Length - _stream.Position : null;
+    public long? RemainingCount => _canSeek ? BufferedCount + _stream.Length - _stream.Position : null;
 
     /// <summary>
     /// Returns false if there are certainly fewer than <paramref name="count"/> bytes left.
@@ -91,14 +99,30 @@ public sealed class BonReader
         }
     }
 
+    // Without the attribute this method is not always inlined, which makes for example reading an array of structs 10% slower.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte ReadByte()
     {
-        if (_position == _end)
+        return _position < _end ? _buffer[_position++] : ReadByteFromStream();
+    }
+
+    private byte ReadByteFromStream()
+    {
+        if (_canSeek)
         {
             FillBuffer(1);
+            return _buffer[_position++];
         }
 
-        return _buffer[_position++];
+        // This is faster than using the buffer for a single byte.
+        var value = _stream.ReadByte();
+
+        if (value < 0)
+        {
+            ThrowEndOfStream();
+        }
+
+        return (byte)value;
     }
 
     public sbyte ReadSByte() => (sbyte)ReadByte();
@@ -231,6 +255,15 @@ public sealed class BonReader
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void FillBuffer(int count)
     {
+        if (!_canSeek)
+        {
+            // The buffer is empty, because never more is read than needed.
+            _stream.ReadExactly(_buffer.AsSpan(0, count));
+            _position = 0;
+            _end = count;
+            return;
+        }
+
         // This always throws if the buffer belongs to the caller, so below we never write to such a buffer.
         if (!CanRead(count))
         {
@@ -242,8 +275,7 @@ public sealed class BonReader
         _position = 0;
         _end = bufferedCount;
 
-        var maxEnd = _stream.CanSeek ? _buffer.Length : count;
-        _end += _stream.ReadAtLeast(_buffer.AsSpan(_end, maxEnd - _end), count - _end);
+        _end += _stream.ReadAtLeast(_buffer.AsSpan(_end), count - _end);
     }
 
     private static void ThrowEndOfStream() => throw new EndOfStreamException("Unable to read beyond the end of the stream.");

@@ -124,7 +124,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 
 Only deserialize trusted data. Bon is not designed to handle hostile input.
 
-Bon does protect against the simplest attacks: a few bytes cannot claim a huge collection and make Bon allocate gigabytes (unless you deserialize from a stream that cannot seek), and deeply nested data gives an exception instead of a stack overflow. If you cannot avoid messages from an untrusted source, read [Untrusted messages](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md#untrusted-messages) for what you have to do yourself.
+Bon does protect against the simplest attacks: a few bytes cannot claim a huge collection or string and make Bon allocate gigabytes (unless you deserialize from a stream that cannot seek), and deeply nested data gives an exception instead of a stack overflow. If you cannot avoid messages from an untrusted source, read [Untrusted messages](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md#untrusted-messages) for what you have to do yourself.
 
 ## License
 

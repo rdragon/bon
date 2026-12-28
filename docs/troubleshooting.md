@@ -79,7 +79,7 @@ When data cannot be converted to the type you asked for (see [Evolving your type
 
 Messages that come from an untrusted source, such as a public endpoint, can be corrupt on purpose. Bon protects the process against the following:
 
-- **Large element counts.** A collection cannot claim more elements than there are bytes left. This check needs a stream that supports seeking, so prefer a `byte[]` or a `MemoryStream`.
+- **Large element counts.** A collection cannot claim more elements than there are bytes left, and neither can a string claim more bytes. This check needs a stream that supports seeking, so prefer a `byte[]` or a `MemoryStream`.
 - **Deep nesting.** Arrays and tuples in the header can be nested at most 100 levels deep. Values of recursive types can be nested as deep as the stack allows, usually thousands of levels. Beyond that you get an exception instead of a stack overflow, which would terminate the process.
 
 You still have to do the following yourself:
