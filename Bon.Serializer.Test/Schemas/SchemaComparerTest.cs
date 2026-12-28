@@ -113,7 +113,7 @@ public sealed class SchemaComparerTest
 
     [Fact]
     public void NativeSchemasAreComparedByTypeOnly() =>
-        RequireEqual(Schema.Int, Schema.Create(SchemaType.Int, forceNewSchema: true));
+        RequireEqual(Schema.Int, Schema.Create(SchemaType.Int));
 
     // Custom schemas: only the layout ID counts.
 

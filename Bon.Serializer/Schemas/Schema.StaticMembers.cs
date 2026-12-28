@@ -7,14 +7,8 @@ partial class Schema
         SchemaType schemaType,
         IReadOnlyList<Schema>? schemaArguments = null,
         int layoutId = 0,
-        IReadOnlyList<SchemaMember>? members = null,
-        bool forceNewSchema = false)
+        IReadOnlyList<SchemaMember>? members = null)
     {
-        if (!forceNewSchema && schemaType.IsNativeSchema())
-        {
-            return GetNativeSchema(schemaType);
-        }
-
         return new Schema
         {
             SchemaType = schemaType,
@@ -24,24 +18,24 @@ partial class Schema
         };
     }
 
-    public static Schema String { get; } = ForceCreate(SchemaType.String);
-    public static Schema Byte { get; } = ForceCreate(SchemaType.Byte);
-    public static Schema SByte { get; } = ForceCreate(SchemaType.SByte);
-    public static Schema Short { get; } = ForceCreate(SchemaType.Short);
-    public static Schema UShort { get; } = ForceCreate(SchemaType.UShort);
-    public static Schema Int { get; } = ForceCreate(SchemaType.Int);
-    public static Schema UInt { get; } = ForceCreate(SchemaType.UInt);
-    public static Schema Long { get; } = ForceCreate(SchemaType.Long);
-    public static Schema ULong { get; } = ForceCreate(SchemaType.ULong);
-    public static Schema Float { get; } = ForceCreate(SchemaType.Float);
-    public static Schema Double { get; } = ForceCreate(SchemaType.Double);
-    public static Schema NullableDecimal { get; } = ForceCreate(SchemaType.NullableDecimal);
-    public static Schema WholeNumber { get; } = ForceCreate(SchemaType.WholeNumber);
-    public static Schema SignedWholeNumber { get; } = ForceCreate(SchemaType.SignedWholeNumber);
-    public static Schema FractionalNumber { get; } = ForceCreate(SchemaType.FractionalNumber);
-    public static Schema Char { get; } = ForceCreate(SchemaType.Char);
-    public static Schema Date { get; } = ForceCreate(SchemaType.Date);
-    public static Schema Guid { get; } = ForceCreate(SchemaType.Guid);
+    public static Schema String { get; } = Create(SchemaType.String);
+    public static Schema Byte { get; } = Create(SchemaType.Byte);
+    public static Schema SByte { get; } = Create(SchemaType.SByte);
+    public static Schema Short { get; } = Create(SchemaType.Short);
+    public static Schema UShort { get; } = Create(SchemaType.UShort);
+    public static Schema Int { get; } = Create(SchemaType.Int);
+    public static Schema UInt { get; } = Create(SchemaType.UInt);
+    public static Schema Long { get; } = Create(SchemaType.Long);
+    public static Schema ULong { get; } = Create(SchemaType.ULong);
+    public static Schema Float { get; } = Create(SchemaType.Float);
+    public static Schema Double { get; } = Create(SchemaType.Double);
+    public static Schema NullableDecimal { get; } = Create(SchemaType.NullableDecimal);
+    public static Schema WholeNumber { get; } = Create(SchemaType.WholeNumber);
+    public static Schema SignedWholeNumber { get; } = Create(SchemaType.SignedWholeNumber);
+    public static Schema FractionalNumber { get; } = Create(SchemaType.FractionalNumber);
+    public static Schema Char { get; } = Create(SchemaType.Char);
+    public static Schema Date { get; } = Create(SchemaType.Date);
+    public static Schema Guid { get; } = Create(SchemaType.Guid);
     public static Schema ByteArray { get; } = Create(SchemaType.Array, [Byte]);
 
     public static Schema GetNativeSchema(SchemaType schemaType)
@@ -68,6 +62,4 @@ partial class Schema
             SchemaType.Guid => Guid,
         };
     }
-
-    private static Schema ForceCreate(SchemaType schemaType) => Create(schemaType, forceNewSchema: true);
 }
