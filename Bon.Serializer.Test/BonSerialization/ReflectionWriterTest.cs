@@ -189,15 +189,14 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     }
 
     [Fact]
-    public void WriteByteArrayIsUsableDirectly()
+    public void WriteNumbersIsUsableDirectly()
     {
-        var stream = new MemoryStream();
-        var writer = new BinaryWriter(stream);
+        var writer = new BonWriter();
 
-        WriterStore.WriteByteArray(writer, [7, 8]);
-        WriterStore.WriteByteArray(writer, null);
+        NativeWriter.WriteNumbers<byte>(writer, [7, 8]);
+        NativeWriter.WriteNumbers<byte>(writer, null);
 
-        Assert.Equal<byte[]>([.. GetCompactIntBytes(2), 7, 8, .. NullInt()], stream.ToArray());
+        Assert.Equal<byte[]>([.. GetCompactIntBytes(2), 7, 8, .. NullInt()], writer.ToArray());
     }
 
     // The test context contains a [BonObject] with a byte[] member, so the generated code already provides a writer for byte[].
@@ -226,11 +225,11 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
         Assert.Equal(store.GetWriter<byte[]>().Write, store.GetWriter<byte[]>().Write);
     }
 
-    private static byte[] Write<T>(Action<BinaryWriter, T> write, T value)
+    private static byte[] Write<T>(Action<BonWriter, T> write, T value)
     {
-        var stream = new MemoryStream();
-        write(new BinaryWriter(stream), value);
-        return stream.ToArray();
+        var writer = new BonWriter();
+        write(writer, value);
+        return writer.ToArray();
     }
 
     // Collections
@@ -264,9 +263,9 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     /// </summary>
     private static byte[] NullInt()
     {
-        var stream = new MemoryStream();
-        IntSerializer.WriteNull(new BinaryWriter(stream));
-        return stream.ToArray();
+        var writer = new BonWriter();
+        IntSerializer.WriteNull(writer);
+        return writer.ToArray();
     }
 
     /// <summary>

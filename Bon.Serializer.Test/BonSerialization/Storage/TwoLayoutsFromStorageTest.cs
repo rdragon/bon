@@ -26,15 +26,14 @@ public class TwoLayoutsFromStorageTest : BonSerializerTestBase
         var layoutA = new Layout(LayoutIdA, [new SchemaMember(MemberId, Schema.Int)]);
         var layoutB = new Layout(LayoutIdB, [new SchemaMember(MemberId, Schema.Create(SchemaType.NullableRecord, layoutId: LayoutIdA))]);
 
-        var stream = new MemoryStream();
-        var writer = new BinaryWriter(stream);
+        var writer = new BonWriter();
         var layoutWriter = new LayoutWriter(writer);
         IntSerializer.WriteNull(writer); // timestamp
         layoutWriter.Write(layoutA);
         IntSerializer.WriteNull(writer); // timestamp
         layoutWriter.Write(layoutB);
 
-        return stream.ToArray();
+        return writer.ToArray();
     }
 
     private byte[] GetInstanceBBytes() => [.. GetManualSerializer()

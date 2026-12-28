@@ -11,7 +11,7 @@ public class WholeNumberSignedBenchmark
     public int K { get; set; }
 
     private MemoryStream _stream = null!;
-    private BinaryWriter _writer = null!;
+    private BonWriter _writer = null!;
     private long[] _array = null!;
 
     public void SanityCheck()
@@ -52,7 +52,7 @@ public class WholeNumberSignedBenchmark
             _array[i] = GetInputValue(i, K);
         }
         _stream = new MemoryStream();
-        _writer = new BinaryWriter(_stream);
+        _writer = new BonWriter(_stream);
     }
 
     [GlobalSetup(Target = nameof(Deserialize))]
@@ -70,6 +70,7 @@ public class WholeNumberSignedBenchmark
         {
             WholeNumberSerializer.WriteSigned(_writer, _array[i]);
         }
+        _writer.Flush();
         return _stream;
     }
 

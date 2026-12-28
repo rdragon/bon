@@ -8,7 +8,7 @@ public static class IntSerializer
     /// Negative values are allowed, but always take up 5 bytes.
     /// Use <see cref="WholeNumberSerializer.WriteSigned"/> if you expect negative values.
     /// </summary>
-    public static void Write(BinaryWriter writer, int? value) => WholeNumberSerializer.Write(writer, (uint?)value);
+    public static void Write(BonWriter writer, int? value) => WholeNumberSerializer.Write(writer, (uint?)value);
 
     public static int? Read(BonReader reader) => (int?)WholeNumberSerializer.Read(reader);
 
@@ -42,5 +42,5 @@ public static class IntSerializer
         return count;
     }
 
-    public static void WriteNull(BinaryWriter writer) => writer.Write(NativeWriter.NULL);
+    public static void WriteNull(BonWriter writer) => writer.Write(NativeWriter.NULL);
 }

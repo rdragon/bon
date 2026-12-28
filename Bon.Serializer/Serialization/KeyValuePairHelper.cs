@@ -55,7 +55,7 @@ internal static class KeyValuePairHelper
         Writer transformWriter(Writer writer)
         {
             var writeWire = writer.Convert<TWire>().Write;
-            var writePair = (BinaryWriter binaryWriter, TPair value) => writeWire(binaryWriter, toWire(value));
+            var writePair = (BonWriter bonWriter, TPair value) => writeWire(bonWriter, toWire(value));
             return new Writer(writePair, writer.TopLevelNumberType);
         }
 

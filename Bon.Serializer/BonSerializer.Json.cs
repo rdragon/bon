@@ -49,11 +49,9 @@ partial class BonSerializer
     /// </summary>
     public void JsonToBon(Stream stream, JsonObject jsonObject)
     {
-        var schema = new SchemaJsonSerializer(_layoutStore).Read(jsonObject.GetPropertyValue("schema"));
-        var body = jsonObject["body"];
-        var writer = new BinaryWriter(stream);
-        WriteSchema(writer, schema);
-        JsonToBonSerializer.Serialize(writer, body, schema);
+        using var writer = new BonWriter(stream);
+        JsonToBon(writer, jsonObject);
+        writer.Flush();
     }
 
     /// <summary>
@@ -61,10 +59,18 @@ partial class BonSerializer
     /// </summary>
     public byte[] JsonToBon(string json)
     {
-        var stream = new MemoryStream();
+        using var writer = new BonWriter();
         var jsonNode = JsonNode.Parse(json, documentOptions: JsonOptions) ?? throw new ArgumentException("Parsing returned null");
-        JsonToBon(stream, jsonNode.AsObject());
+        JsonToBon(writer, jsonNode.AsObject());
 
-        return stream.ToArray();
+        return writer.ToArray();
+    }
+
+    private void JsonToBon(BonWriter writer, JsonObject jsonObject)
+    {
+        var schema = new SchemaJsonSerializer(_layoutStore).Read(jsonObject.GetPropertyValue("schema"));
+        var body = jsonObject["body"];
+        WriteSchema(writer, schema);
+        JsonToBonSerializer.Serialize(writer, body, schema);
     }
 }

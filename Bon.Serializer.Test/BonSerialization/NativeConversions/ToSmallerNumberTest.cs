@@ -220,12 +220,11 @@ public sealed class ToSmallerNumberTest : BonSerializerTestBase
         static void CheckUnsigned<T>(ulong value, Func<BonReader, T?> read, T? expected) where T : struct =>
             CheckBytes(writer => WholeNumberSerializer.Write(writer, value), read, expected);
 
-        static void CheckBytes<T>(Action<BinaryWriter> write, Func<BonReader, T?> read, T? expected) where T : struct
+        static void CheckBytes<T>(Action<BonWriter> write, Func<BonReader, T?> read, T? expected) where T : struct
         {
-            var stream = new MemoryStream();
-            write(new BinaryWriter(stream));
-            stream.Position = 0;
-            Assert.Equal(expected, read(new BonReader(stream)));
+            var writer = new BonWriter();
+            write(writer);
+            Assert.Equal(expected, read(new BonReader(writer.ToArray())));
         }
     }
 }

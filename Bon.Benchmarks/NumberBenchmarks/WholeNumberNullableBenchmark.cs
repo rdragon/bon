@@ -11,7 +11,7 @@ public class WholeNumberNullableBenchmark
     public int K { get; set; }
 
     private MemoryStream _stream = null!;
-    private BinaryWriter _writer = null!;
+    private BonWriter _writer = null!;
     private ulong?[] _array = null!;
 
     public void SanityCheck()
@@ -39,7 +39,7 @@ public class WholeNumberNullableBenchmark
             _array[i] = GetInputValue(i, K);
         }
         _stream = new MemoryStream();
-        _writer = new BinaryWriter(_stream);
+        _writer = new BonWriter(_stream);
     }
 
     [GlobalSetup(Target = nameof(Deserialize))]
@@ -57,6 +57,7 @@ public class WholeNumberNullableBenchmark
         {
             WholeNumberSerializer.Write(_writer, _array[i]);
         }
+        _writer.Flush();
         return _stream;
     }
 

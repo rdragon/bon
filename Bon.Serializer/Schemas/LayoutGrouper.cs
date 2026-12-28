@@ -76,8 +76,7 @@ internal sealed class LayoutGrouper
     /// </summary>
     private static ByteKey GetSignature(int currentGroup, IReadOnlyList<SchemaMember> members, Dictionary<int, int> groups)
     {
-        var stream = new MemoryStream();
-        var writer = new BinaryWriter(stream);
+        using var writer = new BonWriter();
         WriteInt(writer, currentGroup);
         WriteInt(writer, members.Count);
 
@@ -87,10 +86,10 @@ internal sealed class LayoutGrouper
             WriteSchema(writer, member.Schema, groups);
         }
 
-        return new ByteKey(stream.ToArray());
+        return new ByteKey(writer.ToArray());
     }
 
-    private static void WriteSchema(BinaryWriter writer, Schema schema, Dictionary<int, int> groups)
+    private static void WriteSchema(BonWriter writer, Schema schema, Dictionary<int, int> groups)
     {
         writer.Write((byte)schema.SchemaType);
 
@@ -114,5 +113,5 @@ internal sealed class LayoutGrouper
         }
     }
 
-    private static void WriteInt(BinaryWriter writer, int value) => IntSerializer.Write(writer, value);
+    private static void WriteInt(BonWriter writer, int value) => IntSerializer.Write(writer, value);
 }

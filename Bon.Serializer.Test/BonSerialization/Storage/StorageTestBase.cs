@@ -13,11 +13,10 @@ public class StorageTestBase(FakeLayoutFile? layoutFile = null) : BonSerializerT
     protected static byte[] GetClassV1Layout(int layoutId)
     {
         var layout = new Layout(layoutId, [new SchemaMember(MemberId, Schema.Int)]);
-        var stream = new MemoryStream();
-        var writer = new BinaryWriter(stream);
+        var writer = new BonWriter();
         IntSerializer.WriteNull(writer); // timestamp
         new LayoutWriter(writer).Write(layout);
-        return stream.ToArray();
+        return writer.ToArray();
     }
 
     protected byte[] GetClassV1InstanceBytes(int layoutId) => [.. GetManualSerializer()

@@ -1,0 +1,214 @@
+using System.Buffers;
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace Bon.Serializer.Serialization;
+
+/// <summary>
+/// Writes the bytes of a message. The counterpart of <see cref="BonReader"/>.
+/// This class is much faster than <see cref="BinaryWriter"/> because it collects the values in a buffer, instead of calling
+/// a stream for every value.
+/// 
+/// If there is a stream, then the buffer is written to the stream when it is full and when <see cref="Flush"/> is called.
+/// Without a stream the buffer contains the complete message, see <see cref="ToArray"/>.
+/// </summary>
+public sealed class BonWriter : IDisposable
+{
+    private const int InitialBufferSize = 4096;
+
+    private readonly Stream? _stream;
+    private byte[] _buffer = ArrayPool<byte>.Shared.Rent(InitialBufferSize);
+
+    /// <summary>
+    /// The number of bytes in the buffer.
+    /// </summary>
+    private int _count;
+
+    public BonWriter()
+    {
+    }
+
+    public BonWriter(Stream stream)
+    {
+        _stream = stream;
+    }
+
+    /// <summary>
+    /// Writes the bytes that are still in the buffer to the stream.
+    /// </summary>
+    public void Flush()
+    {
+        if (_count > 0)
+        {
+            _stream!.Write(_buffer, 0, _count);
+            _count = 0;
+        }
+    }
+
+    /// <summary>
+    /// Returns everything that was written. Can only be used if there is no stream.
+    /// </summary>
+    public byte[] ToArray() => _buffer.AsSpan(0, _count).ToArray();
+
+    /// <summary>
+    /// Makes the buffer available for other writers. Does not call <see cref="Flush"/>, because this is also called after an exception.
+    /// </summary>
+    public void Dispose()
+    {
+        ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = [];
+        _count = 0;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Write(byte value)
+    {
+        if (_count == _buffer.Length)
+        {
+            MakeRoom(1);
+        }
+
+        _buffer[_count++] = value;
+    }
+
+    public void Write(bool value) => Write(value ? (byte)1 : (byte)0);
+    public void Write(sbyte value) => Write((byte)value);
+    public void Write(short value) => BinaryPrimitives.WriteInt16LittleEndian(Take(sizeof(short)), value);
+    public void Write(ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(Take(sizeof(ushort)), value);
+    public void Write(int value) => BinaryPrimitives.WriteInt32LittleEndian(Take(sizeof(int)), value);
+    public void Write(uint value) => BinaryPrimitives.WriteUInt32LittleEndian(Take(sizeof(uint)), value);
+    public void Write(long value) => BinaryPrimitives.WriteInt64LittleEndian(Take(sizeof(long)), value);
+    public void Write(ulong value) => BinaryPrimitives.WriteUInt64LittleEndian(Take(sizeof(ulong)), value);
+    public void Write(float value) => BinaryPrimitives.WriteSingleLittleEndian(Take(sizeof(float)), value);
+    public void Write(double value) => BinaryPrimitives.WriteDoubleLittleEndian(Take(sizeof(double)), value);
+
+    /// <summary>
+    /// Writes a decimal in the same way as <see cref="BinaryWriter.Write(decimal)"/>.
+    /// </summary>
+    public void Write(decimal value)
+    {
+        Span<int> parts = stackalloc int[4];
+        decimal.GetBits(value, parts);
+
+        foreach (var part in parts)
+        {
+            Write(part);
+        }
+    }
+
+    /// <summary>
+    /// Writes a string in the same way as <see cref="BinaryWriter.Write(string)"/>.
+    /// </summary>
+    public void Write(string value)
+    {
+        // The largest number of characters for which the length always takes up a single byte.
+        const int MaxShortLength = 127 / 3;
+
+        if (value.Length <= MaxShortLength)
+        {
+            EnsureRoom(1 + 3 * value.Length);
+            var byteCount = Encoding.UTF8.GetBytes(value, _buffer.AsSpan(_count + 1));
+            _buffer[_count] = (byte)byteCount;
+            _count += 1 + byteCount;
+        }
+        else
+        {
+            var byteCount = Encoding.UTF8.GetByteCount(value);
+            Write7BitEncodedInt(byteCount);
+            Encoding.UTF8.GetBytes(value, Take(byteCount));
+        }
+    }
+
+    private void Write7BitEncodedInt(int value)
+    {
+        for (; value > 127; value >>= 7)
+        {
+            Write((byte)(value | 128));
+        }
+
+        Write((byte)value);
+    }
+
+    /// <summary>
+    /// Writes numbers of type byte, sbyte, short, ushort, int, uint, long, ulong, float or double.
+    /// These have the same bytes in the message as in memory, so they can all be copied at once.
+    /// </summary>
+    public void WriteNumbers<T>(ReadOnlySpan<T> numbers) where T : unmanaged, INumber<T>
+    {
+        if (!BitConverter.IsLittleEndian)
+        {
+            foreach (var number in numbers)
+            {
+                var bytes = Take(Unsafe.SizeOf<T>());
+                MemoryMarshal.Write(bytes, number);
+                bytes.Reverse();
+            }
+
+            return;
+        }
+
+        // The length of a span of bytes cannot be larger than int.MaxValue, so a large array is written in parts.
+        const int MaxPartLength = 1 << 27;
+
+        while (numbers.Length > 0)
+        {
+            var part = numbers[..Math.Min(numbers.Length, MaxPartLength)];
+            Write(MemoryMarshal.AsBytes(part));
+            numbers = numbers[part.Length..];
+        }
+    }
+
+    public void Write(ReadOnlySpan<byte> bytes)
+    {
+        if (_stream is not null && bytes.Length >= _buffer.Length)
+        {
+            Flush();
+            _stream.Write(bytes);
+        }
+        else
+        {
+            bytes.CopyTo(Take(bytes.Length));
+        }
+    }
+
+    /// <summary>
+    /// Returns a part of the buffer. The caller must fill it completely before the next write.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Span<byte> Take(int count)
+    {
+        EnsureRoom(count);
+        var bytes = _buffer.AsSpan(_count, count);
+        _count += count;
+
+        return bytes;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void EnsureRoom(int count)
+    {
+        if (count > _buffer.Length - _count)
+        {
+            MakeRoom(count);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void MakeRoom(int count)
+    {
+        if (_stream is not null)
+        {
+            Flush();
+        }
+
+        if (count > _buffer.Length - _count)
+        {
+            var newSize = Math.Max(checked(_count + count), (int)Math.Min(2L * _buffer.Length, Array.MaxLength));
+            var newBuffer = ArrayPool<byte>.Shared.Rent(newSize);
+            _buffer.AsSpan(0, _count).CopyTo(newBuffer);
+            ArrayPool<byte>.Shared.Return(_buffer);
+            _buffer = newBuffer;
+        }
+    }
+}

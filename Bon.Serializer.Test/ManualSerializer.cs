@@ -3,13 +3,11 @@ namespace Bon.Serializer.Test;
 
 public sealed class ManualSerializer : IEnumerable<byte>
 {
-    private readonly MemoryStream _stream = new();
-    private readonly BinaryWriter _writer;
+    private readonly BonWriter _writer = new();
     private readonly BonSerializerTestBase _bonSerializerTestBase;
 
     public ManualSerializer(BonSerializerTestBase bonSerializerTestBase)
     {
-        _writer = new BinaryWriter(_stream);
         _bonSerializerTestBase = bonSerializerTestBase;
     }
 
@@ -161,7 +159,7 @@ public sealed class ManualSerializer : IEnumerable<byte>
         WriteSchemaType(SchemaType.ULong)
         .WriteULong(value);
 
-    public byte[] ToArray() => _stream.ToArray();
+    public byte[] ToArray() => _writer.ToArray();
 
     public IEnumerator<byte> GetEnumerator()
     {

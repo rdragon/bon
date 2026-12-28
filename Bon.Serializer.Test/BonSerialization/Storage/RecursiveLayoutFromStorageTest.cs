@@ -26,13 +26,12 @@ public class RecursiveLayoutFromStorageTest : BonSerializerTestBase
         var memberB = new SchemaMember(MemberId, Schema.Int);
         var layout = new Layout(LayoutId, [memberA, memberB]);
 
-        var stream = new MemoryStream();
-        var writer = new BinaryWriter(stream);
+        var writer = new BonWriter();
         var layoutWriter = new LayoutWriter(writer);
         IntSerializer.WriteNull(writer); // timestamp
         layoutWriter.Write(layout);
 
-        return stream.ToArray();
+        return writer.ToArray();
     }
 
     private byte[] GetInstanceV1Bytes() => [.. GetManualSerializer()

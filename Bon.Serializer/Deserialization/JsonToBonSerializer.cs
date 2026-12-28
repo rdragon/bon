@@ -6,7 +6,7 @@ namespace Bon.Serializer.Deserialization;
 
 internal static class JsonToBonSerializer
 {
-    public static void Serialize(BinaryWriter writer, JsonNode? jsonNode, Schema schema)
+    public static void Serialize(BonWriter writer, JsonNode? jsonNode, Schema schema)
     {
         switch (schema)
         {
@@ -17,7 +17,7 @@ internal static class JsonToBonSerializer
         }
     }
 
-    private static void SerializeNative(BinaryWriter writer, JsonNode? jsonNode, Schema schema)
+    private static void SerializeNative(BonWriter writer, JsonNode? jsonNode, Schema schema)
     {
         switch (schema.SchemaType)
         {
@@ -44,7 +44,7 @@ internal static class JsonToBonSerializer
     }
 
     // for tuple and record
-    private static void SerializeRecordLike(BinaryWriter writer, JsonNode? jsonNode, bool isNullable, Schema schema)
+    private static void SerializeRecordLike(BonWriter writer, JsonNode? jsonNode, bool isNullable, Schema schema)
     {
         // See bookmark 831853187 for all places where a record is serialized/deserialized.
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
@@ -71,7 +71,7 @@ internal static class JsonToBonSerializer
         }
     }
 
-    private static void SerializeUnion(BinaryWriter writer, JsonNode? jsonNode, Schema schema)
+    private static void SerializeUnion(BonWriter writer, JsonNode? jsonNode, Schema schema)
     {
         // See bookmark 628227999 for all places where a union is serialized/deserialized.
 
@@ -90,7 +90,7 @@ internal static class JsonToBonSerializer
         Serialize(writer, unionNode, recordSchema);
     }
 
-    private static void SerializeArray(BinaryWriter writer, JsonNode? jsonNode, Schema schema)
+    private static void SerializeArray(BonWriter writer, JsonNode? jsonNode, Schema schema)
     {
         // See bookmark 791351735 for all places where an array is serialized/deserialized.
 

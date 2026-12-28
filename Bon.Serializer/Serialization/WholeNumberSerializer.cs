@@ -22,7 +22,7 @@ public static class WholeNumberSerializer
     /// <summary>
     /// Writes the value to the stream using 1, 2, 3, 5, or 9 bytes.
     /// </summary>
-    public static void Write(BinaryWriter writer, ulong? value)
+    public static void Write(BonWriter writer, ulong? value)
     {
         if (value is not { } number)
         {
@@ -62,7 +62,7 @@ public static class WholeNumberSerializer
     /// Writes the value to the stream using 1, 2, 3, 5, or 9 bytes.
     /// The ZigZag encoding is used so that negative values take up around the same amount of bytes as positive values.
     /// </summary>
-    public static void WriteSigned(BinaryWriter writer, long? value) => Write(writer, ConvertToUnsigned(value));
+    public static void WriteSigned(BonWriter writer, long? value) => Write(writer, ConvertToUnsigned(value));
 
     public static ulong? Read(BonReader reader)
     {

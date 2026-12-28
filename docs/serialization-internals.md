@@ -6,17 +6,19 @@ Serialization is a lot simpler than deserialization. There is only one schema in
 
 ## What `Serialize<T>` does
 
-`BonSerializer.Serialize<T>` writes straight to a `BinaryWriter` around the output stream. It does three things:
+`BonSerializer.Serialize<T>` creates a `BonWriter`, which collects the bytes in a buffer. It does three things:
 
-1. It asks the `WriterStore` for the writer of `T`. This is a delegate of type `Action<BinaryWriter, T>` (wrapped in the struct `Writer<T>`).
+1. It asks the `WriterStore` for the writer of `T`. This is a delegate of type `Action<BonWriter, T>` (wrapped in the struct `Writer<T>`).
 2. It writes the **header**: the schema of `T`, taken from the `SchemaStore`.
 3. It calls the writer, which writes the **body**.
 
 Some details:
 
 - The writer is chosen by the static type `T`, never by `value.GetType()`. Only the writer of a [union](#unions) looks at the actual type to choose the implementation. The writer of a class throws if the actual type is a derived class, because the members of the derived class would be lost.
-- Nothing is buffered or inspected before writing. The value is walked once, and every byte goes to the stream right away.
-- The `byte[]` overload of `Serialize` is the stream overload with a `MemoryStream`.
+- Nothing is inspected before writing. The value is walked once.
+- `BonWriter` is faster than `BinaryWriter` because it does not call the stream for every value. It writes its buffer (4096 bytes) to the stream when the buffer is full and at the end of the message, so a large message does not have to fit in memory. The buffer is borrowed from the `ArrayPool`.
+- If an exception is thrown while writing, a part of the message can already have been written to the stream.
+- The `byte[]` overload of `Serialize` uses a `BonWriter` without a stream. Its buffer grows until it contains the complete message.
 - The schema of `T` is found in `SchemaStore.GetOrAddSchema`. The schemas of `[BonObject]` types (and their layout IDs) are registered when the serializer is created, from the generated `LoadSchemas` method. Schemas of arrays, dictionaries and tuples are built from the schemas of their elements the first time they are needed. A dictionary gets the schema of an array of two-element tuples, which is how it is written. If no schema can be found, an `InvalidOperationException` suggests a missing `[BonObject]`. See [the layout file](layout-file.md) for how layout IDs come to exist.
 
 ### Top-level numbers
@@ -41,14 +43,14 @@ The **native types** are all [supported types](defining-types.md#supported-types
 
 `NativeSerializer` has a `Write...` method for every native type, and for its nullable form: `WriteInt` and `WriteNullableInt`, `WriteString`, `WriteGuid`, `WriteDateTime`, and so on. They are registered in `AddNativeWriters`, and the generated code calls them directly. The generator builds the method name from the type name (`"NativeSerializer.Write" + type`), so the names are not free to choose.
 
-There are two methods for each type, because a nullable value type is a different type than its non-nullable form, with a different format (see [numbers](format.md#numbers)), and because you cannot cast an `Action<BinaryWriter, int?>` to an `Action<BinaryWriter, int>`. Reference types such as `string` only need one.
+There are two methods for each type, because a nullable value type is a different type than its non-nullable form, with a different format (see [numbers](format.md#numbers)), and because you cannot cast an `Action<BonWriter, int?>` to an `Action<BonWriter, int>`. Reference types such as `string` only need one.
 
 ### Generated writers
 
 The source generator writes a static method per type, in the generated context class. This is why serializing your own types is fast: no reflection and no lookups. A `Person` with an `int`, a `string`, a `List<int>` and an `Address` produces this (trimmed, the real names are numbers):
 
 ```cs
-public static void Write1(BinaryWriter writer, Person value)
+public static void Write1(BonWriter writer, Person value)
 {
     NativeSerializer.WriteInt(writer, value.Age);
     NativeSerializer.WriteString(writer, value.Name);
@@ -56,7 +58,7 @@ public static void Write1(BinaryWriter writer, Person value)
     WriteNullable3(writer, value.Home);
 }
 
-public static void WriteNullable1(BinaryWriter writer, Person maybeValue)
+public static void WriteNullable1(BonWriter writer, Person maybeValue)
 {
     if (maybeValue is not { } value)
     {
@@ -72,20 +74,9 @@ public static void WriteNullable1(BinaryWriter writer, Person maybeValue)
     Write1(writer, value);
 }
 
-public static void WriteNullable2(BinaryWriter writer, List<int> values)
+public static void WriteNullable2(BonWriter writer, List<int> values)
 {
-    if (values is null)
-    {
-        IntSerializer.WriteNull(writer);
-        return;
-    }
-
-    var count = values.Count;
-    IntSerializer.Write(writer, count);
-    for (var i = 0; i < count; i++)
-    {
-        NativeSerializer.WriteInt(writer, values[i]);
-    }
+    NativeWriter.WriteNumbers<int>(writer, values);
 }
 
 // ...and Write3 and WriteNullable3 for Address.
@@ -114,8 +105,9 @@ What each kind of type generates:
 
 Some less obvious points:
 
-- Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements. A `byte[]` is written with a single `writer.Write(bytes)` instead of the loop. So are `ICollection<byte>`, `IReadOnlyCollection<byte>` and `IEnumerable<byte>`, because they are copied to an array first. `List<byte>`, `IList<byte>`, `IReadOnlyList<byte>` and sets of bytes use a loop.
-- A dictionary or set is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the collection), an `InvalidOperationException` ("Dictionary was modified." or "Set was modified.") is thrown. By then part of the message has already been written to the stream.
+- Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements.
+- Collections of non-nullable numbers (`byte` up to `ulong`, `float` and `double`), except for sets, are written all at once by `NativeWriter.WriteNumbers`, because these numbers have the same bytes in the message as in memory. Something else than an array or `List<T>` is first copied to an array.
+- A dictionary or set is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the collection), an `InvalidOperationException` ("Dictionary was modified." or "Set was modified.") is thrown.
 - A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. Its ID is `int.MaxValue`, which members of your own cannot have, so its data is never read into one of them. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
 
 #### Unions
@@ -142,7 +134,7 @@ The type has to match exactly. Otherwise a class that derives from `Cat` but tha
 `WriterStore.CreateWriter` creates a writer for a type that no one registered. It only knows the built-in generic shapes. It tries them in this order:
 
 1. **`KeyValuePairHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used. The converting wrapper keeps the `TopLevelNumberType` of the writer it wraps.
-2. **Arrays**: a `byte[]` gets its own writer. Any other array gets an array writer for its element type.
+2. **Arrays**: get an array writer for their element type.
 3. **Tuples** with two or three items, nullable or not.
 4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array. The set types have their own writer, which does not copy the set.
 5. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples. The read-only version has its own copy of the code, because the read-only interface is not an `IDictionary`.
@@ -152,4 +144,4 @@ The writers are created by a generic method that is called through reflection (`
 
 If two threads request the same writer at the same time, `GetOrAdd` can create it twice, and one is thrown away. This is harmless.
 
-The runtime array writer uses the collection as it is if it is an `IReadOnlyList<T>`, and copies it with `ToArray()` otherwise.
+The runtime array writer writes numbers all at once, like the generated writers. For other elements it uses the collection as it is if it is an `IReadOnlyList<T>`, and copies it with `ToArray()` otherwise.

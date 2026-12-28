@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Bon.Serializer.Serialization;
 
@@ -32,7 +33,7 @@ public static class NativeWriter
             $"Use an interface or abstract class with [BonDerivedType] attributes instead of '{type}'.");
     }
 
-    public static void WriteString(BinaryWriter writer, string? value)
+    public static void WriteString(BonWriter writer, string? value)
     {
         if (value is null)
         {
@@ -45,7 +46,7 @@ public static class NativeWriter
         }
     }
 
-    public static void WriteBool(BinaryWriter writer, bool? value)
+    public static void WriteBool(BonWriter writer, bool? value)
     {
         writer.Write(value switch
         {
@@ -55,7 +56,7 @@ public static class NativeWriter
         });
     }
 
-    public static void WriteDecimal(BinaryWriter writer, decimal? value)
+    public static void WriteDecimal(BonWriter writer, decimal? value)
     {
         if (value is decimal d)
         {
@@ -68,6 +69,39 @@ public static class NativeWriter
         }
     }
 
-    public static void WriteGuid(BinaryWriter writer, Guid? value) =>
-        WriterStore.WriteByteArray(writer, value?.ToByteArray());
+    /// <summary>
+    /// Writes the same as for a byte array with the bytes of the Guid.
+    /// </summary>
+    public static void WriteGuid(BonWriter writer, Guid? value)
+    {
+        if (value is Guid guid)
+        {
+            Span<byte> bytes = stackalloc byte[16];
+            guid.TryWriteBytes(bytes);
+            IntSerializer.Write(writer, bytes.Length);
+            writer.Write(bytes);
+        }
+        else
+        {
+            writer.Write(NULL);
+        }
+    }
+
+    /// <summary>
+    /// Writes a collection of numbers all at once, see <see cref="BonWriter.WriteNumbers"/>.
+    /// </summary>
+    public static void WriteNumbers<T>(BonWriter writer, IEnumerable<T>? collection) where T : unmanaged, INumber<T>
+    {
+        // See bookmark 791351735 for all places where an array is serialized/deserialized.
+
+        if (collection is null)
+        {
+            IntSerializer.WriteNull(writer);
+            return;
+        }
+
+        var numbers = collection is List<T> list ? CollectionsMarshal.AsSpan(list) : collection as T[] ?? collection.ToArray();
+        IntSerializer.Write(writer, numbers.Length);
+        writer.WriteNumbers<T>(numbers);
+    }
 }

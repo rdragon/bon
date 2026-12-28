@@ -7,10 +7,10 @@ partial class BonSerializer
     /// </summary>
     public byte[] Serialize<T>(T value, BonSerializerOptions? options = null)
     {
-        var stream = new MemoryStream();
-        Serialize(stream, value, options);
+        using var writer = new BonWriter();
+        Serialize(writer, value, options);
 
-        return stream.ToArray();
+        return writer.ToArray();
     }
 
     /// <summary>
@@ -18,8 +18,13 @@ partial class BonSerializer
     /// </summary>
     public void Serialize<T>(Stream stream, T value, BonSerializerOptions? options = null)
     {
-        var writer = new BinaryWriter(stream);
+        using var writer = new BonWriter(stream);
+        Serialize(writer, value, options);
+        writer.Flush();
+    }
 
+    private void Serialize<T>(BonWriter writer, T value, BonSerializerOptions? options)
+    {
         var (writeValue, topLevelNumberType) = _writerStore.GetWriter<T>();
 
         if (options?.AllowSchemaTypeOptimization != false && topLevelNumberType != TopLevelNumberType.None)
@@ -37,12 +42,12 @@ partial class BonSerializer
         writeValue(writer, value);
     }
 
-    private void WriteSchema(BinaryWriter writer, Type type)
+    private void WriteSchema(BonWriter writer, Type type)
     {
         WriteSchema(writer, _schemaStore.GetOrAddSchema(type));
     }
 
-    private static void WriteSchema(BinaryWriter writer, Schema schema)
+    private static void WriteSchema(BonWriter writer, Schema schema)
     {
         new LayoutWriter(writer).WriteSchema(schema);
     }

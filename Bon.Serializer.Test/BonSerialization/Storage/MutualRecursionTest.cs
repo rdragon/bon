@@ -57,11 +57,10 @@ public sealed class MutualRecursionTest
         var first = await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
         var layoutId = first.GetSchema(typeof(MutualA)).LayoutId;
         var duplicate = new Layout(first.LayoutCount + 1, [new SchemaMember(1, Schema.Create(SchemaType.NullableRecord, null, first.LayoutCount + 1))]);
-        var stream = new MemoryStream();
-        var writer = new BinaryWriter(stream);
+        var writer = new BonWriter();
         IntSerializer.WriteNull(writer);
         new LayoutWriter(writer).Write(duplicate);
-        layoutFile.Bytes = [.. layoutFile.Bytes, .. stream.ToArray()];
+        layoutFile.Bytes = [.. layoutFile.Bytes, .. writer.ToArray()];
 
         var second = await BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile);
 

@@ -60,7 +60,7 @@ internal sealed class WriterStore : IUseReflection
         Add<TimeOnly?>(NativeSerializer.WriteNullableTimeOnly);
     }
 
-    public void Add<T>(Action<BinaryWriter, T> writer, TopLevelNumberType topLevelNumberType = TopLevelNumberType.None)
+    public void Add<T>(Action<BonWriter, T> writer, TopLevelNumberType topLevelNumberType = TopLevelNumberType.None)
     {
         _writers[typeof(T)] = new(writer, topLevelNumberType);
     }
@@ -95,11 +95,6 @@ internal sealed class WriterStore : IUseReflection
 
         if (type.IsSZArray && type.GetElementType() is Type elementType)
         {
-            if (elementType == typeof(byte))
-            {
-                return CreateByteArrayWriter();
-            }
-
             return CreateArrayWriter(elementType);
         }
 
@@ -153,10 +148,20 @@ internal sealed class WriterStore : IUseReflection
 
     private Writer CreateArrayWriter(Type elementType)
     {
-        return (Writer)this.GetPrivateMethod(nameof(CreateArrayWriterFor))
+        var methodName = IsNumber(elementType) ? nameof(CreateNumbersWriterFor) : nameof(CreateArrayWriterFor);
+
+        return (Writer)this.GetPrivateMethod(methodName)
             .MakeGenericMethod(elementType)
             .InvokeUnwrapped(this, null)!;
     }
+
+    /// <summary>
+    /// Returns whether values of this type can be written all at once, see <see cref="BonWriter.WriteNumbers"/>.
+    /// </summary>
+    private static bool IsNumber(Type type) => !type.IsEnum && Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Double;
+
+    private Writer CreateNumbersWriterFor<T>() where T : unmanaged, INumber<T> =>
+        new((Action<BonWriter, IEnumerable<T>?>)NativeWriter.WriteNumbers);
 
     private Writer CreateArrayWriterFor<TElement>()
     {
@@ -164,7 +169,7 @@ internal sealed class WriterStore : IUseReflection
 
         var (writeElement, _) = GetWriter<TElement>();
 
-        return new((BinaryWriter writer, IEnumerable<TElement>? collection) =>
+        return new((BonWriter writer, IEnumerable<TElement>? collection) =>
         {
             if (collection is null)
             {
@@ -196,7 +201,7 @@ internal sealed class WriterStore : IUseReflection
 
         var (writeElement, _) = GetWriter<TElement>();
 
-        return new((BinaryWriter writer, IEnumerable<TElement>? set) =>
+        return new((BonWriter writer, IEnumerable<TElement>? set) =>
         {
             if (set is null)
             {
@@ -220,26 +225,6 @@ internal sealed class WriterStore : IUseReflection
                 throw new InvalidOperationException("Set was modified.");
             }
         });
-    }
-
-    private static Writer CreateByteArrayWriter()
-    {
-        return new(WriteByteArray);
-    }
-
-    public static void WriteByteArray(BinaryWriter writer, byte[]? array)
-    {
-        // See bookmark 791351735 for all places where an array is serialized/deserialized.
-
-        if (array is null)
-        {
-            IntSerializer.WriteNull(writer);
-            return;
-        }
-
-        var count = array.Length;
-        IntSerializer.Write(writer, count);
-        writer.Write(array);
     }
 
     private Writer CreateDictionaryWriter(Type keyType, Type valueType, Type genericTypeDefinition)
@@ -267,7 +252,7 @@ internal sealed class WriterStore : IUseReflection
         var (writeKey, _) = GetWriter<TKey>();
         var (writeValue, _) = GetWriter<TValue>();
 
-        return new((BinaryWriter writer, IDictionary<TKey, TValue>? dictionary) =>
+        return new((BonWriter writer, IDictionary<TKey, TValue>? dictionary) =>
         {
             if (dictionary is null)
             {
@@ -300,7 +285,7 @@ internal sealed class WriterStore : IUseReflection
         var (writeKey, _) = GetWriter<TKey>();
         var (writeValue, _) = GetWriter<TValue>();
 
-        return new((BinaryWriter writer, IReadOnlyDictionary<TKey, TValue>? dictionary) =>
+        return new((BonWriter writer, IReadOnlyDictionary<TKey, TValue>? dictionary) =>
         {
             if (dictionary is null)
             {
@@ -342,7 +327,7 @@ internal sealed class WriterStore : IUseReflection
 
         if (isNullable)
         {
-            return new((BinaryWriter writer, (T1, T2)? tuple) =>
+            return new((BonWriter writer, (T1, T2)? tuple) =>
             {
                 if (tuple is null)
                 {
@@ -357,7 +342,7 @@ internal sealed class WriterStore : IUseReflection
             });
         }
 
-        return new((BinaryWriter writer, (T1, T2) tuple) =>
+        return new((BonWriter writer, (T1, T2) tuple) =>
         {
             writeItem1(writer, tuple.Item1);
             writeItem2(writer, tuple.Item2);
@@ -381,7 +366,7 @@ internal sealed class WriterStore : IUseReflection
 
         if (isNullable)
         {
-            return new((BinaryWriter writer, (T1, T2, T3)? tuple) =>
+            return new((BonWriter writer, (T1, T2, T3)? tuple) =>
             {
                 if (tuple is null)
                 {
@@ -397,7 +382,7 @@ internal sealed class WriterStore : IUseReflection
             });
         }
 
-        return new((BinaryWriter writer, (T1, T2, T3) tuple) =>
+        return new((BonWriter writer, (T1, T2, T3) tuple) =>
         {
             writeItem1(writer, tuple.Item1);
             writeItem2(writer, tuple.Item2);

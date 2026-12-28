@@ -119,14 +119,14 @@ public class NativeSerializerTest
         Assert.True(double.IsNegative(actual!.Value));
     }
 
-    private static T WriteAndRead<T>(T value, Action<BinaryWriter, T> writer, Func<BonReader, T> reader, int expectedLength)
+    private static T WriteAndRead<T>(T value, Action<BonWriter, T> write, Func<BonReader, T> read, int expectedLength)
     {
-        var stream = new MemoryStream();
-        writer(new BinaryWriter(stream), value);
-        Assert.Equal(expectedLength, stream.Length);
-        stream.Position = 0;
+        var writer = new BonWriter();
+        write(writer, value);
+        var bytes = writer.ToArray();
+        Assert.Equal(expectedLength, bytes.Length);
 
-        return reader(new BonReader(stream));
+        return read(new BonReader(bytes));
     }
 
     [Theory]
@@ -136,20 +136,17 @@ public class NativeSerializerTest
     [Fact] public void SerializeGuid() => RoundTrip(TestHelper.Guid, NativeSerializer.WriteNullableGuid, NativeSerializer.ReadNullableGuid);
     [Fact] public void SerializeNullGuid() => RoundTrip(null, NativeSerializer.WriteNullableGuid, NativeSerializer.ReadNullableGuid);
 
-    private static void RoundTrip<T>(T value, Action<BinaryWriter, T> writer, Func<BonReader, T> reader, int? expectedLength = null)
+    private static void RoundTrip<T>(T value, Action<BonWriter, T> write, Func<BonReader, T> read, int? expectedLength = null)
     {
-        var stream = new MemoryStream();
-        var binaryWriter = new BinaryWriter(stream);
-        writer(binaryWriter, value);
+        var writer = new BonWriter();
+        write(writer, value);
+        var bytes = writer.ToArray();
 
         if (expectedLength is int expected)
         {
-            Assert.Equal(expected, stream.Length);
+            Assert.Equal(expected, bytes.Length);
         }
 
-        stream.Position = 0;
-        var binaryReader = new BonReader(stream);
-        var actual = reader(binaryReader);
-        Assert.Equal(value, actual);
+        Assert.Equal(value, read(new BonReader(bytes)));
     }
 }

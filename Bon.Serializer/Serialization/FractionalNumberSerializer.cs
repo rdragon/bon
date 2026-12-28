@@ -8,7 +8,7 @@ namespace Bon.Serializer.Serialization
         private const byte FLOAT = 253;
         private const byte DOUBLE = 252;
 
-        public static void Write(BinaryWriter writer, double? value)
+        public static void Write(BonWriter writer, double? value)
         {
             if (value is not { } number)
             {
@@ -25,7 +25,7 @@ namespace Bon.Serializer.Serialization
             }
         }
 
-        public static void Write(BinaryWriter writer, float? value)
+        public static void Write(BonWriter writer, float? value)
         {
             if (value is not { } number)
             {

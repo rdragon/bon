@@ -214,6 +214,14 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var method = StartWriteMethod(id, definition, "values");
 
+            if (definition.ElementDefinition is NativeDefinition native && native.IsFixedWidthNumber && definition.CollectionType != CollectionType.Set)
+            {
+                method.Add($"global::Bon.Serializer.Serialization.NativeWriter.WriteNumbers<{native.Type}>(writer, values);");
+                AddMethod(method);
+
+                return;
+            }
+
             method.Add("if (values is null)");
             method.Add("{");
             method.Add("global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
@@ -242,17 +250,10 @@ namespace Bon.SourceGeneration.CodeGenerators
             method.Add($"var count = {values}.{GetCountMemberName(collectionType)};");
             method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
 
-            if (collectionType == CollectionType.Array && definition.ElementDefinition.Type == "byte")
-            {
-                method.Add($"writer.Write({values});");
-            }
-            else
-            {
-                method.Add("for (var i = 0; i < count; i++)");
-                method.Add("{");
-                Write(method, definition.ElementDefinition, $"{values}[i]");
-                method.Add("}");
-            }
+            method.Add("for (var i = 0; i < count; i++)");
+            method.Add("{");
+            Write(method, definition.ElementDefinition, $"{values}[i]");
+            method.Add("}");
 
             AddMethod(method);
         }
@@ -351,7 +352,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         }
 
         private static List<string> StartWriteMethod(int id, IDefinition definition, string parameterName) =>
-            new List<string> { $"public static void {GetMethodName(definition, id)}(global::System.IO.BinaryWriter writer, {definition.Type} {parameterName})", "{" };
+            new List<string> { $"public static void {GetMethodName(definition, id)}(global::Bon.Serializer.Serialization.BonWriter writer, {definition.Type} {parameterName})", "{" };
 
         /// <param name="lines">The lines of a method, but without the closing brace.</param>
         private void AddMethod(IReadOnlyList<string> lines)

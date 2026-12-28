@@ -1,6 +1,6 @@
 ﻿namespace Bon.Serializer.Schemas;
 
-internal sealed class LayoutWriter(BinaryWriter writer)
+internal sealed class LayoutWriter(BonWriter writer)
 {
     public void Write(Layout layout)
     {

@@ -40,8 +40,7 @@ internal sealed class LayoutFileConnection(ILayoutFile layoutFile, LayoutStore l
 
     private static MemoryStream WriteToStream(IEnumerable<Layout> layouts)
     {
-        var stream = new MemoryStream();
-        var writer = new BinaryWriter(stream);
+        using var writer = new BonWriter();
         var layoutWriter = new LayoutWriter(writer);
         var timestamp = (ulong?)DateTimeOffset.UtcNow.Ticks;
 
@@ -52,9 +51,7 @@ internal sealed class LayoutFileConnection(ILayoutFile layoutFile, LayoutStore l
             layoutWriter.Write(layout);
         }
 
-        stream.Position = 0;
-
-        return stream;
+        return new MemoryStream(writer.ToArray());
     }
 
     /// <summary>
