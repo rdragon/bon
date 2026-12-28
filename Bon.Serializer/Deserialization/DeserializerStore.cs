@@ -72,16 +72,9 @@ internal sealed partial class DeserializerStore(
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
     /// </summary>
-    public Delegate GetDeserializer(Schema sourceSchema, Type targetType, bool allowNewDeserializer = true)
+    public Delegate GetDeserializer(Schema sourceSchema, Type targetType)
     {
-        var key = (sourceSchema, targetType);
-
-        if (!allowNewDeserializer)
-        {
-            return _deserializers[key];
-        }
-
-        return _deserializers.GetOrAdd(key, CreateMethod, this);
+        return _deserializers.GetOrAdd((sourceSchema, targetType), CreateMethod, this);
 
         static Delegate CreateMethod((Schema SourceSchema, Type TargetType) tuple, DeserializerStore store)
         {

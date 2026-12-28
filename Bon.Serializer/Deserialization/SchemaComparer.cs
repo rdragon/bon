@@ -14,17 +14,9 @@ internal static class SchemaComparer
 {
     public static bool Equals(Schema left, Schema right)
     {
-        if (left.SchemaType != right.SchemaType)
-        {
-            return false;
-        }
-
-        if (left.IsCustom || left.IsNative)
-        {
-            return left.LayoutId == right.LayoutId;
-        }
-
-        if (left.SchemaArguments.Count != right.SchemaArguments.Count)
+        if (left.SchemaType != right.SchemaType ||
+            left.LayoutId != right.LayoutId ||
+            left.SchemaArguments.Count != right.SchemaArguments.Count)
         {
             return false;
         }
@@ -42,21 +34,13 @@ internal static class SchemaComparer
 
     public static int GetHashCode(Schema schema)
     {
-        if (schema.IsCustom || schema.IsNative)
+        var hash = HashCode.Combine(schema.SchemaType, schema.LayoutId);
+
+        for (int i = 0; i < schema.SchemaArguments.Count; i++)
         {
-            return HashCode.Combine(schema.SchemaType, schema.LayoutId);
+            hash = HashCode.Combine(hash, GetHashCode(schema.SchemaArguments[i]));
         }
 
-        return HashCode.Combine(schema.SchemaType, GetHashCode(schema.SchemaArguments.Select(GetHashCode)));
-    }
-
-    private static int GetHashCode(IEnumerable<int> numbers)
-    {
-        var hash = new HashCode();
-        foreach (var num in numbers)
-        {
-            hash.Add(num);
-        }
-        return hash.ToHashCode();
+        return hash;
     }
 }

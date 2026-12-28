@@ -253,7 +253,6 @@ internal static partial class ExtensionMethods
     public static long ToLong(this DateTimeOffset value) => value.UtcTicks;
     public static long ToLong(this TimeSpan value) => value.Ticks;
     public static long ToLong(this TimeOnly value) => value.Ticks;
-    public static byte[] ToByteArray(this Guid guid) => guid.ToByteArray();
 
     // Not every number is a valid date or time. Such a number can be found in a message if the member had another type when the
     // message was written. Reading a message does not fail because of a changed type, so these numbers result in the default value.
@@ -400,8 +399,6 @@ internal static partial class ExtensionMethods
     public static bool IsCustomSchema(this SchemaType schemaType) => (schemaType.GetSchemaFlags() & SchemaFlags.IsCustom) != 0;
 
     public static bool IsNativeSchema(this SchemaType schemaType) => (schemaType.GetSchemaFlags() & SchemaFlags.IsNative) != 0;
-
-    public static bool IsTupleSchema(this SchemaType schemaType) => (schemaType.GetSchemaFlags() & SchemaFlags.IsTuple) != 0;
 
     public static SchemaFlags GetSchemaFlags(this SchemaType schemaType) => schemaType switch
     {

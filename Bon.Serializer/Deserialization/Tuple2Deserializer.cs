@@ -23,11 +23,11 @@ internal sealed class Tuple2Deserializer(DeserializerStore deserializerStore) : 
         var readItem2 = deserializerStore.GetDeserializer<T2>(sourceSchema.SchemaArguments[1]);
         var sourceIsNullable = sourceSchema.IsNullable;
 
-        if (sourceIsNullable && targetIsNullable)
+        if (targetIsNullable)
         {
             return (Read<(T1, T2)?>)(input =>
             {
-                if (input.Reader.ReadByte() == NativeWriter.NULL)
+                if (sourceIsNullable && input.Reader.ReadByte() == NativeWriter.NULL)
                 {
                     return null;
                 }
@@ -39,35 +39,13 @@ internal sealed class Tuple2Deserializer(DeserializerStore deserializerStore) : 
             });
         }
 
-        if (sourceIsNullable)
-        {
-            return (Read<(T1, T2)>)(input =>
-            {
-                if (input.Reader.ReadByte() == NativeWriter.NULL)
-                {
-                    return default;
-                }
-
-                var item1 = readItem1(input);
-                var item2 = readItem2(input);
-
-                return (item1, item2);
-            });
-        }
-
-        if (targetIsNullable)
-        {
-            return (Read<(T1, T2)?>)(input =>
-            {
-                var item1 = readItem1(input);
-                var item2 = readItem2(input);
-
-                return (item1, item2);
-            });
-        }
-
         return (Read<(T1, T2)>)(input =>
         {
+            if (sourceIsNullable && input.Reader.ReadByte() == NativeWriter.NULL)
+            {
+                return default;
+            }
+
             var item1 = readItem1(input);
             var item2 = readItem2(input);
 
