@@ -41,6 +41,18 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         [BonObject] public sealed class A { [BonMember(1)] public Node<List<int[]>, (string, long)>? X { get; set; } }
         """);
 
+    [Theory]
+    [InlineData("Uri?", "'System.Uri?'")]
+    [InlineData("List<(int, Uri)>?", "'System.Uri'")]
+    public void ErrorInTypeWithoutSourceCodeIsReportedAtTheMember(string type, string expected)
+    {
+        var code = $"[BonObject] public sealed class A {{ [BonMember(1)] public {type} Value {{ get; set; }} }}";
+
+        var diagnostic = RequireError(1761, code, $"Type {expected} must have a BonObjectAttribute.");
+
+        Assert.Equal("Value", diagnostic.Location.SourceTree!.ToString().Substring(diagnostic.Location.SourceSpan.Start, 5));
+    }
+
     [Fact]
     public void ErrorIsReportedOnceIfOtherTypesReferToTheType()
     {

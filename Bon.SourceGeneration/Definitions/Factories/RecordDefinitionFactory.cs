@@ -212,6 +212,22 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
         }
 
+        /// <summary>
+        /// An error in a type that has no source code, such as Uri, is reported at the member. Otherwise the error would have no location.
+        /// </summary>
+        private IDefinition GetDefinitionOfMember(ITypeSymbol type, ISymbol member)
+        {
+            try
+            {
+                return _definitionFactory.GetDefinition(type);
+            }
+            catch (SourceGenerationException ex) when (!ex.Diagnostic.Location.IsInSource)
+            {
+                throw new SourceGenerationException(
+                    Diagnostic.Create(ex.Diagnostic.Descriptor, member.TryGetLocation()));
+            }
+        }
+
         private static AttributeData RequireBonObjectAttribute(ISymbol symbol)
         {
             var attributes = symbol.GetAttributes().Where(attribute => attribute.AttributeClass?.Name == "BonObjectAttribute");
@@ -281,7 +297,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
 
             var type = (symbol as IPropertySymbol)?.Type ?? ((IFieldSymbol)symbol).Type;
-            var definition = _definitionFactory.GetDefinition(type);
+            var definition = GetDefinitionOfMember(type, symbol);
 
             return new Member(symbol.Name, id, definition, HasAccessibleSetter(declarations))
             {
