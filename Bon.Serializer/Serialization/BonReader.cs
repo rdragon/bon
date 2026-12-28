@@ -144,16 +144,17 @@ public sealed class BonReader
 
     private int Read7BitEncodedInt()
     {
-        var result = 0;
+        // Five bytes can contain a number that does not fit in an int.
+        var result = 0L;
 
         for (var shift = 0; shift < 35; shift += 7)
         {
             var b = ReadByte();
-            result |= (b & 127) << shift;
+            result |= (long)(b & 127) << shift;
 
             if (b < 128)
             {
-                return result >= 0 ? result : throw new DeserializationFailedException($"Invalid string length {result}.");
+                return result <= int.MaxValue ? (int)result : throw new DeserializationFailedException($"Invalid string length {result}.");
             }
         }
 

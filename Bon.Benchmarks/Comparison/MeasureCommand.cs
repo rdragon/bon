@@ -16,7 +16,11 @@ internal static class MeasureCommand
 
     public static async Task Run()
     {
-        Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
+        // Other operating systems only allow this for administrators.
+        if (OperatingSystem.IsWindows())
+        {
+            Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
+        }
 
         var instance = new CoreBenchmarks();
         await instance.Setup();

@@ -73,6 +73,26 @@ public sealed class InvalidCountTest : BonSerializerTestBase
         Assert.Throws<EndOfStreamException>(() => BonSerializer.BonToJson(bytes));
     }
 
+    [Theory]
+    [InlineData(new byte[] { 0x81, 0x80, 0x80, 0x80, 0x10 })] // 2^32 + 1
+    [InlineData(new byte[] { 0x81, 0x80, 0x80, 0x80, 0x08 })] // 2^31 + 1
+    [InlineData(new byte[] { 0x81, 0x80, 0x80, 0x80, 0x80, 0x00 })] // More than five bytes.
+    public void InvalidStringLength(byte[] length)
+    {
+        // The final byte is the length of the empty string.
+        byte[] bytes = [.. Serialize("")[..^1], .. length, (byte)'a'];
+
+        Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<string>(bytes));
+    }
+
+    [Fact]
+    public void StringTooLarge()
+    {
+        byte[] bytes = [.. Serialize("")[..^1], 0xFF, 0xFF, 0xFF, 0xFF, 0x07, (byte)'a']; // 2^31 - 1
+
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<string>(bytes));
+    }
+
     private byte[] Serialize<T>(T value) => BonSerializer.Serialize(value);
 
     private void FailsNegative<T>(byte[] bytesWithEmptyCollection) =>
