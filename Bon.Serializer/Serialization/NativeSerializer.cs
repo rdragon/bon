@@ -15,6 +15,7 @@ public static class NativeSerializer
 
     // Bookmark 659516266 (native serialization)
     // For every type that can be found at bookmark 293228595 there should be two methods defined here (one reader and one writer).
+    // A type with a fixed width, see NativeDefinition.FixedWidth, also needs both methods for a span of bytes.
     // The naming of these methods is important, it should follow the type name.
     public static void WriteString(BonWriter writer, string? value)
     {

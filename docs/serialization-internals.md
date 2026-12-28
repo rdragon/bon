@@ -45,6 +45,8 @@ The **native types** are all [supported types](defining-types.md#supported-types
 
 There are two methods for each type, because a nullable value type is a different type than its non-nullable form, with a different format (see [numbers](format.md#numbers)), and because you cannot cast an `Action<BonWriter, int?>` to an `Action<BonWriter, int>`. Reference types such as `string` only need one.
 
+A non-nullable type that always takes up the same number of bytes, such as `int`, also has a method that writes to a `Span<byte>` instead of a `BonWriter`: `WriteInt(Span<byte>, int)`. Only the generated code uses it, to write [multiple members at once](#generated-writers).
+
 ### Generated writers
 
 The source generator writes a static method per type, in the generated context class. This is why serializing your own types is fast: no reflection and no lookups. A `Person` with an `int`, a `string`, a `List<int>` and an `Address` produces this (trimmed, the real names are numbers):
@@ -88,7 +90,7 @@ How it fits together:
 
 - **Names.** `Write` or `WriteNullable`, followed by a number. The number is an ID that the generator hands out per type. The reader generator uses the same IDs, so `Write1` and `Read1` belong together.
 - **Members are written in order of ascending ID.** Each member is written by the native method for its type, or by a call to the generated method of its type. The format has no separators, so this is all there is to a record.
-- **Fixed widths.** If a type or tuple has multiple members in a row that always take up the same number of bytes (such as `int`, `bool`, `double` and `DateTime`, but not `string` or `int?`), then `BonWriter.Take` returns the room for the bytes of all of them at once.
+- **Fixed widths.** If a type or tuple has multiple members in a row that always take up the same number of bytes (such as `int`, `bool`, `double` and `DateTime`, but not `string` or `int?`), then `BonWriter.Take` returns the room for the bytes of all of them at once. Each member is then written by the `Span<byte>` method for its type. An enum is written by the method for its underlying type, not by its own generated method.
 - **Recursion.** The generated methods call each other directly by name, so a type that contains itself just works. The deserializer needs factories for this, the serializer does not. The `Write` method of a class or struct that can contain itself, directly or via other types, starts with a call to `BonWriter.EnsureSufficientStack()`. It throws an exception if a value is nested so deeply that writing it would overflow the stack.
 - **What gets a method.** Every class, struct, interface and enum with `[BonObject]`, plus enums that are used as a member type. A generic `[BonObject]` type gets a method for every combination of type arguments that occurs, such as `Box<int>` and `Box<string>`. Arrays, dictionaries and tuples get a method when they are the type of a member (or of an element of one). A `List<int>` that does not occur in any `[BonObject]` type has no generated writer and falls back to a [runtime writer](#runtime-writers).
 - **What is registered in the store.** Everything, except for the non-nullable version of a reference type. A class is registered as its nullable writer (`typeof(Person)` is the same type as `Person?` at runtime), and `Write1` is only called by `WriteNullable1` and by other generated code. A struct is registered twice, for `Point` and for `Point?`, because these are different types.
