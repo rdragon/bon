@@ -64,7 +64,10 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
     {
         if (forAppending)
         {
-            return new FileStream(_path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            // The layouts must be on the disk before a message refers to them. Otherwise a power failure could lose the layouts of a message
+            // that is already stored elsewhere.
+            return new FileStream(
+                _path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 4096, FileOptions.WriteThrough);
         }
 
         if (!readOnly)
