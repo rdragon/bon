@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace Bon.SourceGeneration.Definitions.Factories
 {
@@ -11,6 +12,13 @@ namespace Bon.SourceGeneration.Definitions.Factories
     /// </summary>
     internal sealed class DefinitionFactory
     {
+        /// <summary>
+        /// The factories by compilation. All types of a compilation share a factory, because otherwise the definitions of all types that
+        /// a type refers to are created again for every type. Then the time would grow quadratically with the number of types.
+        /// </summary>
+        private static readonly ConditionalWeakTable<Compilation, DefinitionFactory> _factories =
+            new ConditionalWeakTable<Compilation, DefinitionFactory>();
+
         /// <summary>
         /// The maximum depth of the type arguments of a record. No real type comes close to this.
         /// Without a limit a class Node&lt;T&gt; with a member of type Node&lt;T[]&gt; would lead to an infinite number of types.
@@ -34,11 +42,32 @@ namespace Bon.SourceGeneration.Definitions.Factories
         private readonly RecordDefinitionFactory _recordDefinitionFactory;
         private readonly UnionDefinitionFactory _unionDefinitionFactory;
 
-        public DefinitionFactory(Compilation compilation)
+        private DefinitionFactory(Compilation compilation)
         {
             _compilation = compilation;
             _recordDefinitionFactory = new RecordDefinitionFactory(this);
             _unionDefinitionFactory = new UnionDefinitionFactory(this);
+        }
+
+        /// <param name="compilation">The compilation that will contain the generated code.</param>
+        public static IDefinition GetDefinition(ITypeSymbol symbol, Compilation compilation)
+        {
+            var factory = _factories.GetValue(compilation, x => new DefinitionFactory(x));
+
+            lock (factory)
+            {
+                try
+                {
+                    return factory.GetDefinition(symbol);
+                }
+                catch
+                {
+                    // Some definitions are only partly built, so they cannot be used for the next type.
+                    factory._definitions.Clear();
+
+                    throw;
+                }
+            }
         }
 
         /// <summary>

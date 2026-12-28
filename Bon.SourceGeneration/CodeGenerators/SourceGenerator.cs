@@ -69,7 +69,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                     return null;
                 }
 
-                return new DefinitionFactory(context.SemanticModel.Compilation).GetDefinition(symbol);
+                return DefinitionFactory.GetDefinition(symbol, context.SemanticModel.Compilation);
             });
         }
 
@@ -104,7 +104,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                         contextSymbol);
                 }
 
-                return new DefinitionFactory(compilation).GetDefinition(type);
+                return DefinitionFactory.GetDefinition(type, compilation);
             });
         }
 
