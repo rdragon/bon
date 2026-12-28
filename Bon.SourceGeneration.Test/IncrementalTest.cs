@@ -31,6 +31,21 @@ public sealed class IncrementalTest : DiagnosticTestBase
     }
 
     /// <summary>
+    /// A nullable int and a nullable long have the same schema type.
+    /// </summary>
+    [Fact]
+    public void ChangeOfUnderlyingTypeOfEnumUpdatesTheGeneratedCode()
+    {
+        var oldCode = "public enum E { X }" + GetCode("[BonMember(2)] public E? Y { get; set; }", "sealed class");
+        var newCode = oldCode.Replace("enum E", "enum E : long");
+
+        var expected = GeneratorRunner.Run(newCode).GeneratedSources["Context.g.cs"];
+
+        Assert.Equal(expected, GeneratorRunner.RunAfterEdit(oldCode, newCode));
+        Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["Context.g.cs"]);
+    }
+
+    /// <summary>
     /// An IDE can use the same generator for several versions of the code at the same time.
     /// </summary>
     [Fact]

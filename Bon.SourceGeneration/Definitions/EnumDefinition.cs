@@ -13,7 +13,11 @@
             UnderlyingDefinition = underlyingDefinition;
         }
 
-        // No need to override Equals and GetHashCode because the base implementation is sufficient.
+        // The schema type is not sufficient, because all nullable signed types have the same schema type, and so do the unsigned types.
+        public override bool Equals(object obj, AncestorCollection ancestors) =>
+            obj is EnumDefinition other &&
+            UnderlyingDefinition.Equals(other.UnderlyingDefinition) &&
+            base.Equals(obj, ancestors);
 
         public IGeneratedOnlyDefinition SwapNullability() =>
             new EnumDefinition(Helper.SwapNullability(Type, IsValueType), UnderlyingDefinition.SwapNullability());
