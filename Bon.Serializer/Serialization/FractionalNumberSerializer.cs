@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Bon.Serializer.Serialization
 {
@@ -42,6 +43,7 @@ namespace Bon.Serializer.Serialization
             }
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)] // See WholeNumberSerializer.Read.
         public static double? Read(BonReader reader)
         {
             return reader.ReadByte() switch

@@ -85,6 +85,9 @@ public static class WholeNumberSerializer
         }
     }
 
+    // This method and the methods that use it are inlined, because returning a nullable number from a method is slow. The processor then
+    // has to wait until both parts of it (the number and whether there is one) have been stored.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ulong? Read(BonReader reader)
     {
         var b = reader.ReadByte();
@@ -105,6 +108,7 @@ public static class WholeNumberSerializer
         };
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static long? ReadSigned(BonReader reader) => ConvertToSigned(Read(reader));
 
     // The ZigZag encoding, see https://protobuf.dev/programming-guides/encoding/.
@@ -112,5 +116,6 @@ public static class WholeNumberSerializer
 
     private static long ConvertToSigned(ulong value) => (long)(value >> 1) ^ ((long)(value << 63) >> 63);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static long? ConvertToSigned(ulong? value) => value is ulong u ? ConvertToSigned(u) : null;
 }
