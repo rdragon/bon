@@ -11,62 +11,30 @@ internal sealed class CollectionDeserializer(
     /// </summary>
     public Delegate? TryCreateDeserializer<T>(Schema sourceSchema)
     {
-        if (sourceSchema.IsArray && TryParseAsCollectionType(typeof(T)) is { } tuple)
+        if (sourceSchema.IsArray && typeof(T).TryGetElementTypeOfArray() is Type elementType)
         {
             return (Delegate)this.GetPrivateMethod(nameof(CreateCollectionReaderFor))
-                .MakeGenericMethod(tuple.ElementType)
-                .InvokeUnwrapped(this, [sourceSchema, tuple.CollectionKind])!;
+                .MakeGenericMethod(elementType)
+                .InvokeUnwrapped(this, [sourceSchema, typeof(T)])!;
         }
 
         return null;
     }
 
-    private static (Type ElementType, CollectionKind CollectionKind)? TryParseAsCollectionType(Type type)
+    private Delegate CreateCollectionReaderFor<TElement>(Schema sourceSchema, Type targetType)
     {
-        if (type.IsArray && type.GetElementType() is Type elementType)
+        if (targetType.IsSet())
         {
-            return (elementType, CollectionKind.Array);
+            return CreateHashSetReaderFor<TElement>(sourceSchema);
         }
 
-        if (type.IsGenericType)
+        // An array is also an ICollection<T> and an IList<T>, but it throws if an element is added.
+        if (targetType == typeof(List<TElement>) || targetType == typeof(IList<TElement>) || targetType == typeof(ICollection<TElement>))
         {
-            var genericTypeDefinition = type.GetGenericTypeDefinition();
-            var genericArguments = type.GetGenericArguments();
-            elementType = genericArguments[0];
-
-            if (genericTypeDefinition == typeof(IEnumerable<>) ||
-                genericTypeDefinition == typeof(IReadOnlyList<>) ||
-                genericTypeDefinition == typeof(IReadOnlyCollection<>))
-            {
-                return (elementType, CollectionKind.Array);
-            }
-
-            if (genericTypeDefinition == typeof(ICollection<>) ||
-                genericTypeDefinition == typeof(IList<>) ||
-                genericTypeDefinition == typeof(List<>))
-            {
-                return (elementType, CollectionKind.List);
-            }
-
-            if (genericTypeDefinition == typeof(HashSet<>) ||
-                genericTypeDefinition == typeof(ISet<>) ||
-                genericTypeDefinition == typeof(IReadOnlySet<>))
-            {
-                return (elementType, CollectionKind.HashSet);
-            }
+            return CreateListReaderFor<TElement>(sourceSchema);
         }
 
-        return null;
-    }
-
-    private Delegate CreateCollectionReaderFor<TElement>(Schema sourceSchema, CollectionKind collectionKind)
-    {
-        return collectionKind switch
-        {
-            CollectionKind.Array => CreateArrayReaderFor<TElement>(sourceSchema),
-            CollectionKind.List => CreateListReaderFor<TElement>(sourceSchema),
-            CollectionKind.HashSet => CreateHashSetReaderFor<TElement>(sourceSchema),
-        };
+        return CreateArrayReaderFor<TElement>(sourceSchema);
     }
 
     private Read<TElement[]?> CreateArrayReaderFor<TElement>(Schema sourceSchema)
@@ -224,6 +192,4 @@ internal sealed class CollectionDeserializer(
 
         return reader.ReadNumberArray<byte>(count);
     }
-
-    public enum CollectionKind { Array, List, HashSet }
 }

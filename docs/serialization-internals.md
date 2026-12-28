@@ -134,11 +134,10 @@ The type has to match exactly. Otherwise a class that derives from `Cat` but tha
 `WriterStore.CreateWriter` creates a writer for a type that no one registered. It only knows the built-in generic shapes. It tries them in this order:
 
 1. **`KeyValuePairHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used.
-2. **Arrays**: get an array writer for their element type.
-3. **Tuples** with two or three items, nullable or not.
-4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array. The set types have their own writer, which does not copy the set.
-5. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples.
-6. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?"). This is the error you get when you serialize a type without `[BonObject]`, or a type that the source generator did not find.
+2. **Collection types**: arrays, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array. The set types have their own writer, which does not copy the set.
+3. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples.
+4. **Tuples** with two or three items, nullable or not.
+5. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?"). This is the error you get when you serialize a type without `[BonObject]`, or a type that the source generator did not find.
 
 The writers are created by a generic method that is called through reflection (`MakeGenericMethod`), once per type. The delegate it returns does not use reflection. An element, key, value or tuple item gets its writer from `GetWriter<T>`, so a `Person[]` uses the generated writer of `Person` for its elements. Because of this, the runtime writers never have to deal with recursion: only collections and tuples are created here, and a type cannot contain itself through those alone.
 

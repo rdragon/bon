@@ -10,43 +10,22 @@ internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore
 {
     public Delegate? TryCreateDeserializer(Schema sourceSchema, Type targetType)
     {
-        if (!IsArrayOfEntries(sourceSchema, out var entrySchema) || !targetType.IsGenericType)
+        if (!sourceSchema.IsArray ||
+            !sourceSchema.SchemaArguments[0].IsTuple2 ||
+            targetType.TryGetTypeArgumentsOfDictionary() is not (Type keyType, Type valueType))
         {
             return null;
         }
 
-        var arguments = targetType.GetGenericArguments();
-
-        if (arguments.Length != 2)
-        {
-            return null;
-        }
-
-        var keyType = arguments[0];
-        var valueType = arguments[1];
-
-        return (Delegate?)this.GetPrivateMethod(nameof(TryCreateDictionaryReaderFor))
+        return (Delegate)this.GetPrivateMethod(nameof(CreateDictionaryReaderFor))
             .MakeGenericMethod(keyType, valueType)
-            .InvokeUnwrapped(this, [entrySchema, targetType])!;
+            .InvokeUnwrapped(this, [sourceSchema.SchemaArguments[0]])!;
     }
 
-    private static bool IsArrayOfEntries(Schema schema, out Schema? entrySchema)
-    {
-        entrySchema = schema.IsArray ? schema.SchemaArguments[0] : null;
-
-        return entrySchema?.IsTuple2 == true;
-    }
-
-    private Read<Dictionary<TKey, TValue>?>? TryCreateDictionaryReaderFor<TKey, TValue>(Schema entrySchema, Type targetType)
-        where TKey : notnull
+    private Read<Dictionary<TKey, TValue>?> CreateDictionaryReaderFor<TKey, TValue>(Schema entrySchema) where TKey : notnull
     {
         // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
         // A dictionary is serialized as an array of key/value tuples.
-
-        if (!typeof(Dictionary<TKey, TValue>).IsAssignableTo(targetType))
-        {
-            return null;
-        }
 
         // A null tuple is not skipped, but becomes the default key and value, like null becomes default everywhere else.
         // So the result is the same as when the array is first read as (TKey, TValue)[] and that is read as a dictionary.

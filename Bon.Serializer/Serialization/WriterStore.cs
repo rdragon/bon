@@ -93,9 +93,14 @@ internal sealed class WriterStore : IUseReflection
             return conversion.TransformWriter(CreateWriter(conversion.WireType));
         }
 
-        if (type.IsSZArray && type.GetElementType() is Type elementType)
+        if (type.TryGetElementTypeOfArray() is Type elementType)
         {
-            return CreateArrayWriter(elementType);
+            return type.IsSet() ? CreateSetWriter(elementType) : CreateArrayWriter(elementType);
+        }
+
+        if (type.TryGetTypeArgumentsOfDictionary() is (Type keyType, Type valueType))
+        {
+            return CreateDictionaryWriter(keyType, valueType);
         }
 
         if (type.TryGetTuple2Type() is { } tuple2)
@@ -106,41 +111,6 @@ internal sealed class WriterStore : IUseReflection
         if (type.TryGetTuple3Type() is { } tuple3)
         {
             return CreateTuple3Writer(tuple3);
-        }
-
-        if (type.IsGenericType)
-        {
-            var genericTypeDefinition = type.GetGenericTypeDefinition();
-            var genericArguments = type.GetGenericArguments();
-
-            if (genericTypeDefinition == typeof(IList<>) ||
-                genericTypeDefinition == typeof(IEnumerable<>) ||
-                genericTypeDefinition == typeof(ICollection<>) ||
-                genericTypeDefinition == typeof(IReadOnlyList<>) ||
-                genericTypeDefinition == typeof(IReadOnlyCollection<>) ||
-                genericTypeDefinition == typeof(List<>))
-            {
-                elementType = genericArguments[0];
-
-                return CreateArrayWriter(elementType);
-            }
-
-            if (genericTypeDefinition == typeof(HashSet<>) ||
-                genericTypeDefinition == typeof(ISet<>) ||
-                genericTypeDefinition == typeof(IReadOnlySet<>))
-            {
-                return CreateSetWriter(genericArguments[0]);
-            }
-
-            if (genericTypeDefinition == typeof(Dictionary<,>) ||
-                genericTypeDefinition == typeof(IDictionary<,>) ||
-                genericTypeDefinition == typeof(IReadOnlyDictionary<,>))
-            {
-                var keyType = genericArguments[0];
-                var valueType = genericArguments[1];
-
-                return CreateDictionaryWriter(keyType, valueType);
-            }
         }
 
         throw new InvalidOperationException($"No writer for '{type}' could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?");

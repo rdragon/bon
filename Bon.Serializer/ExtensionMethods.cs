@@ -25,14 +25,25 @@ internal static partial class ExtensionMethods
             genericTypeDefinition == typeof(ICollection<>) ||
             genericTypeDefinition == typeof(IReadOnlyCollection<>) ||
             genericTypeDefinition == typeof(IEnumerable<>) ||
-            genericTypeDefinition == typeof(HashSet<>) ||
-            genericTypeDefinition == typeof(ISet<>) ||
-            genericTypeDefinition == typeof(IReadOnlySet<>))
+            type.IsSet())
         {
             return type.GetGenericArguments()[0];
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Returns whether the type is one of the supported set types.
+    /// </summary>
+    public static bool IsSet(this Type type)
+    {
+        var genericTypeDefinition = type.TryGetGenericTypeDefinition();
+
+        return
+            genericTypeDefinition == typeof(HashSet<>) ||
+            genericTypeDefinition == typeof(ISet<>) ||
+            genericTypeDefinition == typeof(IReadOnlySet<>);
     }
 
     /// <summary>
@@ -135,40 +146,28 @@ internal static partial class ExtensionMethods
         return prefix + name + suffix;
     }
 
+    /// <summary>
+    /// Returns the key and value type if the type is one of the supported dictionary types.
+    /// </summary>
     public static (Type KeyType, Type ValueType)? TryGetTypeArgumentsOfDictionary(this Type type)
     {
-        if (!type.IsGenericType)
+        var genericTypeDefinition = type.TryGetGenericTypeDefinition();
+
+        if (genericTypeDefinition == typeof(Dictionary<,>) ||
+            genericTypeDefinition == typeof(IDictionary<,>) ||
+            genericTypeDefinition == typeof(IReadOnlyDictionary<,>))
         {
-            return null;
+            var typeArguments = type.GetGenericArguments();
+
+            return (typeArguments[0], typeArguments[1]);
         }
 
-        var typeArguments = type.GetGenericArguments();
-
-        if (typeArguments.Length != 2)
-        {
-            return null;
-        }
-
-        var genericTypeDefinition = type.GetGenericTypeDefinition();
-
-        if (genericTypeDefinition != typeof(Dictionary<,>) &&
-            genericTypeDefinition != typeof(IReadOnlyDictionary<,>) &&
-            genericTypeDefinition != typeof(IDictionary<,>))
-        {
-            return null;
-        }
-
-        return (typeArguments[0], typeArguments[1]);
+        return null;
     }
 
     public static Tuple2Type? TryGetTuple2Type(this Type type)
     {
         type = type.UnwrapNullable(out var isNullable);
-
-        if (!type.IsGenericType)
-        {
-            return null;
-        }
 
         if (type.TryGetGenericTypeDefinition() != typeof(ValueTuple<,>))
         {
@@ -183,11 +182,6 @@ internal static partial class ExtensionMethods
     public static Tuple3Type? TryGetTuple3Type(this Type type)
     {
         type = type.UnwrapNullable(out var isNullable);
-
-        if (!type.IsGenericType)
-        {
-            return null;
-        }
 
         if (type.TryGetGenericTypeDefinition() != typeof(ValueTuple<,,>))
         {
