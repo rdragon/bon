@@ -62,7 +62,7 @@ public static class WholeNumberSerializer
     /// </summary>
     public static void WriteSigned(BinaryWriter writer, long? value) => Write(writer, ConvertToUnsigned(value));
 
-    public static ulong? Read(BinaryReader reader)
+    public static ulong? Read(BonReader reader)
     {
         var b = reader.ReadByte();
 
@@ -77,7 +77,7 @@ public static class WholeNumberSerializer
         };
     }
 
-    public static long? ReadSigned(this BinaryReader reader) => ConvertToSigned(Read(reader));
+    public static long? ReadSigned(this BonReader reader) => ConvertToSigned(Read(reader));
 
     // The ZigZag encoding, see https://protobuf.dev/programming-guides/encoding/.
     private static ulong ConvertToUnsigned(long value) => (ulong)((value << 1) ^ (value >> 63));

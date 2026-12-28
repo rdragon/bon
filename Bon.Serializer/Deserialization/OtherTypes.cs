@@ -4,9 +4,9 @@ public delegate T Read<out T>(BonInput input);
 
 public readonly struct BonInput
 {
-    public BinaryReader Reader { get; }
+    public BonReader Reader { get; }
 
-    internal BonInput(BinaryReader reader)
+    internal BonInput(BonReader reader)
     {
         Reader = reader;
     }

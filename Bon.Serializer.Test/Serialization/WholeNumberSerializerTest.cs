@@ -88,7 +88,7 @@ public sealed class WholeNumberSerializerTest
         RoundTrip(value, WholeNumberSerializer.WriteSigned, WholeNumberSerializer.ReadSigned, expectedLength);
     }
 
-    private static void RoundTrip<T>(T value, Action<BinaryWriter, T> write, Func<BinaryReader, T> read, int? expectedLength = null)
+    private static void RoundTrip<T>(T value, Action<BinaryWriter, T> write, Func<BonReader, T> read, int? expectedLength = null)
     {
         var stream = new MemoryStream();
         var writer = new BinaryWriter(stream);
@@ -100,7 +100,7 @@ public sealed class WholeNumberSerializerTest
         }
 
         stream.Position = 0;
-        var reader = new BinaryReader(stream);
+        var reader = new BonReader(stream);
         Assert.Equal(value, read(reader));
     }
 }

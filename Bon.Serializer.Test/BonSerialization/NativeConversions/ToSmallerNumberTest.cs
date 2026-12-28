@@ -214,18 +214,18 @@ public sealed class ToSmallerNumberTest : BonSerializerTestBase
         CheckUnsigned(ulong.MaxValue, NativeSerializer.ReadNullableChar, char.MaxValue);
         CheckUnsigned(ulong.MaxValue, NativeSerializer.ReadNullableDateOnly, null);
 
-        static void Check<T>(long value, Func<BinaryReader, T?> read, T? expected) where T : struct =>
+        static void Check<T>(long value, Func<BonReader, T?> read, T? expected) where T : struct =>
             CheckBytes(writer => WholeNumberSerializer.WriteSigned(writer, value), read, expected);
 
-        static void CheckUnsigned<T>(ulong value, Func<BinaryReader, T?> read, T? expected) where T : struct =>
+        static void CheckUnsigned<T>(ulong value, Func<BonReader, T?> read, T? expected) where T : struct =>
             CheckBytes(writer => WholeNumberSerializer.Write(writer, value), read, expected);
 
-        static void CheckBytes<T>(Action<BinaryWriter> write, Func<BinaryReader, T?> read, T? expected) where T : struct
+        static void CheckBytes<T>(Action<BinaryWriter> write, Func<BonReader, T?> read, T? expected) where T : struct
         {
             var stream = new MemoryStream();
             write(new BinaryWriter(stream));
             stream.Position = 0;
-            Assert.Equal(expected, read(new BinaryReader(stream)));
+            Assert.Equal(expected, read(new BonReader(stream)));
         }
     }
 }

@@ -2,7 +2,7 @@
 
 namespace Bon.Serializer.Schemas;
 
-internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader, bool allowUnknownLayoutIds)
+internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bool allowUnknownLayoutIds)
 {
     /// <summary>
     /// The maximum depth of arrays and tuples inside each other. No real type comes close to this.
@@ -40,7 +40,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BinaryReader reader,
         _stagedLayouts.Clear();
         _storeCount = layoutStore.Count;
 
-        while (reader.BaseStream.Position < reader.BaseStream.Length)
+        while (reader.RemainingCount > 0)
         {
             ReadSingleLayout();
         }

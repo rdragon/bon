@@ -10,7 +10,7 @@ public static class IntSerializer
     /// </summary>
     public static void Write(BinaryWriter writer, int? value) => WholeNumberSerializer.Write(writer, (uint?)value);
 
-    public static int? Read(BinaryReader reader) => (int?)WholeNumberSerializer.Read(reader);
+    public static int? Read(BonReader reader) => (int?)WholeNumberSerializer.Read(reader);
 
     /// <summary>
     /// Reads the element count of an array or dictionary and validates it.
@@ -21,21 +21,19 @@ public static class IntSerializer
     /// </summary>
     /// <exception cref="DeserializationFailedException">The count is negative.</exception>
     /// <exception cref="EndOfStreamException">The count is larger than the number of remaining bytes.</exception>
-    public static int? ReadCount(BinaryReader reader)
+    public static int? ReadCount(BonReader reader)
     {
         if (Read(reader) is not int count)
         {
             return null;
         }
 
-        var stream = reader.BaseStream;
-
         if (count < 0)
         {
             throw new DeserializationFailedException($"Invalid element count {count}.");
         }
 
-        if (stream.CanSeek && count > stream.Length - stream.Position)
+        if (!reader.CanRead(count))
         {
             // The same exception that is thrown when the data is truncated while reading the elements.
             throw new EndOfStreamException($"The element count {count} is larger than the number of remaining bytes.");

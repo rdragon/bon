@@ -11,20 +11,20 @@ internal interface INativeSource
     /// <summary>
     /// A number results in the text of the number. A char results in a string with only that char.
     /// </summary>
-    static abstract string? ReadString(BinaryReader reader);
+    static abstract string? ReadString(BonReader reader);
 
     /// <summary>
     /// The number 0 is false and everything else is true, including NaN.
     /// A string is "true" or "false" (in any casing), or else it is parsed as a number.
     /// A char is treated as its character code.
     /// </summary>
-    static abstract bool? ReadBool(BinaryReader reader);
+    static abstract bool? ReadBool(BonReader reader);
 
     /// <summary>
     /// A number is a character code, and is first converted to the closest number that fits in a char.
     /// A string that does not consist of exactly one char results in null.
     /// </summary>
-    static abstract char? ReadChar(BinaryReader reader);
+    static abstract char? ReadChar(BonReader reader);
 
     /// <summary>
     /// A number results in the closest number that fits in the target type. Fractions are truncated if the target is an integer.
@@ -32,14 +32,14 @@ internal interface INativeSource
     /// A string is parsed as a number, which is then converted like any other number. It results in null if it is not a number.
     /// A char is treated as its character code.
     /// </summary>
-    static abstract T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T>;
+    static abstract T? ReadNumber<T>(BonReader reader) where T : struct, INumber<T>;
 }
 
 internal readonly struct StringSource : INativeSource
 {
-    public static string? ReadString(BinaryReader reader) => NativeReader.ReadString(reader);
+    public static string? ReadString(BonReader reader) => NativeReader.ReadString(reader);
 
-    public static bool? ReadBool(BinaryReader reader)
+    public static bool? ReadBool(BonReader reader)
     {
         var text = NativeReader.ReadString(reader);
 
@@ -49,9 +49,9 @@ internal readonly struct StringSource : INativeSource
             null;
     }
 
-    public static char? ReadChar(BinaryReader reader) => NativeReader.ReadString(reader) is [var value] ? value : null;
+    public static char? ReadChar(BonReader reader) => NativeReader.ReadString(reader) is [var value] ? value : null;
 
-    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> => ParseNumber<T>(NativeReader.ReadString(reader));
+    public static T? ReadNumber<T>(BonReader reader) where T : struct, INumber<T> => ParseNumber<T>(NativeReader.ReadString(reader));
 
     /// <summary>
     /// See <see cref="INativeSource.ReadNumber"/>.
@@ -88,13 +88,13 @@ internal readonly struct NumberSource<TReader, TNumber> : INativeSource
     where TReader : INumberReader<TNumber>
     where TNumber : struct, INumber<TNumber>
 {
-    public static string? ReadString(BinaryReader reader) => TReader.Read(reader)?.ToString(null, CultureInfo.InvariantCulture);
+    public static string? ReadString(BonReader reader) => TReader.Read(reader)?.ToString(null, CultureInfo.InvariantCulture);
 
-    public static bool? ReadBool(BinaryReader reader) => TReader.Read(reader) is { } number ? !TNumber.IsZero(number) : null;
+    public static bool? ReadBool(BonReader reader) => TReader.Read(reader) is { } number ? !TNumber.IsZero(number) : null;
 
-    public static char? ReadChar(BinaryReader reader) => (char?)ReadNumber<ushort>(reader);
+    public static char? ReadChar(BonReader reader) => (char?)ReadNumber<ushort>(reader);
 
-    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
+    public static T? ReadNumber<T>(BonReader reader) where T : struct, INumber<T> =>
         TReader.Read(reader) is { } number ? NumberConverter.Convert<TNumber, T>(number) : null;
 }
 
@@ -104,25 +104,25 @@ internal readonly struct NumberSource<TReader, TNumber> : INativeSource
 /// </summary>
 internal readonly struct FractionalNumberSource : INativeSource
 {
-    public static string? ReadString(BinaryReader reader) => FractionalNumberSerializer.ReadAsString(reader);
+    public static string? ReadString(BonReader reader) => FractionalNumberSerializer.ReadAsString(reader);
 
-    public static bool? ReadBool(BinaryReader reader) => FractionalNumberSerializer.Read(reader) is { } number ? number != 0 : null;
+    public static bool? ReadBool(BonReader reader) => FractionalNumberSerializer.Read(reader) is { } number ? number != 0 : null;
 
-    public static char? ReadChar(BinaryReader reader) => (char?)ReadNumber<ushort>(reader);
+    public static char? ReadChar(BonReader reader) => (char?)ReadNumber<ushort>(reader);
 
-    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
+    public static T? ReadNumber<T>(BonReader reader) where T : struct, INumber<T> =>
         FractionalNumberSerializer.Read(reader) is { } number ? NumberConverter.Convert<double, T>(number) : null;
 }
 
 internal readonly struct CharSource : INativeSource
 {
-    public static string? ReadString(BinaryReader reader) => ReadChar(reader)?.ToString();
+    public static string? ReadString(BonReader reader) => ReadChar(reader)?.ToString();
 
-    public static bool? ReadBool(BinaryReader reader) => ReadChar(reader) is { } value ? value != 0 : null;
+    public static bool? ReadBool(BonReader reader) => ReadChar(reader) is { } value ? value != 0 : null;
 
-    public static char? ReadChar(BinaryReader reader) => NativeSerializer.ReadNullableChar(reader);
+    public static char? ReadChar(BonReader reader) => NativeSerializer.ReadNullableChar(reader);
 
-    public static T? ReadNumber<T>(BinaryReader reader) where T : struct, INumber<T> =>
+    public static T? ReadNumber<T>(BonReader reader) where T : struct, INumber<T> =>
         ReadChar(reader) is { } value ? NumberConverter.Convert<ushort, T>(value) : null;
 }
 
@@ -142,19 +142,19 @@ internal static class NumberConverter
 
 internal interface INumberReader<T> where T : struct
 {
-    static abstract T? Read(BinaryReader reader);
+    static abstract T? Read(BonReader reader);
 }
 
-internal readonly struct ByteReader : INumberReader<byte> { public static byte? Read(BinaryReader reader) => NativeSerializer.ReadByte(reader); }
-internal readonly struct SByteReader : INumberReader<sbyte> { public static sbyte? Read(BinaryReader reader) => NativeSerializer.ReadSByte(reader); }
-internal readonly struct ShortReader : INumberReader<short> { public static short? Read(BinaryReader reader) => NativeSerializer.ReadShort(reader); }
-internal readonly struct UShortReader : INumberReader<ushort> { public static ushort? Read(BinaryReader reader) => NativeSerializer.ReadUShort(reader); }
-internal readonly struct IntReader : INumberReader<int> { public static int? Read(BinaryReader reader) => NativeSerializer.ReadInt(reader); }
-internal readonly struct UIntReader : INumberReader<uint> { public static uint? Read(BinaryReader reader) => NativeSerializer.ReadUInt(reader); }
-internal readonly struct LongReader : INumberReader<long> { public static long? Read(BinaryReader reader) => NativeSerializer.ReadLong(reader); }
-internal readonly struct ULongReader : INumberReader<ulong> { public static ulong? Read(BinaryReader reader) => NativeSerializer.ReadULong(reader); }
-internal readonly struct FloatReader : INumberReader<float> { public static float? Read(BinaryReader reader) => NativeSerializer.ReadFloat(reader); }
-internal readonly struct DoubleReader : INumberReader<double> { public static double? Read(BinaryReader reader) => NativeSerializer.ReadDouble(reader); }
-internal readonly struct DecimalReader : INumberReader<decimal> { public static decimal? Read(BinaryReader reader) => NativeSerializer.ReadNullableDecimal(reader); }
-internal readonly struct WholeNumberReader : INumberReader<ulong> { public static ulong? Read(BinaryReader reader) => WholeNumberSerializer.Read(reader); }
-internal readonly struct SignedWholeNumberReader : INumberReader<long> { public static long? Read(BinaryReader reader) => WholeNumberSerializer.ReadSigned(reader); }
+internal readonly struct ByteReader : INumberReader<byte> { public static byte? Read(BonReader reader) => NativeSerializer.ReadByte(reader); }
+internal readonly struct SByteReader : INumberReader<sbyte> { public static sbyte? Read(BonReader reader) => NativeSerializer.ReadSByte(reader); }
+internal readonly struct ShortReader : INumberReader<short> { public static short? Read(BonReader reader) => NativeSerializer.ReadShort(reader); }
+internal readonly struct UShortReader : INumberReader<ushort> { public static ushort? Read(BonReader reader) => NativeSerializer.ReadUShort(reader); }
+internal readonly struct IntReader : INumberReader<int> { public static int? Read(BonReader reader) => NativeSerializer.ReadInt(reader); }
+internal readonly struct UIntReader : INumberReader<uint> { public static uint? Read(BonReader reader) => NativeSerializer.ReadUInt(reader); }
+internal readonly struct LongReader : INumberReader<long> { public static long? Read(BonReader reader) => NativeSerializer.ReadLong(reader); }
+internal readonly struct ULongReader : INumberReader<ulong> { public static ulong? Read(BonReader reader) => NativeSerializer.ReadULong(reader); }
+internal readonly struct FloatReader : INumberReader<float> { public static float? Read(BonReader reader) => NativeSerializer.ReadFloat(reader); }
+internal readonly struct DoubleReader : INumberReader<double> { public static double? Read(BonReader reader) => NativeSerializer.ReadDouble(reader); }
+internal readonly struct DecimalReader : INumberReader<decimal> { public static decimal? Read(BonReader reader) => NativeSerializer.ReadNullableDecimal(reader); }
+internal readonly struct WholeNumberReader : INumberReader<ulong> { public static ulong? Read(BonReader reader) => WholeNumberSerializer.Read(reader); }
+internal readonly struct SignedWholeNumberReader : INumberReader<long> { public static long? Read(BonReader reader) => WholeNumberSerializer.ReadSigned(reader); }

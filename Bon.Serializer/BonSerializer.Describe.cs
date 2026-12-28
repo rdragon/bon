@@ -28,7 +28,7 @@ partial class BonSerializer
     public static string DescribeLayouts(byte[] layoutFile)
     {
         var store = new LayoutStore();
-        var reader = new LayoutReader(store, new BinaryReader(new MemoryStream(layoutFile)), true);
+        var reader = new LayoutReader(store, new BonReader(layoutFile), true);
         reader.ReadManyLayouts();
         return new FullSchemaPrinter().Print(store.Layouts);
     }
@@ -45,7 +45,7 @@ partial class BonSerializer
     /// </param>
     public string DescribeSchema(byte[] message, bool fullSchema = true)
     {
-        var reader = new BinaryReader(new MemoryStream(message));
+        var reader = new BonReader(message);
         return DescribeSchema(ReadSchema(reader), fullSchema);
     }
 
@@ -72,9 +72,9 @@ partial class BonSerializer
     /// <param name="multiLineFormatting">Whether to write the schema in a multi-line format.</param>
     public string DescribeHeader(byte[] message, bool multiLineFormatting = false)
     {
-        var reader = new BinaryReader(new MemoryStream(message));
+        var reader = new BonReader(message);
         var schema = ReadSchema(reader);
-        var schemaBytes = message[..(int)reader.BaseStream.Position];
+        var schemaBytes = message[..^(int)reader.RemainingCount!];
         var builder = new StringBuilder();
         builder.AppendLine("Header");
         builder.AppendLine("Length       " + schemaBytes.Length);
@@ -100,9 +100,9 @@ partial class BonSerializer
     /// </summary>
     public string DescribeBody(byte[] message)
     {
-        var reader = new BinaryReader(new MemoryStream(message));
+        var reader = new BonReader(message);
         ReadSchema(reader);
-        var body = message[(int)reader.BaseStream.Position..];
+        var body = message[^(int)reader.RemainingCount!..];
         var builder = new StringBuilder();
         builder.AppendLine("Body");
         builder.AppendLine("Length       " + body.Length);

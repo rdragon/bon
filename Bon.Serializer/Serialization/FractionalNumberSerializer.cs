@@ -42,7 +42,7 @@ namespace Bon.Serializer.Serialization
             }
         }
 
-        public static double? Read(BinaryReader reader)
+        public static double? Read(BonReader reader)
         {
             return reader.ReadByte() switch
             {
@@ -56,7 +56,7 @@ namespace Bon.Serializer.Serialization
         /// <summary>
         /// Returns the text of the number that was written, which depends on whether it was written as a float or as a double.
         /// </summary>
-        internal static string? ReadAsString(BinaryReader reader)
+        internal static string? ReadAsString(BonReader reader)
         {
             return reader.ReadByte() switch
             {

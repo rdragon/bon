@@ -9,6 +9,11 @@
     <BonRoot Condition="'$(BonRoot)' == ''">..</BonRoot>
   </PropertyGroup>
 
+  <!-- These use internals of Bon that can differ in the baseline of the compare command. -->
+  <ItemGroup Condition="'$(BonRoot)' != '..'">
+    <Compile Remove="NumberBenchmarks/**" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageReference Include="MessagePack" Version="4.1.2" />

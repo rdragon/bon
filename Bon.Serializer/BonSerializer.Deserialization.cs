@@ -7,11 +7,11 @@ partial class BonSerializer
     /// </summary>
     public T? Deserialize<T>(byte[] bytes)
     {
-        var stream = new MemoryStream(bytes);
-        var result = Deserialize<T>(stream);
-        if (stream.Position < stream.Length)
+        var reader = new BonReader(bytes);
+        var result = Deserialize<T>(reader);
+        if (reader.RemainingCount > 0)
         {
-            throw new DeserializationFailedException($"{stream.Length - stream.Position} bytes were not read.");
+            throw new DeserializationFailedException($"{reader.RemainingCount} bytes were not read.");
         }
         return result;
     }
@@ -21,19 +21,22 @@ partial class BonSerializer
     /// </summary>
     public T? Deserialize<T>(Stream stream)
     {
-        var reader = new BinaryReader(stream);
-        var schema = ReadSchema(reader);
-        return DeserializeBody<T>(reader, schema);
+        var reader = new BonReader(stream);
+        var result = Deserialize<T>(reader);
+        reader.ReturnUnreadBytes();
+        return result;
     }
 
-    private T DeserializeBody<T>(BinaryReader reader, Schema schema)
+    private T Deserialize<T>(BonReader reader) => DeserializeBody<T>(reader, ReadSchema(reader));
+
+    private T DeserializeBody<T>(BonReader reader, Schema schema)
     {
         var deserialize = _deserializerStore.GetDeserializer<T>(schema);
         var input = new BonInput(reader);
         return deserialize(input);
     }
 
-    private Schema ReadSchema(BinaryReader reader)
+    private Schema ReadSchema(BonReader reader)
     {
         return new LayoutReader(_layoutStore, reader, false).ReadSingleSchema();
     }

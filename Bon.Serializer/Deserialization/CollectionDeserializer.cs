@@ -145,7 +145,7 @@ internal sealed class CollectionDeserializer(
 
     private static Read<byte[]?> CreateByteArrayReader() => input => ReadByteArray(input.Reader);
 
-    public static byte[]? ReadByteArray(BinaryReader reader)
+    public static byte[]? ReadByteArray(BonReader reader)
     {
         if (IntSerializer.ReadCount(reader) is not int count)
         {

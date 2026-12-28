@@ -12,7 +12,6 @@ public class WholeNumberBenchmark
 
     private MemoryStream _stream = null!;
     private BinaryWriter _writer = null!;
-    private BinaryReader _reader = null!;
     private ulong[] _array = null!;
 
     public void SanityCheck()
@@ -54,7 +53,6 @@ public class WholeNumberBenchmark
         }
         _stream = new MemoryStream();
         _writer = new BinaryWriter(_stream);
-        _reader = new BinaryReader(_stream);
     }
 
     [GlobalSetup(Target = nameof(Deserialize))]
@@ -79,10 +77,11 @@ public class WholeNumberBenchmark
     public ulong Deserialize()
     {
         _stream.Position = 0;
+        var reader = new BonReader(_stream);
         var sum = 0UL;
         for (int i = 0; i < N; i++)
         {
-            sum += WholeNumberSerializer.Read(_reader) ?? 0;
+            sum += WholeNumberSerializer.Read(reader) ?? 0;
         }
         return sum;
     }

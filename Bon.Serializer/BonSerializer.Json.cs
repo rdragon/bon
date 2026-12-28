@@ -17,7 +17,7 @@ partial class BonSerializer
     /// </summary>
     public JsonObject BonToJson(Stream stream)
     {
-        var reader = new BinaryReader(stream);
+        var reader = new BonReader(stream);
         var schema = ReadSchema(reader);
 
         var result = new JsonObject
@@ -25,6 +25,8 @@ partial class BonSerializer
             ["body"] = BonToJsonDeserializer.Deserialize(reader, schema),
             ["schema"] = SchemaJsonSerializer.Write(schema),
         };
+
+        reader.ReturnUnreadBytes();
 
         return result;
     }

@@ -12,7 +12,6 @@ public class WholeNumberNullableSignedBenchmark
 
     private MemoryStream _stream = null!;
     private BinaryWriter _writer = null!;
-    private BinaryReader _reader = null!;
     private long?[] _array = null!;
 
     public void SanityCheck()
@@ -54,7 +53,6 @@ public class WholeNumberNullableSignedBenchmark
         }
         _stream = new MemoryStream();
         _writer = new BinaryWriter(_stream);
-        _reader = new BinaryReader(_stream);
     }
 
     [GlobalSetup(Target = nameof(Deserialize))]
@@ -79,10 +77,11 @@ public class WholeNumberNullableSignedBenchmark
     public long Deserialize()
     {
         _stream.Position = 0;
+        var reader = new BonReader(_stream);
         var sum = 0L;
         for (int i = 0; i < N; i++)
         {
-            sum += WholeNumberSerializer.ReadSigned(_reader)!.Value;
+            sum += WholeNumberSerializer.ReadSigned(reader)!.Value;
         }
         return sum;
     }

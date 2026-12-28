@@ -119,14 +119,14 @@ public class NativeSerializerTest
         Assert.True(double.IsNegative(actual!.Value));
     }
 
-    private static T WriteAndRead<T>(T value, Action<BinaryWriter, T> writer, Func<BinaryReader, T> reader, int expectedLength)
+    private static T WriteAndRead<T>(T value, Action<BinaryWriter, T> writer, Func<BonReader, T> reader, int expectedLength)
     {
         var stream = new MemoryStream();
         writer(new BinaryWriter(stream), value);
         Assert.Equal(expectedLength, stream.Length);
         stream.Position = 0;
 
-        return reader(new BinaryReader(stream));
+        return reader(new BonReader(stream));
     }
 
     [Theory]
@@ -136,7 +136,7 @@ public class NativeSerializerTest
     [Fact] public void SerializeGuid() => RoundTrip(TestHelper.Guid, NativeSerializer.WriteNullableGuid, NativeSerializer.ReadNullableGuid);
     [Fact] public void SerializeNullGuid() => RoundTrip(null, NativeSerializer.WriteNullableGuid, NativeSerializer.ReadNullableGuid);
 
-    private static void RoundTrip<T>(T value, Action<BinaryWriter, T> writer, Func<BinaryReader, T> reader, int? expectedLength = null)
+    private static void RoundTrip<T>(T value, Action<BinaryWriter, T> writer, Func<BonReader, T> reader, int? expectedLength = null)
     {
         var stream = new MemoryStream();
         var binaryWriter = new BinaryWriter(stream);
@@ -148,7 +148,7 @@ public class NativeSerializerTest
         }
 
         stream.Position = 0;
-        var binaryReader = new BinaryReader(stream);
+        var binaryReader = new BonReader(stream);
         var actual = reader(binaryReader);
         Assert.Equal(value, actual);
     }

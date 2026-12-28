@@ -5,7 +5,7 @@ namespace Bon.Serializer.Deserialization;
 
 internal static class BonToJsonDeserializer
 {
-    public static JsonNode? Deserialize(BinaryReader reader, Schema schema)
+    public static JsonNode? Deserialize(BonReader reader, Schema schema)
     {
         return schema switch
         {
@@ -16,7 +16,7 @@ internal static class BonToJsonDeserializer
         };
     }
 
-    private static JsonValue? DeserializeNative(BinaryReader reader, Schema schema)
+    private static JsonValue? DeserializeNative(BonReader reader, Schema schema)
     {
         return schema.SchemaType switch
         {
@@ -53,7 +53,7 @@ internal static class BonToJsonDeserializer
     private static JsonValue CreateFloatingPoint(float value) =>
         float.IsFinite(value) ? JsonValue.Create(value) : JsonValue.Create(value.ToString(CultureInfo.InvariantCulture))!;
 
-    private static JsonArray? DeserializeRecordLike(BinaryReader reader, Schema schema)
+    private static JsonArray? DeserializeRecordLike(BonReader reader, Schema schema)
     {
         // See bookmark 831853187 for all places where a record is serialized/deserialized.
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
@@ -73,7 +73,7 @@ internal static class BonToJsonDeserializer
         return new JsonArray(valueSchemas.Select(valueSchema => Deserialize(reader, valueSchema)).ToArray());
     }
 
-    private static JsonArray? DeserializeUnion(BinaryReader reader, Schema schema)
+    private static JsonArray? DeserializeUnion(BonReader reader, Schema schema)
     {
         // See bookmark 628227999 for all places where a union is serialized/deserialized.
 
@@ -88,7 +88,7 @@ internal static class BonToJsonDeserializer
         return [id, contents];
     }
 
-    private static JsonArray? DeserializeArray(BinaryReader reader, Schema schema)
+    private static JsonArray? DeserializeArray(BonReader reader, Schema schema)
     {
         // See bookmark 791351735 for all places where an array is serialized/deserialized.
 
