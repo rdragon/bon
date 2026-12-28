@@ -39,7 +39,7 @@ internal sealed class CollectionDeserializer(
     {
         if (deserializerStore.TryGetElementsReader<TElement>(sourceSchema.SchemaArguments[0]) is { } readElements)
         {
-            var isNumber = sourceSchema.SchemaArguments[0].IsNative;
+            var isNumber = typeof(TElement).IsNumberOrEnum();
 
             return (BonInput input) =>
             {
@@ -90,7 +90,7 @@ internal sealed class CollectionDeserializer(
     {
         if (deserializerStore.TryGetElementsReader<T>(sourceSchema.SchemaArguments[0]) is { } readElements)
         {
-            var isNumber = sourceSchema.SchemaArguments[0].IsNative;
+            var isNumber = typeof(T).IsNumberOrEnum();
 
             return (BonInput input) =>
             {

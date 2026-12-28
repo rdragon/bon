@@ -72,6 +72,11 @@ internal sealed partial class DeserializerStore : IUseReflection
             return (ReadElements<T>)this.CallPrivateMethod(nameof(CreateNumbersReader), [typeof(T)]);
         }
 
+        if (Nullable.GetUnderlyingType(typeof(T)) is { IsEnum: false } type && type.IsNumberOrEnum())
+        {
+            return (ReadElements<T>?)this.CallPrivateMethod(nameof(TryCreateNullableNumbersReader), [type], sourceSchema);
+        }
+
         return (ReadElements<T>?)_elementsReaders.GetValueOrDefault((sourceSchema, typeof(T)));
     }
 
@@ -80,6 +85,31 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// </summary>
     private ReadElements<T> CreateNumbersReader<T>() where T : unmanaged =>
         static (input, elements) => input.Reader.ReadNumbers(elements);
+
+    /// <summary>
+    /// Returns null if the source schema is not one of the schemas that nullable numbers have.
+    /// </summary>
+    private ReadElements<T?>? TryCreateNullableNumbersReader<T>(Schema sourceSchema) where T : struct, INumber<T> => sourceSchema.SchemaType switch
+    {
+        SchemaType.WholeNumber => ReadNullableNumbers<NumberSource<WholeNumberReader, ulong>, T>,
+        SchemaType.SignedWholeNumber => ReadNullableNumbers<NumberSource<SignedWholeNumberReader, long>, T>,
+        SchemaType.FractionalNumber => ReadNullableNumbers<FractionalNumberSource, T>,
+        _ => null,
+    };
+
+    /// <summary>
+    /// This is about three times as fast as calling a <see cref="Read{T}"/> method for each number. Returning a nullable number from such a
+    /// method is slow, because the processor has to wait until both parts of it (the number and whether there is one) have been stored.
+    /// </summary>
+    private static void ReadNullableNumbers<TSource, T>(BonInput input, Span<T?> elements)
+        where TSource : INativeSource
+        where T : struct, INumber<T>
+    {
+        foreach (ref var element in elements)
+        {
+            element = TSource.ReadNumber<T>(input.Reader);
+        }
+    }
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.

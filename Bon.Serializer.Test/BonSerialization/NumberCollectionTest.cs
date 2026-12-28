@@ -57,6 +57,31 @@ public sealed class NumberCollectionTest : BonSerializerTestBase
         Assert.Empty(result.Ints!);
         Assert.Null(result.Bytes);
     }
+
+    [Fact]
+    public void NullableNumbers()
+    {
+        // The first array takes up one byte per number, so fewer bytes than the array has in memory.
+        RoundTripSlow<int?[]>([1, null, 0, -1]);
+        RoundTripSlow<List<int?>>([1, null, int.MinValue, int.MaxValue]);
+        RoundTripSlow<byte?[]>([0, null, 255]);
+        RoundTripSlow<ulong?[]>([0, null, ulong.MaxValue]);
+        RoundTripSlow<long?[]>([long.MinValue, null, long.MaxValue]);
+        RoundTripSlow<float?[]>([0, null, 1.5f, float.NaN]);
+        RoundTripSlow<double?[]>([0, null, -1.5, double.PositiveInfinity]);
+    }
+
+    [Fact]
+    public void NullableNumbersOfAnotherType()
+    {
+        DeserializeSlow<long?[], int?[]>([1, null, long.MaxValue, long.MinValue], [1, null, int.MaxValue, int.MinValue]);
+        DeserializeSlow<int?[], byte?[]>([1, null, -1, 1000], [1, null, 0, 255]);
+        DeserializeSlow<ulong?[], long?[]>([1, null, ulong.MaxValue], [1, null, long.MaxValue]);
+        DeserializeSlow<double?[], int?[]>([1, null, 1e10], [1, null, int.MaxValue]);
+        DeserializeSlow<int?[], double?[]>([1, null, -5], [1, null, -5]);
+        DeserializeSlow<int[], int?[]>([1, 0, -5], [1, 0, -5]);
+        DeserializeSlow<int?[], int[]>([1, null, -5], [1, 0, -5]);
+    }
 }
 
 [BonObject]
