@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Serialization;
+﻿using System.Runtime.CompilerServices;
+
+namespace Bon.Serializer.Serialization;
 
 /// <summary>
 /// Serializes whole numbers as variable-width integers.
@@ -66,10 +68,16 @@ public static class WholeNumberSerializer
     {
         var b = reader.ReadByte();
 
+        // Most numbers are small. This part is inlined, so that they are read as fast as possible.
+        return b < 128 ? b : ReadLargeNumberOrNull(reader, b);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static ulong? ReadLargeNumberOrNull(BonReader reader, byte b)
+    {
         return b switch
         {
             NativeWriter.NULL => null,
-            < 128 => b,
             < 192 => ((ulong)(b & 127) << 8) | reader.ReadByte(),
             < 224 => ((ulong)(b & 63) << 16) | reader.ReadUInt16(),
             < 240 => ((ulong)(b & 31) << 32) | reader.ReadUInt32(),

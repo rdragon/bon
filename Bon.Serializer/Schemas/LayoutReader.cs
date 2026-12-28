@@ -22,8 +22,9 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
     /// The layouts that have been read by <see cref="ReadManyLayouts"/> but are not yet added to the layout store.
     /// They are only added once all layouts have been read successfully, so that a failure leaves the store untouched
     /// and other threads never see layouts that are later discarded.
+    /// Null while reading the schema of a message, because this list would be an extra allocation for every message.
     /// </summary>
-    private readonly List<Layout> _stagedLayouts = [];
+    private List<Layout>? _stagedLayouts = null;
 
     /// <summary>
     /// The number of layouts in the layout store when reading started.
@@ -37,7 +38,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
     public void ReadManyLayouts()
     {
         _partialSchemas = [];
-        _stagedLayouts.Clear();
+        _stagedLayouts = [];
         _storeCount = layoutStore.Count;
 
         while (reader.RemainingCount > 0)
@@ -46,7 +47,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
         }
 
         layoutStore.AddLayouts(_stagedLayouts);
-        _stagedLayouts.Clear();
+        _stagedLayouts = null;
     }
 
     private void ReadSingleLayout()
@@ -54,7 +55,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
         WholeNumberSerializer.Read(reader);
         var id = ReadLayoutId();
 
-        var expectedId = _storeCount + _stagedLayouts.Count + 1;
+        var expectedId = _storeCount + _stagedLayouts!.Count + 1;
 
         if (id != expectedId)
         {
@@ -119,6 +120,12 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
     private IReadOnlyList<Schema> ReadSchemaArguments(SchemaType schemaType, int depth)
     {
         var count = GetSchemaArgumentsCount(schemaType);
+
+        if (count == 0)
+        {
+            return [];
+        }
+
         var schemaArguments = new Schema[count];
 
         for (int i = 0; i < count; i++)
@@ -158,7 +165,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
 
         var index = layoutId - _storeCount - 1;
 
-        if (index >= 0 && index < _stagedLayouts.Count)
+        if (index >= 0 && index < _stagedLayouts!.Count)
         {
             layout = _stagedLayouts[index];
             return true;
