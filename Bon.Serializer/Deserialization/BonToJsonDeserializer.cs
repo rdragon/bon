@@ -82,7 +82,9 @@ internal static class BonToJsonDeserializer
             return null;
         }
 
-        var recordSchema = schema.Members.First(member => member.Id == id).Schema;
+        var recordSchema = schema.Members.FirstOrDefault(member => member.Id == id).Schema ??
+            throw new DeserializationFailedException($"Unknown union ID {id}.");
+
         var contents = DeserializeRecordLike(reader, recordSchema);
 
         return [id, contents];

@@ -326,7 +326,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 method.Add($"{member.Id} => {Read(member.Definition)},");
             }
 
-            method.Add("_ => throw new global::System.InvalidOperationException(),");
+            method.Add("_ => throw new global::Bon.Serializer.DeserializationFailedException($\"Unknown union ID {id}.\"),");
             method.Add("};");
 
             AddMethod(method);

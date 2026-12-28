@@ -87,7 +87,11 @@ internal sealed class SkipperStore
                 return;
             }
 
-            var skip = skippers[id];
+            if (!skippers.TryGetValue(id, out var skip))
+            {
+                throw new DeserializationFailedException($"Unknown union ID {id}.");
+            }
+
             skip(input);
         };
     }

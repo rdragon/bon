@@ -66,6 +66,7 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
 | `DeserializationFailedException` | Unknown layout ID n. | The layout file is corrupt: a layout refers to a layout that is not in the file. |
+| `DeserializationFailedException` | Unknown union ID n. | The data is corrupt: the layout of the interface or abstract class does not contain this ID. |
 | `DeserializationFailedException` | Invalid element count. | The data is corrupt. |
 | `DeserializationFailedException` | A dictionary key is null. | The key type of the dictionary was changed into an [incompatible type](evolving-types.md), a `(K, V)?[]` that contains `null` is read as a dictionary, or the data is corrupt. |
 | `DeserializationFailedException` | The schema is nested too deeply. | The header contains more than 100 arrays or tuples inside each other. The data is corrupt or malicious. |
@@ -87,7 +88,7 @@ You still have to do the following yourself:
 
 - **Limit the size of a message** before you pass it to Bon.
 - **Be careful with sets and dictionaries.** A sender can choose elements or keys that all have the same hash code, for example numbers or `Guid`s. Reading them then takes time that grows with the square of their number, so a message of a few megabytes can keep a processor busy for minutes. Limiting the size of a message limits this. For messages from an untrusted source you can also use a `List<T>` or an array instead.
-- **Catch all exceptions**, not only `DeserializationFailedException`. Invalid data can also result in for example an `EndOfStreamException`, an `InvalidOperationException` or a `KeyNotFoundException`.
+- **Catch all exceptions**, not only `DeserializationFailedException`. Invalid data can also result in for example an `EndOfStreamException` or an `InvalidOperationException`.
 - **Be careful with messages that have many different headers.** For every new combination of header and target type Bon creates a deserializer and keeps it in memory for as long as the serializer lives. A sender that keeps inventing headers makes the memory usage grow, by around 3 kB for a header of 35 bytes. If anyone can send you messages, limit the number of messages per sender or recreate the serializer periodically.
 - **Validate the result.** Data that does not fit your type becomes `default` without an exception, see [Evolving your types](evolving-types.md#changing-the-type-of-a-member).
 

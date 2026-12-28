@@ -36,9 +36,8 @@ internal sealed class UnionDeserializer(
                 return default;
             }
 
-            var deserializer = deserializers[id];
-
-            return deserializer(input);
+            return deserializers.TryGetValue(id, out var deserializer) ?
+                deserializer(input) : throw new DeserializationFailedException($"Unknown union ID {id}.");
         };
     }
 
