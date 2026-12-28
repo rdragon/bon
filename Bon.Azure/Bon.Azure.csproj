@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <Title>$(AssemblyName)</Title>
     <Authors>rdragon</Authors>
+    <Description>Stores the layout file of the Bon serializer in Azure Blob Storage.</Description>
     <Version>1.0.19</Version>
   </PropertyGroup>
 
