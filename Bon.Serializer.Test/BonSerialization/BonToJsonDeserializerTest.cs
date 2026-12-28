@@ -124,6 +124,33 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
         Assert.Equal(stream.Length, stream.Position);
     }
 
+    [Theory]
+    [InlineData("{\"SchemaType\":\"Array\"}", "Expected 1 schema arguments for Array but found 0.")]
+    [InlineData("{\"SchemaType\":\"Array\",\"SchemaArguments\":[{\"SchemaType\":\"Int\"},{\"SchemaType\":\"Int\"}]}", "Expected 1 schema arguments for Array but found 2.")]
+    [InlineData("{\"SchemaType\":\"NullableTuple2\",\"SchemaArguments\":[{\"SchemaType\":\"Int\"}]}", "Expected 2 schema arguments for NullableTuple2 but found 1.")]
+    public void InvalidSchemaArgumentsAreRejected(string schemaJson, string expectedMessage)
+    {
+        var json = $"{{\"schema\":{schemaJson},\"body\":[]}}";
+
+        var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.JsonToBon(json));
+
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    [Fact]
+    public void SchemaWithMaximumDepth()
+    {
+        const int Depth = 100;
+        var bytes = Enumerable.Repeat((byte)SchemaType.Array, Depth - 1).Append((byte)SchemaType.Int).Append((byte)0).ToArray();
+
+        var json = BonSerializer.BonToJson(bytes);
+
+        Assert.Equal(bytes, BonSerializer.JsonToBon(json));
+
+        var tooDeep = json.Replace("{\"SchemaType\":\"Int\"}", "{\"SchemaType\":\"Array\",\"SchemaArguments\":[{\"SchemaType\":\"Int\"}]}");
+        Assert.Throws<InvalidOperationException>(() => BonSerializer.JsonToBon(tooDeep));
+    }
+
     private void Run<T>(T value)
     {
         var expectedJson = JsonSerializer.Serialize(value);

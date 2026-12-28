@@ -11,6 +11,8 @@ internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
+        // Every array or tuple inside another one adds an object and an array.
+        MaxDepth = 2 * LayoutReader.MaxSchemaDepth,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter<SchemaType>() }
     };
@@ -29,9 +31,23 @@ internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
             return Schema.GetNativeSchema(serializableSchema.SchemaType);
         }
 
-        var schemaArguments = serializableSchema.SchemaArguments?.Select(Convert).ToArray();
+        var schemaArguments = GetSchemaArguments(serializableSchema);
         var members = GetMembers(serializableSchema);
         return Schema.Create(serializableSchema.SchemaType, schemaArguments, serializableSchema.LayoutId ?? 0, members);
+    }
+
+    private Schema[] GetSchemaArguments(SerializableSchema serializableSchema)
+    {
+        var schemaType = serializableSchema.SchemaType;
+        var schemaArguments = serializableSchema.SchemaArguments ?? [];
+        var expectedCount = schemaType.GetSchemaArgumentsCount();
+
+        if (schemaArguments.Count != expectedCount)
+        {
+            throw new InvalidOperationException($"Expected {expectedCount} schema arguments for {schemaType} but found {schemaArguments.Count}.");
+        }
+
+        return schemaArguments.Select(Convert).ToArray();
     }
 
     private IReadOnlyList<SchemaMember> GetMembers(SerializableSchema serializableSchema)

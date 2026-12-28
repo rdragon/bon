@@ -373,6 +373,17 @@ internal static partial class ExtensionMethods
 
     public static bool IsNullable(this SchemaType schemaType) => (schemaType.GetSchemaFlags() & SchemaFlags.IsNullable) != 0;
 
+    public static int GetSchemaArgumentsCount(this SchemaType schemaType)
+    {
+        return schemaType switch
+        {
+            SchemaType.Array => 1,
+            SchemaType.Tuple2 or SchemaType.NullableTuple2 => 2,
+            SchemaType.Tuple3 or SchemaType.NullableTuple3 => 3,
+            _ => 0,
+        };
+    }
+
     public static bool IsCustomSchema(this SchemaType schemaType) => (schemaType.GetSchemaFlags() & SchemaFlags.IsCustom) != 0;
 
     public static bool IsNativeSchema(this SchemaType schemaType) => (schemaType.GetSchemaFlags() & SchemaFlags.IsNative) != 0;

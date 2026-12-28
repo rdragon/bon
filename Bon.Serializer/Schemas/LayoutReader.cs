@@ -119,7 +119,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
 
     private IReadOnlyList<Schema> ReadSchemaArguments(SchemaType schemaType, int depth)
     {
-        var schemaArguments = new Schema[GetSchemaArgumentsCount(schemaType)];
+        var schemaArguments = new Schema[schemaType.GetSchemaArgumentsCount()];
 
         for (int i = 0; i < schemaArguments.Length; i++)
         {
@@ -152,16 +152,5 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
         }
 
         return schemaType;
-    }
-
-    private static int GetSchemaArgumentsCount(SchemaType schemaType)
-    {
-        return schemaType switch
-        {
-            SchemaType.Array => 1,
-            SchemaType.Tuple2 or SchemaType.NullableTuple2 => 2,
-            SchemaType.Tuple3 or SchemaType.NullableTuple3 => 3,
-            _ => 0,
-        };
     }
 }
