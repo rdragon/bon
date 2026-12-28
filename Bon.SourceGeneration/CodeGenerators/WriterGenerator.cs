@@ -79,7 +79,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                     AddWriteMethod(dictionaryDefinition, id);
                     break;
 
-                case ITupleDefinition tupleDefinition:
+                case TupleDefinition tupleDefinition:
                     AddWriteMethod(tupleDefinition, id);
                     break;
 
@@ -309,7 +309,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             AddMethod(method);
         }
 
-        private void AddWriteMethod(ITupleDefinition definition, int id)
+        private void AddWriteMethod(TupleDefinition definition, int id)
         {
             // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
 

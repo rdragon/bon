@@ -5,8 +5,6 @@ namespace Bon.SourceGeneration.CodeGenerators
 {
     internal sealed class CodeGenerator
     {
-        public Dictionary<string, string> FactoryMethods { get; } = new Dictionary<string, string>();
-
         private readonly List<string> _class = new List<string>();
         private readonly List<string> _runMethod = new List<string>();
         private readonly Dictionary<string, int> _definitionIds = new Dictionary<string, int>();
@@ -119,11 +117,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             EndClass();
 
             return _class;
-        }
-
-        public string TryGetFactoryMethod(IDefinition definition)
-        {
-            return FactoryMethods.TryGetValue(definition.TypeNonNullable, out var factoryMethod) ? factoryMethod : null;
         }
 
         public int GetId(IDefinition definition) => GetId(definition.Type);

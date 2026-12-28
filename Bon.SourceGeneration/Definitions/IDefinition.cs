@@ -81,8 +81,6 @@ namespace Bon.SourceGeneration.Definitions
         IDefinition Definition { get; }
     }
 
-    internal interface ITupleDefinition : IDefinition { };
-
     /// <summary>
     /// Defines an equality and hash code method that keep track of ancestors to prevent infinite recursion.
     /// </summary>

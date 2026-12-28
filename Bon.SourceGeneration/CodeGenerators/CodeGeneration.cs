@@ -13,7 +13,6 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             DebugOutput.PrintDefinitions(foundDefinitions, "foundDefinitions.txt");
             var codeGenerator = new CodeGenerator(contextClass);
-            var factoryMethodGenerator = new FactoryMethodGenerator(codeGenerator);
             var schemaGenerator = new SchemaGenerator(codeGenerator);
             var writerGenerator = new WriterGenerator(codeGenerator);
             var readerGenerator = new ReaderGenerator(codeGenerator);
@@ -23,7 +22,6 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var definitions = GetGeneratedOnlyDefinitions(foundDefinitions, new HashSet<string>()).ToArray();
             DebugOutput.PrintDefinitions(definitions.Cast<IDefinition>(), "generatedOnlyDefinitions.txt");
-            factoryMethodGenerator.Run(definitions.OfType<RecordDefinition>());
             schemaGenerator.Run(definitions);
             writerGenerator.Run(definitions);
             readerGenerator.Run(definitions);

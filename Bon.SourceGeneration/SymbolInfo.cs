@@ -46,16 +46,10 @@ namespace Bon.SourceGeneration
             }
         }
 
-        public DictionaryType? TryGetDictionaryType()
-        {
-            switch (FullName)
-            {
-                case "System.Collections.Generic.Dictionary`2": return DictionaryType.Dictionary;
-                case "System.Collections.Generic.IDictionary`2": return DictionaryType.IDictionary;
-                case "System.Collections.Generic.IReadOnlyDictionary`2": return DictionaryType.IReadOnlyDictionary;
-                default: return null;
-            }
-        }
+        public bool IsDictionary =>
+            FullName == "System.Collections.Generic.Dictionary`2" ||
+            FullName == "System.Collections.Generic.IDictionary`2" ||
+            FullName == "System.Collections.Generic.IReadOnlyDictionary`2";
 
         public ITypeSymbol TryGetEnumUnderlyingSymbol()
         {

@@ -1,5 +1,4 @@
-﻿using Bon.SourceGeneration.CodeGenerators;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 
 namespace Bon.SourceGeneration.Definitions
@@ -27,7 +26,7 @@ namespace Bon.SourceGeneration.Definitions
 
         /// <summary>
         /// Whether this type has a constructor with for each member a parameter.
-        /// If false then a factory method will be generated.
+        /// If false then the empty constructor is called and the members are set.
         /// </summary>
         public bool HasValidConstructor
         {
@@ -121,17 +120,12 @@ namespace Bon.SourceGeneration.Definitions
         /// Returns the expression that creates an instance from the variables arg0, arg1, etc.
         /// These variables are numbered by <see cref="Member.ConstructorIndex"/>.
         /// </summary>
-        public string GetConstructorCall(CodeGenerator generator)
+        public string GetConstructorCall()
         {
-            var arguments = string.Join(", ", Enumerable.Range(0, Members.Count).Select(i => $"arg{i}"));
-
-            if (generator.TryGetFactoryMethod(this) is string factoryMethod)
-            {
-                return $"{factoryMethod}({arguments})";
-            }
+            var arguments = HasValidConstructor ? string.Join(", ", Enumerable.Range(0, Members.Count).Select(i => $"arg{i}")) : "";
 
             var assignments = Members
-                .Where(member => member.RequiresInitializer)
+                .Where(member => member.RequiresInitializer || !HasValidConstructor && !member.IsVirtual)
                 .Select(member => $"{member.Identifier} = arg{member.ConstructorIndex}")
                 .ToArray();
 

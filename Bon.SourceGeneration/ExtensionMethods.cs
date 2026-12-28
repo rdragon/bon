@@ -27,11 +27,6 @@ namespace Bon.SourceGeneration
             lines.Add("");
         }
 
-        /// <summary>
-        /// Returns "true" or "false".
-        /// </summary>
-        public static string ToStringLower(this bool b) => b ? "true" : "false";
-
         public static SymbolInfo GetSymbolInfo(this ITypeSymbol symbol)
         {
             var type = GetTypeName(symbol);
@@ -143,17 +138,6 @@ namespace Bon.SourceGeneration
         /// </summary>
         public static string EscapeKeyword(this string name) =>
             SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
-
-        public static void RequireAll<T>(this IEnumerable<T> enumerable, Func<T, bool> condition)
-        {
-            foreach (var item in enumerable)
-            {
-                if (!condition(item))
-                {
-                    throw new InvalidOperationException($"Element '{item}' does not satisfy the condition.");
-                }
-            }
-        }
 
         public static bool TryGetFirst<T>(this IEnumerable<T> enumerable, out T first)
         {

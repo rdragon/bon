@@ -2,6 +2,7 @@
 using Microsoft.CodeAnalysis;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Bon.SourceGeneration.Definitions.Factories
 {
@@ -95,8 +96,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 NativeDefinition.TryGetNativeDefinition(symbolInfo.Type) ??
                 TryGetEnumDefinition(symbolInfo) ??
                 TryGetDictionaryDefinition(symbolInfo) ??
-                TryGetTuple2Definition(symbolInfo) ??
-                TryGetTuple3Definition(symbolInfo) ??
+                TryGetTupleDefinition(symbolInfo) ??
                 _unionDefinitionFactory.TryGetUnionDefinition(symbolInfo) ??
                 GetRecordDefinition(symbolInfo);
         }
@@ -125,7 +125,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
         private IDefinition TryGetDictionaryDefinition(SymbolInfo symbolInfo)
         {
-            if (!(symbolInfo.TryGetDictionaryType() is DictionaryType dictionaryType))
+            if (!symbolInfo.IsDictionary)
             {
                 return null;
             }
@@ -136,42 +136,21 @@ namespace Bon.SourceGeneration.Definitions.Factories
             return new DictionaryDefinition(
                 symbolInfo.Type,
                 keyDefinition,
-                valueDefinition,
-                dictionaryType);
+                valueDefinition);
         }
 
-        private IDefinition TryGetTuple2Definition(SymbolInfo symbolInfo)
+        private IDefinition TryGetTupleDefinition(SymbolInfo symbolInfo)
         {
-            if (symbolInfo.FullName != "System.ValueTuple`2")
+            SchemaType schemaType;
+
+            switch (symbolInfo.FullName)
             {
-                return null;
+                case "System.ValueTuple`2": schemaType = symbolInfo.IsNullable ? SchemaType.NullableTuple2 : SchemaType.Tuple2; break;
+                case "System.ValueTuple`3": schemaType = symbolInfo.IsNullable ? SchemaType.NullableTuple3 : SchemaType.Tuple3; break;
+                default: return null;
             }
 
-            var item1Definition = GetDefinition(symbolInfo.TypeArguments[0]);
-            var item2Definition = GetDefinition(symbolInfo.TypeArguments[1]);
-            var schemaType = symbolInfo.IsNullable ? SchemaType.NullableTuple2 : SchemaType.Tuple2;
-
-            return new Tuple2Definition(symbolInfo.Type, schemaType, item1Definition, item2Definition);
-        }
-
-        private IDefinition TryGetTuple3Definition(SymbolInfo symbolInfo)
-        {
-            if (symbolInfo.FullName != "System.ValueTuple`3")
-            {
-                return null;
-            }
-
-            var item1Definition = GetDefinition(symbolInfo.TypeArguments[0]);
-            var item2Definition = GetDefinition(symbolInfo.TypeArguments[1]);
-            var item3Definition = GetDefinition(symbolInfo.TypeArguments[2]);
-            var schemaType = symbolInfo.IsNullable ? SchemaType.NullableTuple3 : SchemaType.Tuple3;
-
-            return new Tuple3Definition(
-                symbolInfo.Type,
-                schemaType,
-                item1Definition,
-                item2Definition,
-                item3Definition);
+            return new TupleDefinition(symbolInfo.Type, schemaType, symbolInfo.TypeArguments.Select(GetDefinition).ToArray());
         }
 
         private IDefinition TryGetEnumDefinition(SymbolInfo symbolInfo)

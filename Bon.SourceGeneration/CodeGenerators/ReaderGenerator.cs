@@ -86,7 +86,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                     AddReadMethod(dictionaryDefinition, id);
                     break;
 
-                case ITupleDefinition tupleDefinition:
+                case TupleDefinition tupleDefinition:
                     AddReadMethod(tupleDefinition, id);
                     break;
 
@@ -183,7 +183,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             ReadValues(method, definition.Members.Select(member => ($"arg{member.ConstructorIndex}", member.Definition)).ToArray());
 
             method.AddEmptyLine();
-            method.Add($"{result} = {definition.GetConstructorCall(_codeGenerator)};");
+            method.Add($"{result} = {definition.GetConstructorCall()};");
 
             if (definition.HasOnDeserialized)
             {
@@ -331,7 +331,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             AddMethod(method);
         }
 
-        private void AddReadMethod(ITupleDefinition definition, int id)
+        private void AddReadMethod(TupleDefinition definition, int id)
         {
             var method = StartReadMethod(id, definition);
 

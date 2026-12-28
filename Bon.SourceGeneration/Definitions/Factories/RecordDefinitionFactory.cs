@@ -481,7 +481,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                     symbol);
             }
 
-            SetConstructorIndicesForFactoryMethod(members, symbol);
+            SetConstructorIndicesForSetters(members, symbol);
 
             return false;
         }
@@ -581,7 +581,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
             return member != null;
         }
 
-        private static void SetConstructorIndicesForFactoryMethod(IReadOnlyList<Member> members, ISymbol symbol)
+        private static void SetConstructorIndicesForSetters(IReadOnlyList<Member> members, ISymbol symbol)
         {
             var counter = 0;
 
