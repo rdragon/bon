@@ -87,10 +87,9 @@ public static class NativeSerializer
     {
         if (value is Guid guid)
         {
-            Span<byte> bytes = stackalloc byte[16];
-            guid.TryWriteBytes(bytes);
-            IntSerializer.Write(writer, bytes.Length);
-            writer.Write(bytes);
+            var bytes = writer.Take(17);
+            bytes[0] = 16; // The number of bytes, see WholeNumberSerializer.
+            guid.TryWriteBytes(bytes[1..]);
         }
         else
         {

@@ -161,6 +161,9 @@ public class CoreBenchmarks
     public Stream WriteNestedArrays() => Write(_products);
 
     [Benchmark]
+    public Stream WriteGuids() => Write(_guids);
+
+    [Benchmark]
     public Stream WriteDecimals() => Write(_decimals);
 
     private Stream Write<T>(T value)
