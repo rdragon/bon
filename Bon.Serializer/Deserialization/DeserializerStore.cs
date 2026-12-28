@@ -28,11 +28,6 @@ internal sealed partial class DeserializerStore : IUseReflection
     private readonly Dictionary<(Schema SourceSchema, Type TargetType), Delegate> _elementsReaders = [];
 
     /// <summary>
-    /// Provides easy access to the skipper for each native schema type.
-    /// </summary>
-    private readonly Dictionary<SchemaType, Action<BonInput>> _nativeSkippers = [];
-
-    /// <summary>
     /// Contains for each member of each record and union the type of the member.
     /// For each <see cref="BonDerivedTypeAttribute"/> and <see cref="BonMemberAttribute"/> there is one entry in this dictionary.
     /// This dictionary becomes read-only after the source generation context has run.
@@ -43,7 +38,7 @@ internal sealed partial class DeserializerStore : IUseReflection
     public DeserializerStore(SchemaStore schemaStore)
     {
         _schemaStore = schemaStore;
-        _skipperStore = new(this);
+        _skipperStore = new();
         _recordDeserializer = new(this, _skipperStore);
         _unionDeserializer = new(this);
         _collectionDeserializer = new(this);
@@ -55,15 +50,11 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
     /// </summary>
-    public Read<T> GetDeserializer<T>(Schema sourceSchema)
-    {
-        return (Read<T>)_deserializers.GetOrAdd((sourceSchema, typeof(T)), CreateMethod, this);
-
-        static Read<T> CreateMethod((Schema SourceSchema, Type TargetType) tuple, DeserializerStore store)
-        {
-            return (Read<T>)store.CreateDeserializer<T>(tuple.SourceSchema);
-        }
-    }
+    public Read<T> GetDeserializer<T>(Schema sourceSchema) =>
+        (Read<T>)_deserializers.GetOrAdd(
+            (sourceSchema, typeof(T)),
+            static (key, store) => store.CreateDeserializer<T>(key.SourceSchema),
+            this);
 
     /// <summary>
     /// Returns a method that reads multiple values at once.
@@ -75,23 +66,11 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
     /// </summary>
-    public Delegate GetDeserializer(Schema sourceSchema, Type targetType)
-    {
-        return _deserializers.GetOrAdd((sourceSchema, targetType), CreateMethod, this);
-
-        static Delegate CreateMethod((Schema SourceSchema, Type TargetType) tuple, DeserializerStore store)
-        {
-            return store.CreateDeserializerSlow(tuple.SourceSchema, tuple.TargetType);
-        }
-    }
-
-    /// <summary>
-    /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
-    /// </summary>
-    private Delegate CreateDeserializerSlow(Schema sourceSchema, Type targetType)
-    {
-        return this.CallPrivateMethod(nameof(CreateDeserializer), [targetType], sourceSchema);
-    }
+    public Delegate GetDeserializer(Schema sourceSchema, Type targetType) =>
+        _deserializers.GetOrAdd(
+            (sourceSchema, targetType),
+            static (key, store) => store.CallPrivateMethod(nameof(CreateDeserializer), [key.TargetType], key.SourceSchema),
+            this);
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
@@ -137,11 +116,6 @@ internal sealed partial class DeserializerStore : IUseReflection
             return default;
         };
     }
-
-    /// <summary>
-    /// Returns a method that skips the binary data formatted according to the provided schema type.
-    /// </summary>
-    public Action<BonInput> GetNativeSkipper(SchemaType schemaType) => _nativeSkippers[schemaType];
 
     public int DeserializerCount => _deserializers.Count;
 

@@ -285,13 +285,9 @@ namespace Bon.SourceGeneration.CodeGenerators
             {
                 method.Add($"values[i] = {Read(definition.ElementDefinition)};");
             }
-            else if (definition.ReadCollectionType == ReadCollectionType.List || definition.ReadCollectionType == ReadCollectionType.HashSet)
-            {
-                method.Add($"values.Add({Read(definition.ElementDefinition)});");
-            }
             else
             {
-                throw new InvalidOperationException();
+                method.Add($"values.Add({Read(definition.ElementDefinition)});");
             }
 
             method.Add("}");

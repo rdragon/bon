@@ -191,13 +191,6 @@ internal static partial class ExtensionMethods
         return (Delegate)method.MakeGenericMethod(typeArguments).InvokeUnwrapped(instance, arguments)!;
     }
 
-    public static MethodInfo GetPrivateStaticMethod(this Type type, string methodName)
-    {
-        return
-            type.GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static) ??
-            throw new ArgumentException($"Method not found.", methodName);
-    }
-
     /// <summary>
     /// Invokes the method without wrapping the exceptions it throws in a <see cref="TargetInvocationException"/>.
     /// </summary>
@@ -206,10 +199,11 @@ internal static partial class ExtensionMethods
 
     public static T CallPrivateStaticMethod<T>(this Type type, string methodName, Type[] typeArguments)
     {
-        return (T)type
-            .GetPrivateStaticMethod(methodName)
-            .MakeGenericMethod(typeArguments)
-            .InvokeUnwrapped(null, null)!;
+        var method =
+            type.GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static) ??
+            throw new ArgumentException($"Method not found.", methodName);
+
+        return (T)method.MakeGenericMethod(typeArguments).InvokeUnwrapped(null, null)!;
     }
 
     public static JsonNode GetPropertyValue(this JsonObject jsonObject, string propertyName)

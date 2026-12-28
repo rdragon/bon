@@ -1,8 +1,13 @@
 ﻿namespace Bon.Serializer.Deserialization;
 
-internal sealed class SkipperStore(DeserializerStore deserializerStore)
+internal sealed class SkipperStore
 {
     private const byte NULL = NativeSerializer.NULL;
+
+    /// <summary>
+    /// Contains for each native schema type a method that skips a value.
+    /// </summary>
+    public Dictionary<SchemaType, Action<BonInput>> NativeSkippers { get; } = [];
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the schema and throws away the result.
@@ -12,7 +17,7 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore)
         return schema switch
         {
             { IsArray: true } => GetArraySkipper(schema),
-            { IsNative: true } => GetNativeSkipper(schema),
+            { IsNative: true } => NativeSkippers[schema.SchemaType],
             { IsUnion: true } => GetUnionSkipper(schema),
             _ => GetRecordLikeSkipper(schema),
         };
@@ -35,8 +40,6 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore)
             }
         };
     }
-
-    private Action<BonInput> GetNativeSkipper(Schema schema) => deserializerStore.GetNativeSkipper(schema.SchemaType);
 
     // For a tuple or record.
     private Action<BonInput> GetRecordLikeSkipper(Schema schema)

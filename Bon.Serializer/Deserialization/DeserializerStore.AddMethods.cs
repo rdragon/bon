@@ -58,7 +58,7 @@ partial class DeserializerStore
     private void AddNativeReader<T>(Schema sourceSchema, Read<T> reader)
     {
         _deserializers[(sourceSchema, typeof(T))] = reader;
-        _nativeSkippers[sourceSchema.SchemaType] = SkipValue;
+        _skipperStore.NativeSkippers[sourceSchema.SchemaType] = SkipValue;
 
         void SkipValue(BonInput input) => reader(input);
     }

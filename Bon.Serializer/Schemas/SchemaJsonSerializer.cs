@@ -9,7 +9,11 @@ namespace Bon.Serializer.Schemas;
 /// </summary>
 internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
 {
-    private static JsonSerializerOptions? _options;
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter<SchemaType>() }
+    };
 
     public static JsonNode? Write(Schema schema) => JsonSerializer.SerializeToNode(Convert(schema), Options);
 
@@ -47,12 +51,6 @@ internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
 
         return new SerializableSchema(schema.SchemaType, schemaArguments, layoutId);
     }
-
-    private static JsonSerializerOptions Options => _options ??= new JsonSerializerOptions
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter<SchemaType>() }
-    };
 
     // A class that can be serialized to JSON without a custom converter.
     public sealed record class SerializableSchema(

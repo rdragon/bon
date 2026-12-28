@@ -85,7 +85,7 @@ public static class WholeNumberSerializer
         };
     }
 
-    public static long? ReadSigned(this BonReader reader) => ConvertToSigned(Read(reader));
+    public static long? ReadSigned(BonReader reader) => ConvertToSigned(Read(reader));
 
     // The ZigZag encoding, see https://protobuf.dev/programming-guides/encoding/.
     private static ulong ConvertToUnsigned(long value) => (ulong)((value << 1) ^ (value >> 63));

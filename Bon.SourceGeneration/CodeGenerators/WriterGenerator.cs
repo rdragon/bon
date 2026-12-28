@@ -228,16 +228,15 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             var values = "values";
-            var collectionType = definition.CollectionType;
 
-            if (collectionType == CollectionType.IEnumerable)
+            if (definition.CollectionType == CollectionType.IEnumerable)
             {
                 method.Add("var array = values.ToArray();");
                 values = "array";
-                collectionType = CollectionType.Array;
             }
 
-            method.Add($"var count = {values}.{GetCountMemberName(collectionType)};");
+            var countMember = definition.CollectionType == CollectionType.List ? "Count" : "Length";
+            method.Add($"var count = {values}.{countMember};");
             method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
 
             method.Add("for (var i = 0; i < count; i++)");
@@ -325,21 +324,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             method.Add("{");
             method.Add($"throw new global::System.InvalidOperationException(\"{kind} was modified.\");");
             method.Add("}");
-        }
-
-        private static string GetCountMemberName(CollectionType collectionType)
-        {
-            if (collectionType == CollectionType.Array)
-            {
-                return "Length";
-            }
-
-            if (collectionType == CollectionType.List)
-            {
-                return "Count";
-            }
-
-            throw new ArgumentOutOfRangeException(nameof(collectionType), collectionType, null);
         }
 
         private static List<string> StartWriteMethod(int id, IDefinition definition, string parameterName) =>
