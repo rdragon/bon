@@ -5,6 +5,7 @@
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <Title>$(AssemblyName)</Title>
     <Authors>rdragon</Authors>
+    <Description>The source generator that the Bon package uses to generate serialization code.</Description>
     <Version>1.0.19</Version>
   </PropertyGroup>
 

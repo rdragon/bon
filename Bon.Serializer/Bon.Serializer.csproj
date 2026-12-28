@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <Title>$(AssemblyName)</Title>
     <Authors>rdragon</Authors>
+    <Description>The library that the Bon package uses to serialize and deserialize values.</Description>
     <Version>1.0.19</Version>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
   </PropertyGroup>
