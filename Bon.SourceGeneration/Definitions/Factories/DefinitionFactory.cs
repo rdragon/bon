@@ -145,6 +145,10 @@ namespace Bon.SourceGeneration.Definitions.Factories
             var recordDefinition = _recordDefinitionFactory.GetRecordDefinitionWithoutMembers(symbolInfo);
 
             Add(recordDefinition);
+            // The depth of this recursion can be as large as the longest chain of types that refer to each other. A chain of roughly 700 types
+            // causes a stack overflow, which terminates the compiler or IDE. The recursion in the code generators and in the comparison of
+            // definitions has the same limitation. This is accepted, because such a chain is very rare, no data can be lost, and avoiding
+            // the recursion would make all of that code more complex.
             _recordDefinitionFactory.AddMembers(recordDefinition, symbolInfo.GetNamedTypeSymbol());
 
             return recordDefinition;
