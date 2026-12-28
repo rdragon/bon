@@ -1,0 +1,124 @@
+using Bon.Benchmarks.Deserialization.Benchmarks;
+
+namespace Bon.Benchmarks.Comparison;
+
+/// <summary>
+/// A small set of benchmarks that together cover the code that matters most for the performance.
+/// They are used by <see cref="CompareCommand"/>, which requires that every benchmark returns an object.
+/// 
+/// The collections have 1000 elements. With many more elements the garbage collector dominates the results and makes them unreliable.
+/// </summary>
+[MemoryDiagnoser]
+public class CoreBenchmarks
+{
+    private const int N = 1000;
+
+    private readonly Random _random = new(1);
+    private readonly MemoryStream _output = new();
+    private BonSerializer _serializer = null!;
+    private Product[] _products = null!;
+
+    private MemoryStream _personData = null!;
+    private MemoryStream _intsData = null!;
+    private MemoryStream _stringsData = null!;
+    private MemoryStream _structsData = null!;
+    private MemoryStream _objectsData = null!;
+    private MemoryStream _productsData = null!;
+    private MemoryStream _dictionaryData = null!;
+    private MemoryStream _shapesData = null!;
+    private MemoryStream _oldItemsData = null!;
+
+    [GlobalSetup]
+    public async Task Setup()
+    {
+        _serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new InMemoryLayoutFile());
+        _products = N.CreateValues(CreateProduct);
+
+        _personData = Serialize(new Person(CreateString(), CreateString(), DateTime.UnixEpoch, DateTime.UnixEpoch, _random.Next(), _random.Next()));
+        _intsData = Serialize(N.CreateValues(_random.Next));
+        _stringsData = Serialize(N.CreateValues(CreateString));
+        _structsData = Serialize(N.CreateValues(CreateStruct));
+        _objectsData = Serialize(N.CreateValues(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() }));
+        _productsData = Serialize(_products);
+        _dictionaryData = Serialize(Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()));
+        _shapesData = Serialize(N.CreateValues(CreateShape));
+        _oldItemsData = Serialize(N.CreateValues(() => new OldItem { A = _random.Next(), B = _random.Next() }));
+    }
+
+    /// <summary>
+    /// The only benchmark in which the fixed costs of a message, such as finding the deserializer, are visible.
+    /// </summary>
+    [Benchmark]
+    public Person ReadSingleObject() => Deserialize<Person>(_personData);
+
+    [Benchmark]
+    public int[] ReadInts() => Deserialize<int[]>(_intsData);
+
+    [Benchmark]
+    public string[] ReadStrings() => Deserialize<string[]>(_stringsData);
+
+    [Benchmark]
+    public NumberStruct[] ReadStructs() => Deserialize<NumberStruct[]>(_structsData);
+
+    [Benchmark]
+    public WithTwoInts[] ReadObjects() => Deserialize<WithTwoInts[]>(_objectsData);
+
+    [Benchmark]
+    public Product[] ReadNestedArrays() => Deserialize<Product[]>(_productsData);
+
+    [Benchmark]
+    public Dictionary<int, int> ReadDictionary() => Deserialize<Dictionary<int, int>>(_dictionaryData);
+
+    [Benchmark]
+    public IShape[] ReadUnions() => Deserialize<IShape[]>(_shapesData);
+
+    [Benchmark]
+    public SameItem[] ReadOtherSchema() => Deserialize<SameItem[]>(_oldItemsData);
+
+    [Benchmark]
+    public Stream WriteNestedArrays()
+    {
+        _output.Position = 0;
+        _serializer.Serialize(_output, _products);
+
+        return _output;
+    }
+
+    private MemoryStream Serialize<T>(T value)
+    {
+        var stream = new MemoryStream();
+        _serializer.Serialize(stream, value);
+
+        return stream;
+    }
+
+    private T Deserialize<T>(MemoryStream stream)
+    {
+        stream.Position = 0;
+        return _serializer.Deserialize<T>(stream)!;
+    }
+
+    private string CreateString() => new('a', _random.Next(1, 20));
+
+    private NumberStruct CreateStruct() =>
+        new(_random.NextInt64(), _random.Next(), (short)_random.Next(), (byte)_random.Next(), _random.Next(2) == 0);
+
+    private Product CreateProduct() => new(
+        _random.Next(),
+        _random.Next(1, 10).CreateValues(_random.Next),
+        _random.Next(1, 10).CreateValues(() => new Feature(_random.Next(), _random.NextSingle())));
+
+    private IShape CreateShape() =>
+        _random.Next(2) == 0 ? new Circle(_random.Next()) : new Rectangle(_random.Next(), _random.Next());
+}
+
+[BonObject]
+[BonDerivedType(1, typeof(Circle))]
+[BonDerivedType(2, typeof(Rectangle))]
+public interface IShape;
+
+[BonObject]
+public sealed record class Circle([property: BonMember(1)] int Radius) : IShape;
+
+[BonObject]
+public sealed record class Rectangle([property: BonMember(1)] int Width, [property: BonMember(2)] int Height) : IShape;

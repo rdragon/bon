@@ -1,0 +1,88 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+
+namespace Bon.Benchmarks.Comparison;
+
+/// <summary>
+/// Measures all <see cref="CoreBenchmarks"/> once in the current process and writes the results to the console.
+/// Is started many times by <see cref="CompareCommand"/>.
+/// </summary>
+internal static class MeasureCommand
+{
+    private static readonly TimeSpan WarmupTime = TimeSpan.FromMilliseconds(1400);
+    private static readonly TimeSpan BatchTime = TimeSpan.FromMilliseconds(5);
+    private const int BatchCount = 10;
+
+    public static async Task Run()
+    {
+        Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
+
+        var instance = new CoreBenchmarks();
+        await instance.Setup();
+
+        var benchmarks = typeof(CoreBenchmarks).GetMethods()
+            .Where(method => method.IsDefined(typeof(BenchmarkAttribute)))
+            .Select(method => (method.Name, Run: method.CreateDelegate<Func<object>>(instance)))
+            .ToArray();
+
+        // The runtime needs some time to replace the code by its final optimized version. This happens in the background, so
+        // it takes the least time if all benchmarks are warmed up together.
+        for (var start = Stopwatch.GetTimestamp(); Stopwatch.GetElapsedTime(start) < WarmupTime;)
+        {
+            foreach (var (_, run) in benchmarks)
+            {
+                RunBatch(run, 10);
+            }
+        }
+
+        foreach (var (name, run) in benchmarks)
+        {
+            var (nanoseconds, bytes) = Measure(run);
+            Console.WriteLine(new Measurement(name, nanoseconds, bytes));
+        }
+    }
+
+    private static (double Nanoseconds, long Bytes) Measure(Func<object> run)
+    {
+        var count = 10;
+
+        while (RunBatch(run, count) < BatchTime)
+        {
+            count *= 2;
+        }
+
+        GC.Collect();
+        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+        RunBatch(run, count);
+        var bytes = (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / count;
+
+        // The median ignores batches that were interrupted by something else on the machine.
+        var batches = Enumerable.Range(0, BatchCount).Select(_ => RunBatch(run, count).TotalNanoseconds / count).ToArray();
+
+        return (batches.Median(), bytes);
+    }
+
+    private static TimeSpan RunBatch(Func<object> run, int count)
+    {
+        var start = Stopwatch.GetTimestamp();
+
+        for (var i = 0; i < count; i++)
+        {
+            run();
+        }
+
+        return Stopwatch.GetElapsedTime(start);
+    }
+}
+
+internal readonly record struct Measurement(string Name, double Nanoseconds, long Bytes)
+{
+    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Name} {Nanoseconds} {Bytes}");
+
+    public static Measurement Parse(string line)
+    {
+        var parts = line.Split(' ');
+        return new(parts[0], double.Parse(parts[1], CultureInfo.InvariantCulture), long.Parse(parts[2], CultureInfo.InvariantCulture));
+    }
+}

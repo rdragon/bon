@@ -1,4 +1,5 @@
-﻿using Bon.Benchmarks.Deserialization;
+﻿using Bon.Benchmarks.Comparison;
+using Bon.Benchmarks.Deserialization;
 using Bon.Benchmarks.Deserialization.Benchmarks;
 using Bon.Benchmarks.NumberBenchmarks;
 
@@ -11,4 +12,10 @@ using Bon.Benchmarks.NumberBenchmarks;
 //await OutputSizeMeasurer.Measure("ArrayOfProduct", () => new DeserializeArrayOfProduct { N = 100_000 });
 //await OutputSizeMeasurer.Measure("ArrayOfPerson", () => new DeserializeArrayOfPerson { N = 100_000 });
 
-BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
+switch (args)
+{
+    case ["compare"]: await CompareCommand.Run("HEAD"); break;
+    case ["compare", var commit]: await CompareCommand.Run(commit); break;
+    case ["measure"]: await MeasureCommand.Run(); break;
+    default: BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args); break;
+}
