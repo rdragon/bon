@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Bon.Serializer.Test.BonSerialization;
 
 /// <summary>
@@ -21,6 +23,31 @@ public sealed class StreamTest : BonSerializerTestBase
     [Theory, MemberData(nameof(StreamKinds))] public void ReadDecimals(string kind) => Check(kind, Longs.Select(x => x / 7m).ToArray());
     [Theory, MemberData(nameof(StreamKinds))] public void ReadInt(string kind) => Check(kind, 12345);
     [Theory, MemberData(nameof(StreamKinds))] public void ReadClass(string kind) => Check(kind, new WithByteArray(Bytes), x => x.Values);
+
+    [Theory, MemberData(nameof(StreamKinds))]
+    public void ReadNumbers(string kind)
+    {
+        CheckNumbers<byte>(kind);
+        CheckNumbers<sbyte>(kind);
+        CheckNumbers<short>(kind);
+        CheckNumbers<ushort>(kind);
+        CheckNumbers<int>(kind);
+        CheckNumbers<uint>(kind);
+        CheckNumbers<long>(kind);
+        CheckNumbers<ulong>(kind);
+        CheckNumbers<float>(kind);
+        CheckNumbers<double>(kind);
+    }
+
+    private void CheckNumbers<T>(string kind) where T : INumber<T>
+    {
+        var numbers = Longs.Select(T.CreateTruncating).ToArray();
+        Check(kind, numbers);
+        Check(kind, numbers.ToList());
+        Check(kind, numbers.ToHashSet());
+        Check(kind, System.Array.Empty<T>());
+        Check(kind, new List<T>());
+    }
 
     [Theory, MemberData(nameof(StreamKinds))]
     public void BonToJson(string kind)

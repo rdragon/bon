@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Bon.Serializer.Serialization;
 
@@ -76,7 +77,7 @@ public sealed class BonReader
     /// <summary>
     /// Returns false if there are certainly fewer than <paramref name="count"/> bytes left.
     /// </summary>
-    public bool CanRead(int count) => count <= BufferedCount || !(RemainingCount < count);
+    public bool CanRead(long count) => count <= BufferedCount || !(RemainingCount < count);
 
     /// <summary>
     /// Moves the position of the stream to the first byte that was not read by this reader.
@@ -118,7 +119,7 @@ public sealed class BonReader
     {
         var length = Read7BitEncodedInt();
 
-        return Encoding.UTF8.GetString(length <= _buffer.Length ? Take(length) : ReadBytes(length));
+        return Encoding.UTF8.GetString(length <= _buffer.Length ? Take(length) : ReadNumberArray<byte>(length));
     }
 
     private int Read7BitEncodedInt()
@@ -139,20 +140,71 @@ public sealed class BonReader
         throw new DeserializationFailedException("Invalid string length.");
     }
 
-    public byte[] ReadBytes(int count)
+    /// <summary>
+    /// Reads an array of numbers of type byte, sbyte, short, ushort, int, uint, long, ulong, float or double.
+    /// These have the same bytes in the message as in memory, so they can all be copied at once.
+    /// </summary>
+    public T[] ReadNumberArray<T>(int count) where T : unmanaged, INumber<T>
     {
-        if (!CanRead(count))
+        EnsureCanRead<T>(count);
+        var array = GC.AllocateUninitializedArray<T>(count);
+        ReadNumbers<T>(array);
+
+        return array;
+    }
+
+    /// <summary>
+    /// The same as <see cref="ReadNumberArray{T}"/>, but returns a list.
+    /// </summary>
+    public List<T> ReadNumberList<T>(int count) where T : unmanaged, INumber<T>
+    {
+        EnsureCanRead<T>(count);
+        var list = new List<T>(count);
+        CollectionsMarshal.SetCount(list, count);
+        ReadNumbers(CollectionsMarshal.AsSpan(list));
+
+        return list;
+    }
+
+    private void EnsureCanRead<T>(int count) where T : unmanaged
+    {
+        if (!CanRead((long)count * Unsafe.SizeOf<T>()))
         {
             ThrowEndOfStream();
         }
+    }
 
-        var bytes = new byte[count];
-        var bufferedCount = Math.Min(count, BufferedCount);
+    private void ReadNumbers<T>(Span<T> numbers) where T : unmanaged
+    {
+        // The length of a span of bytes cannot be larger than int.MaxValue, so a large array is read in parts.
+        const int MaxPartLength = 1 << 27;
+
+        while (numbers.Length > 0)
+        {
+            var part = numbers[..Math.Min(numbers.Length, MaxPartLength)];
+            var bytes = MemoryMarshal.AsBytes(part);
+            ReadExactly(bytes);
+            numbers = numbers[part.Length..];
+
+            if (!BitConverter.IsLittleEndian)
+            {
+                // Reverses the bytes of each number.
+                bytes.Reverse();
+                part.Reverse();
+            }
+        }
+    }
+
+    private void ReadExactly(Span<byte> bytes)
+    {
+        var bufferedCount = Math.Min(bytes.Length, BufferedCount);
         _buffer.AsSpan(_position, bufferedCount).CopyTo(bytes);
         _position += bufferedCount;
-        _stream.ReadExactly(bytes.AsSpan(bufferedCount));
 
-        return bytes;
+        if (bufferedCount < bytes.Length)
+        {
+            _stream.ReadExactly(bytes[bufferedCount..]);
+        }
     }
 
     /// <summary>

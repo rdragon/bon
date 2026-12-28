@@ -15,6 +15,33 @@ namespace Bon.SourceGeneration.Definitions
         /// </summary>
         public string SchemaIdentifier { get; }
 
+        /// <summary>
+        /// Whether this is a number that has the same bytes in a message as in memory.
+        /// An array or list of these numbers can be read all at once.
+        /// </summary>
+        public bool IsFixedWidthNumber
+        {
+            get
+            {
+                switch (Type)
+                {
+                    case "byte":
+                    case "sbyte":
+                    case "short":
+                    case "ushort":
+                    case "int":
+                    case "uint":
+                    case "long":
+                    case "ulong":
+                    case "float":
+                    case "double":
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        }
+
         private NativeDefinition(string type, SchemaType schemaType, bool isValueType, string schemaIdentifier) :
             base(type, schemaType, isValueType, !isValueType || type.EndsWith("?"))
         {

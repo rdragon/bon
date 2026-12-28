@@ -155,9 +155,9 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add($"if (global::Bon.Serializer.Serialization.IntSerializer.ReadCount(input.Reader) is not int count) return null;");
 
-            if (definition.ReadCollectionType == ReadCollectionType.Array && definition.ElementDefinition.Type == "byte")
+            if (definition.ElementDefinition is NativeDefinition native && native.IsFixedWidthNumber && definition.ReadCollectionType != ReadCollectionType.HashSet)
             {
-                method.Add("return global::Bon.Serializer.Serialization.NativeReader.ReadBytes(input.Reader, count);");
+                method.Add($"return input.Reader.ReadNumber{definition.ReadCollectionType}<{definition.ElementDefinition.Type}>(count);");
                 AddMethod(method);
 
                 return;

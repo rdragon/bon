@@ -27,7 +27,5 @@ public static class NativeReader
 
     public static decimal? ReadDecimal(BonReader reader) => reader.ReadByte() == NativeWriter.NULL ? null : reader.ReadDecimal();
 
-    public static byte[] ReadBytes(BonReader reader, int count) => reader.ReadBytes(count);
-
     public static Guid? ReadGuid(BonReader reader) => CollectionDeserializer.ReadByteArray(reader)?.ToGuid();
 }

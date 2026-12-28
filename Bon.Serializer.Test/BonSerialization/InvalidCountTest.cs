@@ -20,6 +20,16 @@ public sealed class InvalidCountTest : BonSerializerTestBase
 
     [Fact] public void CountOneByteTooLarge() => Fails<int[]>(Serialize(System.Array.Empty<int>()), 1);
 
+    // There is a byte for each element, but not enough bytes for each int.
+    [Fact]
+    public void FewerBytesThanElementsNeed()
+    {
+        var bytes = WithCount(Serialize(System.Array.Empty<int>()), 7).Concat(new byte[7]).ToArray();
+
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<int[]>(bytes));
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<List<int>>(bytes));
+    }
+
     [Fact]
     public void CountThatFitsIsAccepted()
     {
