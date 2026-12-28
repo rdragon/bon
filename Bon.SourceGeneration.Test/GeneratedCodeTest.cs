@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Bon.SourceGeneration.Test;
 
 /// <summary>
@@ -301,4 +303,31 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
             [BonMember(10)] public IEnumerable<DateOnly>? M10 { get; set; }
         }
         """);
+
+    /// <summary>
+    /// The minus sign of for example Swedish is not valid in C#.
+    /// </summary>
+    [Fact]
+    public void CultureHasNoEffectOnTheGeneratedCode()
+    {
+        const string code = """
+            [BonObject] public sealed record A([property: BonMember(1)] int X = -1, [property: BonMember(2)] double Y = -1.5);
+            """;
+        var expected = RequireSuccess(code).GeneratedSources["TestNamespace.Context.g.cs"];
+        var originalCulture = CultureInfo.CurrentCulture;
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "\u2212";
+        culture.NumberFormat.NumberDecimalSeparator = ",";
+
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+
+            Assert.Equal(expected, RequireSuccess(code).GeneratedSources["TestNamespace.Context.g.cs"]);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
 }

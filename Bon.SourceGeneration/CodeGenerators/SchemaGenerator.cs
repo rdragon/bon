@@ -1,5 +1,6 @@
 ﻿using Bon.SourceGeneration.Definitions;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Bon.SourceGeneration.CodeGenerators
@@ -12,6 +13,11 @@ namespace Bon.SourceGeneration.CodeGenerators
     {
         private readonly CodeGenerator _codeGenerator;
 
+        /// <summary>
+        /// Contains for the ID of each definition the index of its schema.
+        /// </summary>
+        private readonly Dictionary<int, int> _indexes = new Dictionary<int, int>();
+
         public SchemaGenerator(CodeGenerator codeGenerator)
         {
             _codeGenerator = codeGenerator;
@@ -19,23 +25,27 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         public void Run(IEnumerable<IDefinition> definitions)
         {
-            definitions = GetAllDefinitions(definitions);
+            var allDefinitions = GetAllDefinitions(definitions);
+
+            for (int i = 0; i < allDefinitions.Count; i++)
+            {
+                _indexes.Add(GetId(allDefinitions[i]), i);
+            }
 
             _codeGenerator.AddMethod(
                 "public void LoadSchemas(global::System.Action<global::System.Type, global::Bon.Serializer.Schemas.Schema> onSchemaLoaded)",
-                "{");
+                "{",
+                "// Per schema: the schema type, the layout ID, the number of members, and for each member its ID and schema.",
+                "var schemas = global::Bon.Serializer.Schemas.Schema.CreateMany([");
 
-            foreach (var definition in definitions)
+            foreach (var definition in allDefinitions)
             {
-                CreateSchema(definition);
+                AddSchema(definition);
             }
 
-            foreach (var definition in definitions)
-            {
-                UpdateSchema(definition);
-            }
+            _codeGenerator.AppendClassBody("]);", "");
 
-            foreach (var definition in definitions.OfType<IGeneratedOnlyDefinition>())
+            foreach (var definition in allDefinitions.OfType<IGeneratedOnlyDefinition>())
             {
                 PushSchema(definition);
             }
@@ -63,14 +73,29 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
         }
 
-        private void CreateSchema(IDefinition definition)
+        /// <summary>
+        /// Adds the numbers that describe the schema, see Schema.CreateMany.
+        /// </summary>
+        private void AddSchema(IDefinition definition)
         {
-            var id = GetId(definition);
-            var layoutId = GetLayoutId(definition);
+            // Schema arguments do not have an ID.
+            var members = definition is ICustomDefinition customDefinition
+                ? customDefinition.Members.Select(member => (member.Id, member.Definition)).ToArray()
+                : definition.GetInnerDefinitions().Select(argument => (Id: 0, Definition: argument)).ToArray();
 
-            _codeGenerator.AppendClassBody(
-                $"var schema{id} = global::Bon.Serializer.Schemas.Schema.Create(global::Bon.Serializer.Schemas.SchemaType.{definition.SchemaType}, layoutId: {layoutId});");
+            var numbers = new[] { (int)definition.SchemaType, GetLayoutId(definition), members.Length }
+                .Concat(members.SelectMany(member => new[] { member.Id, GetSchemaNumber(member.Definition) }))
+                // Some cultures have a minus sign that is not valid in C#.
+                .Select(number => number.ToString(CultureInfo.InvariantCulture));
+
+            _codeGenerator.AppendClassBody($"{string.Join(", ", numbers)}, // {_indexes[GetId(definition)]}: {definition.TypeForWriter}");
         }
+
+        /// <summary>
+        /// Returns minus the schema type for a native schema, and otherwise the index of the schema.
+        /// </summary>
+        private int GetSchemaNumber(IDefinition definition) =>
+            definition is NativeDefinition ? -(int)definition.SchemaType : _indexes[GetId(definition)];
 
         private int GetLayoutId(IDefinition definition)
         {
@@ -84,54 +109,10 @@ namespace Bon.SourceGeneration.CodeGenerators
             return definition is ICustomDefinition ? -_codeGenerator.GetId(definition.TypeNonNullable) : 0;
         }
 
-        private void UpdateSchema(IDefinition definition)
-        {
-            if (definition is ICustomDefinition customDefinition)
-            {
-                UpdateCustomSchema(customDefinition);
-
-                return;
-            }
-
-            var id = GetId(definition);
-            var arguments = string.Join(", ", definition.GetInnerDefinitions().Select(GetSchemaArgument));
-
-            if (arguments.Length > 0)
-            {
-                _codeGenerator.AppendClassBody(
-                    $"schema{id}.SchemaArguments = [{arguments}];");
-            }
-        }
-
-        private void UpdateCustomSchema(ICustomDefinition definition)
-        {
-            var id = GetId(definition);
-
-            var memberIds = string.Join(", ", definition.Members.Select(member => member.Id));
-            var schemas = string.Join(", ", definition.Members.Select(member => GetSchemaArgument(member.Definition)));
-
-            _codeGenerator.AppendClassBody(
-                $"schema{id}.SetMembers([{memberIds}], [{schemas}]);");
-        }
-
-        private string GetSchemaArgument(IDefinition definition)
-        {
-            if (definition is NativeDefinition nativeDefinition)
-            {
-                return nativeDefinition.SchemaIdentifier;
-            }
-
-            var id = GetId(definition);
-
-            return $"schema{id}";
-        }
-
         private void PushSchema(IDefinition definition)
         {
-            var id = GetId(definition);
-
             _codeGenerator.AppendClassBody(
-                $"onSchemaLoaded(typeof({definition.TypeForWriter}), schema{id});");
+                $"onSchemaLoaded(typeof({definition.TypeForWriter}), schemas[{_indexes[GetId(definition)]}]);");
         }
 
         private int GetId(IDefinition definition) => _codeGenerator.GetId(definition.TypeForWriter);

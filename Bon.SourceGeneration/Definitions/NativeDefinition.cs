@@ -25,12 +25,6 @@ namespace Bon.SourceGeneration.Definitions
         /// </summary>
         public bool IsFixedWidthNumber { get; }
 
-        /// <summary>
-        /// The identifier that resolves to the schema for this type.
-        /// For example, "global::Bon.Serializer.Schemas.Schema.Int".
-        /// </summary>
-        public string SchemaIdentifier => $"global::Bon.Serializer.Schemas.Schema.{SchemaType}";
-
         static NativeDefinition()
         {
             // Bookmark 659516266 (native serialization)

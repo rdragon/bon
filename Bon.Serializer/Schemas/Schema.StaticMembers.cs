@@ -19,19 +19,47 @@ partial class Schema
     }
 
     /// <summary>
-    /// Sets the members of the schema. The IDs and schemas are separate lists, because creating every <see cref="SchemaMember"/> in the
-    /// generated code would make the creation of the first serializer much slower. That code is compiled at that moment and it can be large.
+    /// Creates all schemas of the generated code. The schemas are described by numbers and not by code, because the JIT compiler would need
+    /// a lot of time for that code when the first serializer is created.
+    ///
+    /// For each schema the data contains the schema type, the layout ID, the number of members, and for each member its ID and schema.
+    /// The schema of a member is the index of a schema in the result, or minus the schema type if it is a native schema.
+    /// The schema arguments of an array or tuple are described in the same way as members, with ID 0.
     /// </summary>
-    public void SetMembers(ReadOnlySpan<int> memberIds, Schema[] schemas)
+    public static Schema[] CreateMany(ReadOnlySpan<int> data)
     {
-        var members = new SchemaMember[schemas.Length];
+        var schemas = new List<Schema>();
 
-        for (int i = 0; i < members.Length; i++)
+        for (var i = 0; i < data.Length; i += 3 + 2 * data[i + 2])
         {
-            members[i] = new SchemaMember(memberIds[i], schemas[i]);
+            schemas.Add(Create((SchemaType)data[i], layoutId: data[i + 1]));
         }
 
-        Members = members;
+        // The schemas can refer to each other, so the members are added when all schemas exist.
+        foreach (var schema in schemas)
+        {
+            var members = new SchemaMember[data[2]];
+            data = data[3..];
+
+            for (var i = 0; i < members.Length; i++)
+            {
+                var number = data[2 * i + 1];
+                members[i] = new SchemaMember(data[2 * i], number < 0 ? GetNativeSchema((SchemaType)(-number)) : schemas[number]);
+            }
+
+            data = data[(2 * members.Length)..];
+
+            if (schema.IsCustom)
+            {
+                schema.Members = members;
+            }
+            else
+            {
+                schema.SchemaArguments = Array.ConvertAll(members, member => member.Schema);
+            }
+        }
+
+        return [.. schemas];
     }
 
     public static Schema String { get; } = Create(SchemaType.String);

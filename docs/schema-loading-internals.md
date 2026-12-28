@@ -87,11 +87,24 @@ Reading is incremental. `LayoutFileConnection` remembers how many bytes it has r
 
 ### Schemas from the source generator
 
-The generated `LoadSchemas` method creates a schema for every type that the generator found, except the native ones. Not only the `[BonObject]` types: also every array, tuple and generic type that occurs inside them, and both the nullable and non-nullable forms. It works in three passes:
+The generated `LoadSchemas` method creates a schema for every type that the generator found, except the native ones. Not only the `[BonObject]` types: also every array, tuple and generic type that occurs inside them, and both the nullable and non-nullable forms. The schemas are described by a list of numbers and not by code:
 
-1. Create an empty schema for each definition (`var schema12 = Schema.Create(SchemaType.NullableRecord, layoutId: -12);`).
-2. Fill in the schema arguments and members, which refer to the schemas of pass 1 by variable name. This is how recursive and mutually recursive types are possible: the schemas can refer to each other in a cycle, and no schema has to be created before the one that refers to it.
-3. Call `onSchemaLoaded(typeof(...), schema)` for records, unions and enums only. Arrays and tuples are not pushed, because they can be created later, when needed, and they have no layout to save.
+```cs
+// Per schema: the schema type, the layout ID, the number of members, and for each member its ID and schema.
+var schemas = Schema.CreateMany([
+2, -1, 3, 1, -4, 2, -9, 3, 1, // 0: Person
+2, -3, 1, 1, -4, // 1: Address
+]);
+
+onSchemaLoaded(typeof(Person), schemas[0]);
+onSchemaLoaded(typeof(Address), schemas[1]);
+```
+
+Here `Person` is a nullable record (2) with the temporary layout ID -1 and 3 members: member 1 is a `string` (-4), member 2 is an `int` (-9) and member 3 is an `Address` (1, the index of its schema). So a native schema is written as minus its `SchemaType`. The JIT compiler has nothing to do for this list, while it would need a lot of time for code that creates the schemas one by one. That time would be spent when the first serializer is created.
+
+1. `Schema.CreateMany` creates an empty schema for each line.
+2. It then fills in the schema arguments and members. This is how recursive and mutually recursive types are possible: the schemas can refer to each other in a cycle, and no schema has to be created before the one that refers to it.
+3. The generated code calls `onSchemaLoaded(typeof(...), schema)` for records, unions and enums only. Arrays and tuples are not pushed, because they can be created later, when needed, and they have no layout to save.
 
 `OnSchemaLoaded` adds the schema to the `SchemaStore`. Enums are added for that reason only: the store has to know how to go from the enum type to its schema. Records and unions (the custom schemas) are also collected in a list, and are linked to a layout in step 4, when all of them are known.
 
