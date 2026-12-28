@@ -11,6 +11,16 @@ public sealed class UnknownUnionIdTest : BonSerializerTestBase
     [Fact] public void Skipper() => Fails(bytes => BonSerializer.Deserialize<int>(bytes));
     [Fact] public void Json() => Fails(bytes => BonSerializer.BonToJson(bytes));
 
+    [Fact]
+    public void JsonToBon()
+    {
+        var json = BonSerializer.BonToJson(BonSerializer.Serialize<IAnimal?>(null)).Replace("\"body\":null", "\"body\":[100,[]]");
+
+        var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.JsonToBon(json));
+
+        Assert.Equal("Unknown union ID 100.", exception.Message);
+    }
+
     private void Fails(Action<byte[]> action)
     {
         // The body of null is a single byte, at the place of the ID.

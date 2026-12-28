@@ -86,7 +86,10 @@ internal static class JsonToBonSerializer
         var unionId = ExpectNotNull(parts[0]).GetValue<int>();
         var unionNode = parts[1];
         IntSerializer.Write(writer, unionId);
-        var recordSchema = schema.Members.First(member => member.Id == unionId).Schema;
+
+        var recordSchema = schema.Members.FirstOrDefault(member => member.Id == unionId).Schema ??
+            throw new InvalidOperationException($"Unknown union ID {unionId}.");
+
         Serialize(writer, unionNode, recordSchema);
     }
 
