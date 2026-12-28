@@ -1,135 +1,108 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace Bon.SourceGeneration.Definitions
 {
     /// <summary>
     /// Represents a native type that can be serialized.
     /// </summary>
-    internal sealed partial class NativeDefinition : Definition
+    internal sealed class NativeDefinition : Definition
     {
+        private static readonly Dictionary<string, NativeDefinition> _definitions = new Dictionary<string, NativeDefinition>();
+
+        /// <summary>
+        /// The name of the type in the names of the methods of NativeSerializer. For example, "Int" or "NullableInt".
+        /// </summary>
         public string TypeAlphanumeric { get; }
 
         /// <summary>
-        /// The identifier that resolves to the schema for this type.
-        /// For example, "global::Bon.Serializer.Schemas.Schema.Int".
+        /// The number of bytes that a value takes up in a message. Null if this depends on the value.
         /// </summary>
-        public string SchemaIdentifier { get; }
+        public int? FixedWidth { get; }
 
         /// <summary>
         /// Whether this is a number that has the same bytes in a message as in memory.
         /// An array or list of these numbers can be read all at once.
         /// </summary>
-        public bool IsFixedWidthNumber
+        public bool IsFixedWidthNumber { get; }
+
+        /// <summary>
+        /// The identifier that resolves to the schema for this type.
+        /// For example, "global::Bon.Serializer.Schemas.Schema.Int".
+        /// </summary>
+        public string SchemaIdentifier => $"global::Bon.Serializer.Schemas.Schema.{SchemaType}";
+
+        static NativeDefinition()
         {
-            get
-            {
-                switch (Type)
-                {
-                    case "byte":
-                    case "sbyte":
-                    case "short":
-                    case "ushort":
-                    case "int":
-                    case "uint":
-                    case "long":
-                    case "ulong":
-                    case "float":
-                    case "double":
-                        return true;
-                    default:
-                        return false;
-                }
-            }
+            // Bookmark 659516266 (native serialization)
+            // For every native type we add a definition.
+            // This is the same set of types as can be found at bookmark 293228595.
+            // This mapping should be in sync with the mapping at bookmark 988874999.
+            Add(new NativeDefinition("string", "String", SchemaType.String, false));
+
+            // The columns are: type, name, schema type, schema type of the nullable form.
+            Add("bool", "Bool", SchemaType.Byte, SchemaType.WholeNumber, fixedWidth: 1);
+            Add("byte", "Byte", SchemaType.Byte, SchemaType.WholeNumber, fixedWidth: 1, isNumber: true);
+            Add("sbyte", "SByte", SchemaType.SByte, SchemaType.SignedWholeNumber, fixedWidth: 1, isNumber: true);
+            Add("short", "Short", SchemaType.Short, SchemaType.SignedWholeNumber, fixedWidth: 2, isNumber: true);
+            Add("ushort", "UShort", SchemaType.UShort, SchemaType.WholeNumber, fixedWidth: 2, isNumber: true);
+            Add("int", "Int", SchemaType.Int, SchemaType.SignedWholeNumber, fixedWidth: 4, isNumber: true);
+            Add("uint", "UInt", SchemaType.UInt, SchemaType.WholeNumber, fixedWidth: 4, isNumber: true);
+            Add("long", "Long", SchemaType.Long, SchemaType.SignedWholeNumber, fixedWidth: 8, isNumber: true);
+            Add("ulong", "ULong", SchemaType.ULong, SchemaType.WholeNumber, fixedWidth: 8, isNumber: true);
+            Add("float", "Float", SchemaType.Float, SchemaType.FractionalNumber, fixedWidth: 4, isNumber: true);
+            Add("double", "Double", SchemaType.Double, SchemaType.FractionalNumber, fixedWidth: 8, isNumber: true);
+            Add("decimal", "Decimal", SchemaType.NullableDecimal, SchemaType.NullableDecimal);
+            Add("char", "Char", SchemaType.Char, SchemaType.Char);
+            Add("global::System.Guid", "Guid", SchemaType.Guid, SchemaType.Guid);
+            Add("global::System.DateTime", "DateTime", SchemaType.Long, SchemaType.SignedWholeNumber, fixedWidth: 8);
+            Add("global::System.DateTimeOffset", "DateTimeOffset", SchemaType.Long, SchemaType.SignedWholeNumber, fixedWidth: 8);
+            Add("global::System.TimeSpan", "TimeSpan", SchemaType.Long, SchemaType.SignedWholeNumber, fixedWidth: 8);
+            Add("global::System.DateOnly", "DateOnly", SchemaType.Date, SchemaType.Date);
+            Add("global::System.TimeOnly", "TimeOnly", SchemaType.Long, SchemaType.SignedWholeNumber, fixedWidth: 8);
+        }
+
+        private NativeDefinition(
+            string type,
+            string typeAlphanumeric,
+            SchemaType schemaType,
+            bool isValueType,
+            int? fixedWidth = null,
+            bool isFixedWidthNumber = false) : base(type, schemaType, isValueType, !isValueType || type.EndsWith("?"))
+        {
+            TypeAlphanumeric = typeAlphanumeric;
+            FixedWidth = fixedWidth;
+            IsFixedWidthNumber = isFixedWidthNumber;
         }
 
         /// <summary>
-        /// The number of bytes that a value takes up in a message. Null if this depends on the value.
+        /// Adds a value type and its nullable form.
         /// </summary>
-        public int? FixedWidth
+        private static void Add(
+            string type,
+            string name,
+            SchemaType schemaType,
+            SchemaType nullableSchemaType,
+            int? fixedWidth = null,
+            bool isNumber = false)
         {
-            get
-            {
-                switch (Type)
-                {
-                    case "bool":
-                    case "byte":
-                    case "sbyte":
-                        return 1;
-                    case "short":
-                    case "ushort":
-                        return 2;
-                    case "int":
-                    case "uint":
-                    case "float":
-                        return 4;
-                    case "long":
-                    case "ulong":
-                    case "double":
-                    case "global::System.DateTime":
-                    case "global::System.DateTimeOffset":
-                    case "global::System.TimeSpan":
-                    case "global::System.TimeOnly":
-                        return 8;
-                    default:
-                        return null;
-                }
-            }
+            Add(new NativeDefinition(type, name, schemaType, true, fixedWidth, isNumber));
+            Add(new NativeDefinition(type + "?", "Nullable" + name, nullableSchemaType, true));
         }
 
-        private NativeDefinition(string type, SchemaType schemaType, bool isValueType, string schemaIdentifier) :
-            base(type, schemaType, isValueType, !isValueType || type.EndsWith("?"))
-        {
-            TypeAlphanumeric = GetTypeAlphanumeric(type);
-            SchemaIdentifier = schemaIdentifier;
-        }
+        private static void Add(NativeDefinition definition) => _definitions.Add(definition.Type, definition);
+
+        public static NativeDefinition GetNativeDefinition(string type) =>
+            TryGetNativeDefinition(type) ??
+            throw new ArgumentOutOfRangeException($"Cannot handle '{type}'.", nameof(type), null);
+
+        public static NativeDefinition TryGetNativeDefinition(string type) =>
+            _definitions.TryGetValue(type, out var definition) ? definition : null;
 
         // No need to override Equals and GetHashCode because the base implementation is sufficient.
 
         public string GetWriteMethodName() => "global::Bon.Serializer.Serialization.NativeSerializer.Write" + TypeAlphanumeric;
 
         public NativeDefinition SwapNullability() => IsReferenceType ? this : GetNativeDefinition(Helper.SwapNullability(Type, IsValueType));
-
-        private static string GetTypeAlphanumeric(string type)
-        {
-            var prefix = GetPrefix(ref type);
-
-            switch (type)
-            {
-                case "string": return "String";
-                case "bool": return prefix + "Bool";
-                case "byte": return prefix + "Byte";
-                case "sbyte": return prefix + "SByte";
-                case "short": return prefix + "Short";
-                case "ushort": return prefix + "UShort";
-                case "int": return prefix + "Int";
-                case "uint": return prefix + "UInt";
-                case "long": return prefix + "Long";
-                case "ulong": return prefix + "ULong";
-                case "float": return prefix + "Float";
-                case "double": return prefix + "Double";
-                case "decimal": return prefix + "Decimal";
-                case "global::System.Guid": return prefix + "Guid";
-                case "char": return prefix + "Char";
-                case "global::System.DateTime": return prefix + "DateTime";
-                case "global::System.DateTimeOffset": return prefix + "DateTimeOffset";
-                case "global::System.TimeSpan": return prefix + "TimeSpan";
-                case "global::System.DateOnly": return prefix + "DateOnly";
-                case "global::System.TimeOnly": return prefix + "TimeOnly";
-                default: throw new ArgumentOutOfRangeException(nameof(type), type, null);
-            }
-        }
-
-        private static string GetPrefix(ref string type)
-        {
-            if (type.EndsWith("?"))
-            {
-                type = type.Substring(0, type.Length - 1);
-                return "Nullable";
-            }
-            else
-            {
-                return "";
-            }
-        }
     }
 }
