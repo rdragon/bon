@@ -23,7 +23,7 @@ The source generator reports problems with your types as compiler errors with an
 | BON5347 | A member ID cannot be negative or `int.MaxValue`. | Use IDs from 0 up to, but not including, `int.MaxValue`. |
 | BON5713 | Member does not have an accessible getter. | Add a public or internal `get` accessor. If the member is declared in another project, make the getter public or use `[InternalsVisibleTo]`. |
 | BON6172 | Member does not have an accessible setter. | Add a public or internal `set` or `init` accessor, or add a constructor that takes all serialized members. A field can only be `readonly` if there is such a constructor. |
-| BON6358 | The type arguments are nested too deeply. | A class such as `Node<T>` has a member of type `Node<T[]>`, which leads to an infinite number of types. Change the type of the member. |
+| BON6358 | The type arguments contain too many types. | A class such as `Node<T>` has a member of type `Node<T[]>`, which leads to an infinite number of types. Change the type of the member. |
 | BON6697 | Cannot use reserved ID. | The ID is listed in `[BonReservedMembers]`. Choose another ID. |
 | BON6948 | Multiple members with ID `n` found. | Give every member of the type a unique ID. |
 | BON7305 | The type in the `BonIncludeType` attribute must have type arguments. | Use a closed type, such as `typeof(Node<int>)` instead of `typeof(Node<>)`. |

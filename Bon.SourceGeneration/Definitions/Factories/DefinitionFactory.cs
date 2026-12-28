@@ -20,11 +20,14 @@ namespace Bon.SourceGeneration.Definitions.Factories
             new ConditionalWeakTable<Compilation, DefinitionFactory>();
 
         /// <summary>
-        /// The maximum depth of the type arguments of a record. No real type comes close to this.
+        /// The maximum number of types that a record consists of, see <see cref="ExtensionMethods.GetTypeCount"/>.
+        /// No real type comes close to this.
         /// Without a limit a class Node&lt;T&gt; with a member of type Node&lt;T[]&gt; would lead to an infinite number of types.
         /// The resulting stack overflow would terminate the compiler or IDE.
+        /// A limit on the depth would not be enough. For a member of type Node&lt;(T, T, T)&gt; the size of the type triples at every level,
+        /// so the name of the type would use all memory at a depth of less than 20.
         /// </summary>
-        private const int MaxNestingDepth = 20;
+        private const int MaxTypeCount = 100;
 
         /// <summary>
         /// Contains the definitions of all records and unions that were encountered,
@@ -121,6 +124,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 return definition;
             }
 
+            SourceGenerationException movedException;
+
             try
             {
                 return
@@ -137,16 +142,21 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 // For example an error in a member that is inherited from a class in another project.
                 // If a class without a BonObject attribute inherits from Node<Uri>, then the error is reported at every record that derives
                 // from that class, and not at the class itself. This is accepted, because it is rare and the message names the wrong type.
-                throw new SourceGenerationException(ex, symbolInfo.Symbol);
+                movedException = new SourceGenerationException(ex, symbolInfo.Symbol);
             }
+
+            // Bookmark 518204773
+            // An exception that is thrown inside a catch block keeps the stack of the original exception in use.
+            // An error can move up through many types, so throwing inside the block could lead to a stack overflow.
+            throw movedException;
         }
 
         private RecordDefinition GetRecordDefinition(SymbolInfo symbolInfo)
         {
-            if (symbolInfo.Symbol.GetNestingDepth() > MaxNestingDepth)
+            if (symbolInfo.Symbol.GetTypeCount() > MaxTypeCount)
             {
                 throw new SourceGenerationException(
-                    $"The type arguments of '{symbolInfo.Symbol.OriginalDefinition}' are nested too deeply. " +
+                    $"The type arguments of '{symbolInfo.Symbol.OriginalDefinition}' contain too many types. " +
                     "Perhaps it has a member of the same generic type with type arguments that become larger each time?",
                     6358,
                     symbolInfo.Symbol);

@@ -17,12 +17,14 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
     // BON6358
 
     /// <summary>
-    /// Without a limit on the depth the generator would end with a stack overflow.
+    /// Without a limit on the number of types the generator would end with a stack overflow, or use all memory if T is used multiple times.
     /// </summary>
     [Theory]
     [InlineData("Node<T[]>")]
     [InlineData("Node<List<T>>")]
     [InlineData("Node<(T, T)>")]
+    [InlineData("Node<(T, T, T)>")]
+    [InlineData("Node<Dictionary<T, Dictionary<T, T>>>")]
     [InlineData("Node<Node<T>>")]
     [InlineData("Dictionary<int, Node<T?[]>[]>")]
     [InlineData("Node<T[]>.Inner")]
@@ -34,6 +36,29 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         }
         [BonObject] public sealed class A { [BonMember(1)] public Node<int>? X { get; set; } }
         """, "Node<T>");
+
+    /// <summary>
+    /// The error moves up through all the types to the code that uses the library.
+    /// </summary>
+    [Theory]
+    [InlineData("Node<T[]>")]
+    [InlineData("Node<(T, T, T)>")]
+    public void InfiniteNumberOfTypesInLibraryIsRejected(string type) => RequireError(
+        6358,
+        "[BonObject] public sealed class A { [BonMember(1)] public Node<int>? X { get; set; } }",
+        "Node<T>",
+        $$"""[BonObject] public sealed class Node<T> { [BonMember(1)] public {{type}}? X { get; set; } }""");
+
+    /// <summary>
+    /// The number of type arguments only grows once per cycle.
+    /// </summary>
+    [Fact]
+    public void InfiniteNumberOfTypesViaCycleIsRejected() => RequireError(6358, """
+        [BonObject] public sealed class A<T> { [BonMember(1)] public B<T>? X { get; set; } }
+        [BonObject] public sealed class B<T> { [BonMember(1)] public C<T>? X { get; set; } }
+        [BonObject] public sealed class C<T> { [BonMember(1)] public A<T[]>? X { get; set; } }
+        [BonObject] public sealed class D { [BonMember(1)] public A<int>? X { get; set; } }
+        """, "contain too many types");
 
     [Fact]
     public void GenericTypeWithMemberWithOtherTypeArguments() => RequireSuccess("""

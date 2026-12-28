@@ -214,14 +214,19 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
         private IDefinition GetDefinitionOfMember(ITypeSymbol type, ISymbol member)
         {
+            SourceGenerationException movedException;
+
             try
             {
                 return _definitionFactory.GetDefinition(type);
             }
             catch (SourceGenerationException ex) when (ex.ShouldMoveTo(member.ContainingType, _definitionFactory.Compilation))
             {
-                throw new SourceGenerationException(ex, member);
+                movedException = new SourceGenerationException(ex, member);
             }
+
+            // This is not done inside the catch block, see bookmark 518204773.
+            throw movedException;
         }
 
         private static AttributeData RequireBonObjectAttribute(ISymbol symbol)

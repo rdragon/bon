@@ -193,27 +193,27 @@ namespace Bon.SourceGeneration
         }
 
         /// <summary>
-        /// Returns how many types are used inside each other, for example 2 for List&lt;int[]&gt;.
+        /// Returns how many types the type consists of, including itself. For example 3 for List&lt;int[]&gt; and 4 for (int, int, int).
         /// </summary>
-        public static int GetNestingDepth(this ITypeSymbol symbol)
+        public static int GetTypeCount(this ITypeSymbol symbol)
         {
             if (symbol is IArrayTypeSymbol array)
             {
-                return 1 + array.ElementType.GetNestingDepth();
+                return 1 + array.ElementType.GetTypeCount();
             }
 
-            var depth = 0;
+            var count = 1;
 
             // A type inside a generic type also uses the type arguments of that type.
             for (var type = symbol as INamedTypeSymbol; type != null; type = type.ContainingType)
             {
                 foreach (var argument in type.TypeArguments)
                 {
-                    depth = Math.Max(depth, 1 + argument.GetNestingDepth());
+                    count += argument.GetTypeCount();
                 }
             }
 
-            return depth;
+            return count;
         }
 
         /// <summary>
