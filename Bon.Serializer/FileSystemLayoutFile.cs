@@ -20,7 +20,7 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
 
         using var fileStream = GetFileStream(forAppending: true);
 
-        if (await GetEntityTag(fileStream).ConfigureAwait(false) != entityTag)
+        if (GetEntityTag(ReadAllBytes(fileStream)) != entityTag)
         {
             return null;
         }
@@ -42,34 +42,37 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
 
         fileStream.Position = 0;
 
-        return await GetEntityTag(fileStream).ConfigureAwait(false);
+        return GetEntityTag(ReadAllBytes(fileStream));
     }
 
     public async Task<EntityTag> LoadToAsync(Stream stream)
     {
         using var fileStream = GetFileStream(forAppending: false);
-        var bytes = await ReadAllBytes(fileStream).ConfigureAwait(false);
+        var bytes = ReadAllBytes(fileStream);
         await stream.WriteAsync(bytes).ConfigureAwait(false);
 
         return GetEntityTag(bytes);
     }
 
-    public async Task<EntityTag> GetEntityTagAsync()
+    public Task<EntityTag> GetEntityTagAsync()
     {
         using var fileStream = GetFileStream(forAppending: false);
 
-        return await GetEntityTag(fileStream).ConfigureAwait(false);
+        return Task.FromResult(GetEntityTag(ReadAllBytes(fileStream)));
     }
-
-    private static async Task<EntityTag> GetEntityTag(Stream stream) => GetEntityTag(await ReadAllBytes(stream).ConfigureAwait(false));
 
     // The hash of a stream would take a few milliseconds longer the first time, because .NET does more work to prepare it.
     private static EntityTag GetEntityTag(byte[] bytes) => new(Convert.ToBase64String(SHA256.HashData(bytes)));
 
-    private static async Task<byte[]> ReadAllBytes(Stream stream)
+    /// <summary>
+    /// Reads the file synchronously. A layout file is small, so this only takes a moment, just like opening it.
+    /// Reading it asynchronously would make creating a serializer about 10 ms slower, because the JIT compiler then has to compile
+    /// a lot more code.
+    /// </summary>
+    private static byte[] ReadAllBytes(Stream stream)
     {
         var memoryStream = new MemoryStream();
-        await stream.CopyToAsync(memoryStream).ConfigureAwait(false);
+        stream.CopyTo(memoryStream);
 
         return memoryStream.ToArray();
     }
@@ -77,6 +80,7 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
     /// <summary>
     /// Opens the file.
     /// Multiple readers can have the file open at the same time, but appending requires exclusive access.
+    /// The stream is read synchronously.
     /// </summary>
     protected virtual Stream GetFileStream(bool forAppending)
     {
