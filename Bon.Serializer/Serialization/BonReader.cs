@@ -281,4 +281,16 @@ public sealed class BonReader
     }
 
     private static void ThrowEndOfStream() => throw new EndOfStreamException("Unable to read beyond the end of the stream.");
+
+    /// <summary>
+    /// Called before reading a value of a recursive type, which can be nested arbitrarily deep.
+    /// Throws an exception if the stack is almost full, because a stack overflow cannot be caught and terminates the process.
+    /// </summary>
+    public static void EnsureSufficientStack()
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new DeserializationFailedException("The data is nested too deeply.");
+        }
+    }
 }

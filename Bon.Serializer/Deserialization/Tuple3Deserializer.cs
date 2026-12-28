@@ -28,7 +28,7 @@ internal sealed class Tuple3Deserializer(DeserializerStore deserializerStore) : 
         {
             return (Read<(T1, T2, T3)?>)(input =>
             {
-                if (sourceIsNullable && input.Reader.ReadByte() == NativeWriter.NULL)
+                if (sourceIsNullable && input.Reader.ReadByte() == NativeSerializer.NULL)
                 {
                     return null;
                 }
@@ -43,7 +43,7 @@ internal sealed class Tuple3Deserializer(DeserializerStore deserializerStore) : 
 
         return (Read<(T1, T2, T3)>)(input =>
         {
-            if (sourceIsNullable && input.Reader.ReadByte() == NativeWriter.NULL)
+            if (sourceIsNullable && input.Reader.ReadByte() == NativeSerializer.NULL)
             {
                 return default;
             }

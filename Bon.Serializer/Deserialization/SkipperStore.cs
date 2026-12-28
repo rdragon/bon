@@ -2,7 +2,7 @@
 
 internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseReflection
 {
-    private const byte NULL = NativeWriter.NULL;
+    private const byte NULL = NativeSerializer.NULL;
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the schema and throws away the result.
@@ -90,7 +90,7 @@ internal sealed class SkipperStore(DeserializerStore deserializerStore) : IUseRe
                 return;
             }
 
-            NativeReader.EnsureSufficientStack();
+            BonReader.EnsureSufficientStack();
             skippers ??= schema.Members.Select(member => GetSkipper(member.Schema)).ToArray();
 
             foreach (var skipper in skippers)

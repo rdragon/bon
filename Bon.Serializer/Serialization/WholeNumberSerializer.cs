@@ -26,7 +26,7 @@ public static class WholeNumberSerializer
     {
         if (value is not { } number)
         {
-            writer.Write(NativeWriter.NULL);
+            writer.Write(NativeSerializer.NULL);
             return;
         }
 
@@ -77,7 +77,7 @@ public static class WholeNumberSerializer
     {
         return b switch
         {
-            NativeWriter.NULL => null,
+            NativeSerializer.NULL => null,
             < 192 => ((ulong)(b & 127) << 8) | reader.ReadByte(),
             < 224 => ((ulong)(b & 63) << 16) | reader.ReadUInt16(),
             < 240 => ((ulong)(b & 31) << 32) | reader.ReadUInt32(),

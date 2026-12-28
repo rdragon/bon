@@ -211,4 +211,16 @@ public sealed class BonWriter : IDisposable
             _buffer = newBuffer;
         }
     }
+
+    /// <summary>
+    /// Called before writing a value of a recursive type, which can be nested arbitrarily deep or even refer to itself.
+    /// Throws an exception if the stack is almost full, because a stack overflow cannot be caught and terminates the process.
+    /// </summary>
+    public static void EnsureSufficientStack()
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new InvalidOperationException("The value is nested too deeply. Perhaps it refers to itself?");
+        }
+    }
 }

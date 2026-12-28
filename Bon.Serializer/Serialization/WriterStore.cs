@@ -131,7 +131,7 @@ internal sealed class WriterStore : IUseReflection
     private static bool IsNumber(Type type) => !type.IsEnum && Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Double;
 
     private Delegate CreateNumbersWriterFor<T>() where T : unmanaged, INumber<T> =>
-        (Action<BonWriter, IEnumerable<T>?>)NativeWriter.WriteNumbers;
+        (Action<BonWriter, IEnumerable<T>?>)NativeSerializer.WriteNumbers;
 
     private Delegate CreateArrayWriterFor<TElement>()
     {
@@ -261,12 +261,12 @@ internal sealed class WriterStore : IUseReflection
             {
                 if (tuple is null)
                 {
-                    writer.Write(NativeWriter.NULL);
+                    writer.Write(NativeSerializer.NULL);
 
                     return;
                 }
 
-                writer.Write(NativeWriter.NOT_NULL);
+                writer.Write(NativeSerializer.NOT_NULL);
                 writeItem1(writer, tuple.Value.Item1);
                 writeItem2(writer, tuple.Value.Item2);
             };
@@ -300,12 +300,12 @@ internal sealed class WriterStore : IUseReflection
             {
                 if (tuple is null)
                 {
-                    writer.Write(NativeWriter.NULL);
+                    writer.Write(NativeSerializer.NULL);
 
                     return;
                 }
 
-                writer.Write(NativeWriter.NOT_NULL);
+                writer.Write(NativeSerializer.NOT_NULL);
                 writeItem1(writer, tuple.Value.Item1);
                 writeItem2(writer, tuple.Value.Item2);
                 writeItem3(writer, tuple.Value.Item3);

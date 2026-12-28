@@ -127,7 +127,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 // The non-nullable writer does not need the check, because the writer of a union has already checked the type.
                 method.Add($"if (value.GetType() != typeof({definition.Type}))");
                 method.Add("{");
-                method.Add($"global::Bon.Serializer.Serialization.NativeWriter.ThrowDerivedType(value, typeof({definition.Type}));");
+                method.Add($"global::Bon.Serializer.Serialization.NativeSerializer.ThrowDerivedType(value, typeof({definition.Type}));");
                 method.Add("}");
             }
 
@@ -154,7 +154,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.IsRecursive())
             {
-                method.Add("global::Bon.Serializer.Serialization.NativeWriter.EnsureSufficientStack();");
+                method.Add("global::Bon.Serializer.Serialization.BonWriter.EnsureSufficientStack();");
             }
 
             WriteMembers(method, definition);
@@ -216,7 +216,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.ElementDefinition is NativeDefinition native && native.IsFixedWidthNumber && definition.CollectionType != CollectionType.Set)
             {
-                method.Add($"global::Bon.Serializer.Serialization.NativeWriter.WriteNumbers<{native.Type}>(writer, values);");
+                method.Add($"global::Bon.Serializer.Serialization.NativeSerializer.WriteNumbers<{native.Type}>(writer, values);");
                 AddMethod(method);
 
                 return;

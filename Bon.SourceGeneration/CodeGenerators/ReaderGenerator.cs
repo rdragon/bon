@@ -177,7 +177,7 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             if (definition.IsRecursive())
             {
-                method.Add("global::Bon.Serializer.Serialization.NativeReader.EnsureSufficientStack();");
+                method.Add("global::Bon.Serializer.Serialization.BonReader.EnsureSufficientStack();");
             }
 
             ReadValues(method, definition.Members.Select(member => ($"arg{member.ConstructorIndex}", member.Definition)).ToArray());

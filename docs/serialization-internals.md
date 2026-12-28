@@ -67,7 +67,7 @@ public static void WriteNullable1(BonWriter writer, Person maybeValue)
     }
     if (value.GetType() != typeof(Person))
     {
-        NativeWriter.ThrowDerivedType(value, typeof(Person));
+        NativeSerializer.ThrowDerivedType(value, typeof(Person));
     }
     NativeSerializer.WriteByte(writer, NOT_NULL);
 
@@ -76,7 +76,7 @@ public static void WriteNullable1(BonWriter writer, Person maybeValue)
 
 public static void WriteNullable2(BonWriter writer, List<int> values)
 {
-    NativeWriter.WriteNumbers<int>(writer, values);
+    NativeSerializer.WriteNumbers<int>(writer, values);
 }
 
 // ...and Write3 and WriteNullable3 for Address.
@@ -88,7 +88,7 @@ How it fits together:
 
 - **Names.** `Write` or `WriteNullable`, followed by a number. The number is an ID that the generator hands out per type. The reader generator uses the same IDs, so `Write1` and `Read1` belong together.
 - **Members are written in order of ascending ID.** Each member is written by the native method for its type, or by a call to the generated method of its type. The format has no separators, so this is all there is to a record.
-- **Recursion.** The generated methods call each other directly by name, so a type that contains itself just works. The deserializer needs factories for this, the serializer does not. The `Write` method of a class or struct that can contain itself, directly or via other types, starts with a call to `NativeWriter.EnsureSufficientStack()`. It throws an exception if a value is nested so deeply that writing it would overflow the stack.
+- **Recursion.** The generated methods call each other directly by name, so a type that contains itself just works. The deserializer needs factories for this, the serializer does not. The `Write` method of a class or struct that can contain itself, directly or via other types, starts with a call to `BonWriter.EnsureSufficientStack()`. It throws an exception if a value is nested so deeply that writing it would overflow the stack.
 - **What gets a method.** Every class, struct, interface and enum with `[BonObject]`, plus enums that are used as a member type. A generic `[BonObject]` type gets a method for every combination of type arguments that occurs, such as `Box<int>` and `Box<string>`. Arrays, dictionaries and tuples get a method when they are the type of a member (or of an element of one). A `List<int>` that does not occur in any `[BonObject]` type has no generated writer and falls back to a [runtime writer](#runtime-writers).
 - **What is registered in the store.** Everything, except for the non-nullable version of a reference type. A class is registered as its nullable writer (`typeof(Person)` is the same type as `Person?` at runtime), and `Write1` is only called by `WriteNullable1` and by other generated code. A struct is registered twice, for `Point` and for `Point?`, because these are different types.
 
@@ -106,7 +106,7 @@ What each kind of type generates:
 Some less obvious points:
 
 - Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements.
-- Collections of non-nullable numbers (`byte` up to `ulong`, `float` and `double`), except for sets, are written all at once by `NativeWriter.WriteNumbers`, because these numbers have the same bytes in the message as in memory. Something else than an array or `List<T>` is first copied to an array.
+- Collections of non-nullable numbers (`byte` up to `ulong`, `float` and `double`), except for sets, are written all at once by `NativeSerializer.WriteNumbers`, because these numbers have the same bytes in the message as in memory. Something else than an array or `List<T>` is first copied to an array.
 - A dictionary or set is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the collection), an `InvalidOperationException` ("Dictionary was modified." or "Set was modified.") is thrown.
 - A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. Its ID is `int.MaxValue`, which members of your own cannot have, so its data is never read into one of them. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
 

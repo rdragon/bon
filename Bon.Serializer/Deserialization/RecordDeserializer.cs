@@ -5,7 +5,7 @@ internal sealed class RecordDeserializer(
      DeserializerStore deserializerStore,
      SkipperStore skipperStore) : IUseReflection
 {
-    private const byte NULL = NativeWriter.NULL;
+    private const byte NULL = NativeSerializer.NULL;
 
     /// <summary>
     /// Contains for each record a factory method that creates a deserializer for that record.

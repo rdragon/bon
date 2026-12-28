@@ -37,11 +37,11 @@ internal interface INativeSource
 
 internal readonly struct StringSource : INativeSource
 {
-    public static string? ReadString(BonReader reader) => NativeReader.ReadString(reader);
+    public static string? ReadString(BonReader reader) => NativeSerializer.ReadString(reader);
 
     public static bool? ReadBool(BonReader reader)
     {
-        var text = NativeReader.ReadString(reader);
+        var text = NativeSerializer.ReadString(reader);
 
         return
             bool.TryParse(text, out var value) ? value :
@@ -49,9 +49,9 @@ internal readonly struct StringSource : INativeSource
             null;
     }
 
-    public static char? ReadChar(BonReader reader) => NativeReader.ReadString(reader) is [var value] ? value : null;
+    public static char? ReadChar(BonReader reader) => NativeSerializer.ReadString(reader) is [var value] ? value : null;
 
-    public static T? ReadNumber<T>(BonReader reader) where T : struct, INumber<T> => ParseNumber<T>(NativeReader.ReadString(reader));
+    public static T? ReadNumber<T>(BonReader reader) where T : struct, INumber<T> => ParseNumber<T>(NativeSerializer.ReadString(reader));
 
     /// <summary>
     /// See <see cref="INativeSource.ReadNumber"/>.

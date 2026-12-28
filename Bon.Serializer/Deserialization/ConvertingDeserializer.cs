@@ -68,8 +68,8 @@ internal sealed class ConvertingDeserializer
 
     private void AddStringReaders<T>(Func<string?, T?> parse, T defaultValue = default) where T : struct
     {
-        _stringReaders[typeof(T)] = (Read<T>)(input => parse(NativeReader.ReadString(input.Reader)) ?? defaultValue);
-        _stringReaders[typeof(T?)] = (Read<T?>)(input => parse(NativeReader.ReadString(input.Reader)));
+        _stringReaders[typeof(T)] = (Read<T>)(input => parse(NativeSerializer.ReadString(input.Reader)) ?? defaultValue);
+        _stringReaders[typeof(T?)] = (Read<T?>)(input => parse(NativeSerializer.ReadString(input.Reader)));
     }
 
     /// <summary>
@@ -88,8 +88,8 @@ internal sealed class ConvertingDeserializer
     private void AddGuidFactory<T>(Func<Guid?, T> func)
     {
         _factories[typeof(T)] = schema =>
-            schema.SchemaType == SchemaType.String ? (Read<T>)(input => func(NativeReader.ReadString(input.Reader).TryParseGuid())) :
-            schema.SchemaType == SchemaType.Guid || schema.Equals(Schema.ByteArray) ? (Read<T>)(input => func(NativeReader.ReadGuid(input.Reader))) :
+            schema.SchemaType == SchemaType.String ? (Read<T>)(input => func(NativeSerializer.ReadString(input.Reader).TryParseGuid())) :
+            schema.SchemaType == SchemaType.Guid || schema.Equals(Schema.ByteArray) ? (Read<T>)(input => func(NativeSerializer.ReadNullableGuid(input.Reader))) :
             null;
     }
 

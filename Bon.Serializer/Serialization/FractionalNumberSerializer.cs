@@ -12,7 +12,7 @@ namespace Bon.Serializer.Serialization
         {
             if (value is not { } number)
             {
-                writer.Write(NativeWriter.NULL);
+                writer.Write(NativeSerializer.NULL);
             }
             else if (BitConverter.DoubleToInt64Bits(number) == 0) // Positive zero only, negative zero keeps its sign.
             {
@@ -29,7 +29,7 @@ namespace Bon.Serializer.Serialization
         {
             if (value is not { } number)
             {
-                writer.Write(NativeWriter.NULL);
+                writer.Write(NativeSerializer.NULL);
             }
             else if (BitConverter.SingleToInt32Bits(number) == 0) // Positive zero only, negative zero keeps its sign.
             {

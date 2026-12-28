@@ -2,8 +2,8 @@
 
 public class BonSerializerTestBase
 {
-    public const byte NOT_NULL = NativeWriter.NOT_NULL;
-    public const byte NULL = NativeWriter.NULL;
+    public const byte NOT_NULL = NativeSerializer.NOT_NULL;
+    public const byte NULL = NativeSerializer.NULL;
 
     public const int Age = 70;
     public const int OtherAge = 80;

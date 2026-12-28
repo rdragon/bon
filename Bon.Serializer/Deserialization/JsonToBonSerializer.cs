@@ -57,12 +57,12 @@ internal static class JsonToBonSerializer
         {
             if (jsonNode is null)
             {
-                writer.Write(NativeWriter.NULL);
+                writer.Write(NativeSerializer.NULL);
 
                 return;
             }
 
-            writer.Write(NativeWriter.NOT_NULL);
+            writer.Write(NativeSerializer.NOT_NULL);
         }
 
         foreach (var (value, valueSchema) in ExpectArray(jsonNode, valueSchemas.Count).Zip(valueSchemas))
@@ -134,7 +134,7 @@ internal static class JsonToBonSerializer
     }
 
     /// <summary>
-    /// Does the same as <see cref="NativeWriter.EnsureSufficientStack"/>, but JSON cannot refer to itself so the message is different.
+    /// Does the same as <see cref="BonWriter.EnsureSufficientStack"/>, but JSON cannot refer to itself so the message is different.
     /// </summary>
     private static void EnsureSufficientStack()
     {

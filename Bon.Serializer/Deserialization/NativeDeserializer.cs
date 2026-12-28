@@ -40,7 +40,7 @@ internal static class NativeDeserializer
                 : TryCreate<NumberSource<WholeNumberReader, ulong>>(targetType),
             // A Guid can also be read as a collection of bytes, but not by this class.
             SchemaType.Guid => targetType == typeof(string)
-                ? (Read<string?>)(static input => NativeReader.ReadGuid(input.Reader)?.ToString())
+                ? (Read<string?>)(static input => NativeSerializer.ReadNullableGuid(input.Reader)?.ToString())
                 : null,
             _ => null,
         };

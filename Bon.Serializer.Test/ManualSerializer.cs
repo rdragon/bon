@@ -22,13 +22,13 @@ public sealed class ManualSerializer : IEnumerable<byte>
 
     public ManualSerializer WriteNull()
     {
-        _writer.Write(NativeWriter.NULL);
+        _writer.Write(NativeSerializer.NULL);
         return this;
     }
 
     public ManualSerializer WriteNotNull()
     {
-        _writer.Write(NativeWriter.NOT_NULL);
+        _writer.Write(NativeSerializer.NOT_NULL);
         return this;
     }
 

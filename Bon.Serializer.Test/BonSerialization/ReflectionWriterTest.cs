@@ -193,8 +193,8 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     {
         var writer = new BonWriter();
 
-        NativeWriter.WriteNumbers<byte>(writer, [7, 8]);
-        NativeWriter.WriteNumbers<byte>(writer, null);
+        NativeSerializer.WriteNumbers<byte>(writer, [7, 8]);
+        NativeSerializer.WriteNumbers<byte>(writer, null);
 
         Assert.Equal<byte[]>([.. GetCompactIntBytes(2), 7, 8, .. NullInt()], writer.ToArray());
     }

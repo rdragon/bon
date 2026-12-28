@@ -42,5 +42,5 @@ public static class IntSerializer
         return count;
     }
 
-    public static void WriteNull(BonWriter writer) => writer.Write(NativeWriter.NULL);
+    public static void WriteNull(BonWriter writer) => writer.Write(NativeSerializer.NULL);
 }

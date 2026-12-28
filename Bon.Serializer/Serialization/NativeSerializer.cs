@@ -1,17 +1,34 @@
 ﻿using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 
 namespace Bon.Serializer.Serialization;
 
 // This class is directly used by the source generated code.
 public static class NativeSerializer
 {
+    public const byte NULL = 255;
+    public const byte NOT_NULL = 254;
+
     // It's good to have methods for both the nullable and non-nullable case (except for reference types).
     // The main reason is that you can't cast an Action<int?> to an Action<int>, for example.
 
     // Bookmark 659516266 (native serialization)
     // For every type that can be found at bookmark 293228595 there should be two methods defined here (one reader and one writer).
     // The naming of these methods is important, it should follow the type name.
-    public static void WriteString(BonWriter writer, string? value) => NativeWriter.WriteString(writer, value);
+    public static void WriteString(BonWriter writer, string? value)
+    {
+        if (value is null)
+        {
+            writer.Write(NULL);
+        }
+        else
+        {
+            writer.Write(NOT_NULL);
+            writer.Write(value);
+        }
+    }
+
     public static void WriteBool(BonWriter writer, bool value) => writer.Write(value);
     public static void WriteByte(BonWriter writer, byte value) => writer.Write(value);
     public static void WriteSByte(BonWriter writer, sbyte value) => writer.Write(value);
@@ -23,8 +40,8 @@ public static class NativeSerializer
     public static void WriteULong(BonWriter writer, ulong value) => writer.Write(value);
     public static void WriteFloat(BonWriter writer, float value) => writer.Write(value);
     public static void WriteDouble(BonWriter writer, double value) => writer.Write(value);
-    public static void WriteDecimal(BonWriter writer, decimal value) => NativeWriter.WriteDecimal(writer, value);
-    public static void WriteGuid(BonWriter writer, Guid value) => NativeWriter.WriteGuid(writer, value);
+    public static void WriteDecimal(BonWriter writer, decimal value) => WriteNullableDecimal(writer, value);
+    public static void WriteGuid(BonWriter writer, Guid value) => WriteNullableGuid(writer, value);
     public static void WriteChar(BonWriter writer, char value) => WholeNumberSerializer.Write(writer, value.ToNullableULong());
     public static void WriteDateTime(BonWriter writer, DateTime value) => writer.Write(value.ToLong());
     public static void WriteDateTimeOffset(BonWriter writer, DateTimeOffset value) => writer.Write(value.ToLong());
@@ -32,7 +49,7 @@ public static class NativeSerializer
     public static void WriteDateOnly(BonWriter writer, DateOnly value) => WholeNumberSerializer.Write(writer, value.ToNullableULong());
     public static void WriteTimeOnly(BonWriter writer, TimeOnly value) => writer.Write(value.ToLong());
 
-    public static void WriteNullableBool(BonWriter writer, bool? value) => NativeWriter.WriteBool(writer, value);
+    public static void WriteNullableBool(BonWriter writer, bool? value) => writer.Write(value switch { false => (byte)0, true => (byte)1, null => NULL });
     public static void WriteNullableByte(BonWriter writer, byte? value) => WholeNumberSerializer.Write(writer, value);
     public static void WriteNullableSByte(BonWriter writer, sbyte? value) => WholeNumberSerializer.WriteSigned(writer, value);
     public static void WriteNullableShort(BonWriter writer, short? value) => WholeNumberSerializer.WriteSigned(writer, value);
@@ -43,8 +60,6 @@ public static class NativeSerializer
     public static void WriteNullableULong(BonWriter writer, ulong? value) => WholeNumberSerializer.Write(writer, value);
     public static void WriteNullableFloat(BonWriter writer, float? value) => FractionalNumberSerializer.Write(writer, value);
     public static void WriteNullableDouble(BonWriter writer, double? value) => FractionalNumberSerializer.Write(writer, value);
-    public static void WriteNullableDecimal(BonWriter writer, decimal? value) => NativeWriter.WriteDecimal(writer, value);
-    public static void WriteNullableGuid(BonWriter writer, Guid? value) => NativeWriter.WriteGuid(writer, value);
     public static void WriteNullableChar(BonWriter writer, char? value) => WholeNumberSerializer.Write(writer, value?.ToNullableULong());
     public static void WriteNullableDateTime(BonWriter writer, DateTime? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
     public static void WriteNullableDateTimeOffset(BonWriter writer, DateTimeOffset? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
@@ -52,7 +67,38 @@ public static class NativeSerializer
     public static void WriteNullableDateOnly(BonWriter writer, DateOnly? value) => WholeNumberSerializer.Write(writer, value?.ToNullableULong());
     public static void WriteNullableTimeOnly(BonWriter writer, TimeOnly? value) => WholeNumberSerializer.WriteSigned(writer, value?.ToLong());
 
-    public static string? ReadString(BonReader reader) => NativeReader.ReadString(reader);
+    public static void WriteNullableDecimal(BonWriter writer, decimal? value)
+    {
+        if (value is decimal d)
+        {
+            writer.Write(NOT_NULL);
+            writer.Write(d);
+        }
+        else
+        {
+            writer.Write(NULL);
+        }
+    }
+
+    /// <summary>
+    /// Writes the same as for a byte array with the bytes of the Guid.
+    /// </summary>
+    public static void WriteNullableGuid(BonWriter writer, Guid? value)
+    {
+        if (value is Guid guid)
+        {
+            Span<byte> bytes = stackalloc byte[16];
+            guid.TryWriteBytes(bytes);
+            IntSerializer.Write(writer, bytes.Length);
+            writer.Write(bytes);
+        }
+        else
+        {
+            writer.Write(NULL);
+        }
+    }
+
+    public static string? ReadString(BonReader reader) => reader.ReadByte() == NULL ? null : reader.ReadString();
     public static bool ReadBool(BonReader reader) => reader.ReadByte() != 0;
     public static byte ReadByte(BonReader reader) => reader.ReadByte();
     public static sbyte ReadSByte(BonReader reader) => reader.ReadSByte();
@@ -64,8 +110,8 @@ public static class NativeSerializer
     public static ulong ReadULong(BonReader reader) => reader.ReadUInt64();
     public static float ReadFloat(BonReader reader) => reader.ReadSingle();
     public static double ReadDouble(BonReader reader) => reader.ReadDouble();
-    public static decimal ReadDecimal(BonReader reader) => NativeReader.ReadDecimal(reader) ?? default;
-    public static Guid ReadGuid(BonReader reader) => NativeReader.ReadGuid(reader) ?? default;
+    public static decimal ReadDecimal(BonReader reader) => ReadNullableDecimal(reader) ?? default;
+    public static Guid ReadGuid(BonReader reader) => ReadNullableGuid(reader) ?? default;
     public static char ReadChar(BonReader reader) => ReadNullableChar(reader) ?? default;
     public static DateTime ReadDateTime(BonReader reader) => reader.ReadInt64().ToDateTime();
     public static DateTimeOffset ReadDateTimeOffset(BonReader reader) => reader.ReadInt64().ToDateTimeOffset();
@@ -73,7 +119,13 @@ public static class NativeSerializer
     public static DateOnly ReadDateOnly(BonReader reader) => ReadNullableDateOnly(reader) ?? default;
     public static TimeOnly ReadTimeOnly(BonReader reader) => reader.ReadInt64().ToTimeOnly();
 
-    public static bool? ReadNullableBool(BonReader reader) => NativeReader.ReadBool(reader);
+    /// <summary>
+    /// Every number other than zero is true.
+    /// Numbers other than 0 and 1 occur when the member was a number at the time the message was written. A bool? has the same
+    /// schema as the nullable unsigned integers, so the value can take up more than one byte.
+    /// </summary>
+    public static bool? ReadNullableBool(BonReader reader) => WholeNumberSerializer.Read(reader) is { } number ? number != 0 : null;
+
     public static byte? ReadNullableByte(BonReader reader) => Clamp<byte>(WholeNumberSerializer.Read(reader));
     public static sbyte? ReadNullableSByte(BonReader reader) => Clamp<sbyte>(WholeNumberSerializer.ReadSigned(reader));
     public static short? ReadNullableShort(BonReader reader) => Clamp<short>(WholeNumberSerializer.ReadSigned(reader));
@@ -84,8 +136,8 @@ public static class NativeSerializer
     public static ulong? ReadNullableULong(BonReader reader) => WholeNumberSerializer.Read(reader);
     public static float? ReadNullableFloat(BonReader reader) => (float?)FractionalNumberSerializer.Read(reader);
     public static double? ReadNullableDouble(BonReader reader) => FractionalNumberSerializer.Read(reader);
-    public static decimal? ReadNullableDecimal(BonReader reader) => NativeReader.ReadDecimal(reader);
-    public static Guid? ReadNullableGuid(BonReader reader) => NativeReader.ReadGuid(reader);
+    public static decimal? ReadNullableDecimal(BonReader reader) => reader.ReadByte() == NULL ? null : reader.ReadDecimal();
+    public static Guid? ReadNullableGuid(BonReader reader) => CollectionDeserializer.ReadByteArray(reader)?.ToGuid();
     public static char? ReadNullableChar(BonReader reader) => (char?)ReadNullableUShort(reader);
     public static DateTime? ReadNullableDateTime(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTime();
     public static DateTimeOffset? ReadNullableDateTimeOffset(BonReader reader) => WholeNumberSerializer.ReadSigned(reader)?.TryToDateTimeOffset();
@@ -116,4 +168,34 @@ public static class NativeSerializer
 
     private static T? Clamp<T>(ulong? value) where T : struct, INumber<T> => value is { } number ? T.CreateSaturating(number) : null;
     private static T? Clamp<T>(long? value) where T : struct, INumber<T> => value is { } number ? T.CreateSaturating(number) : null;
+
+    /// <summary>
+    /// Writes a collection of numbers all at once, see <see cref="BonWriter.WriteNumbers"/>.
+    /// </summary>
+    public static void WriteNumbers<T>(BonWriter writer, IEnumerable<T>? collection) where T : unmanaged, INumber<T>
+    {
+        // See bookmark 791351735 for all places where an array is serialized/deserialized.
+
+        if (collection is null)
+        {
+            IntSerializer.WriteNull(writer);
+            return;
+        }
+
+        var numbers = collection is List<T> list ? CollectionsMarshal.AsSpan(list) : collection as T[] ?? collection.ToArray();
+        IntSerializer.Write(writer, numbers.Length);
+        writer.WriteNumbers<T>(numbers);
+    }
+
+    /// <summary>
+    /// Called when a value has a type that derives from the class that it should be written as.
+    /// This is a separate method to keep the generated methods small.
+    /// </summary>
+    [DoesNotReturn]
+    public static void ThrowDerivedType(object value, Type type)
+    {
+        throw new InvalidOperationException(
+            $"Cannot serialize '{value.GetType()}' as '{type}' because the members of the derived class would be lost. " +
+            $"Use an interface or abstract class with [BonDerivedType] attributes instead of '{type}'.");
+    }
 }

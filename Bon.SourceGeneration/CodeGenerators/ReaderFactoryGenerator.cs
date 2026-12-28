@@ -65,7 +65,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.IsRecursive())
             {
-                _codeGenerator.AppendClassBody("global::Bon.Serializer.Serialization.NativeReader.EnsureSufficientStack();");
+                _codeGenerator.AppendClassBody("global::Bon.Serializer.Serialization.BonReader.EnsureSufficientStack();");
             }
 
             // Multiple threads can use this reader. The volatile read and write make sure that a thread that sees that the
