@@ -9,9 +9,9 @@ internal sealed class WriterStore : IUseReflection
     /// 2. by the source generation context, see WriterGenerator,
     /// 3. by the method <see cref="CreateWriter"/>.
     /// </summary>
-    private readonly ConcurrentDictionary<Type, Writer> _writers = new();
+    private readonly ConcurrentDictionary<Type, Delegate> _writers = new();
 
-    private Func<Type, Writer>? _createWriter;
+    private Func<Type, Delegate>? _createWriter;
 
     public void AddNativeWriters()
     {
@@ -20,14 +20,14 @@ internal sealed class WriterStore : IUseReflection
         // This is the same set of types as can be found at bookmark 293228595.
         Add<string>(NativeSerializer.WriteString);
         Add<bool>(NativeSerializer.WriteBool);
-        Add<byte>(NativeSerializer.WriteByte, TopLevelNumberType.Byte);
-        Add<sbyte>(NativeSerializer.WriteSByte, TopLevelNumberType.SByte);
-        Add<short>(NativeSerializer.WriteShort, TopLevelNumberType.Short);
-        Add<ushort>(NativeSerializer.WriteUShort, TopLevelNumberType.UShort);
-        Add<int>(NativeSerializer.WriteInt, TopLevelNumberType.Int);
-        Add<uint>(NativeSerializer.WriteUInt, TopLevelNumberType.UInt);
-        Add<long>(NativeSerializer.WriteLong, TopLevelNumberType.Long);
-        Add<ulong>(NativeSerializer.WriteULong, TopLevelNumberType.ULong);
+        Add<byte>(NativeSerializer.WriteByte);
+        Add<sbyte>(NativeSerializer.WriteSByte);
+        Add<short>(NativeSerializer.WriteShort);
+        Add<ushort>(NativeSerializer.WriteUShort);
+        Add<int>(NativeSerializer.WriteInt);
+        Add<uint>(NativeSerializer.WriteUInt);
+        Add<long>(NativeSerializer.WriteLong);
+        Add<ulong>(NativeSerializer.WriteULong);
         Add<float>(NativeSerializer.WriteFloat);
         Add<double>(NativeSerializer.WriteDouble);
         Add<decimal>(NativeSerializer.WriteDecimal);
@@ -60,33 +60,33 @@ internal sealed class WriterStore : IUseReflection
         Add<TimeOnly?>(NativeSerializer.WriteNullableTimeOnly);
     }
 
-    public void Add<T>(Action<BonWriter, T> writer, TopLevelNumberType topLevelNumberType = TopLevelNumberType.None)
+    public void Add<T>(Action<BonWriter, T> writer)
     {
-        _writers[typeof(T)] = new(writer, topLevelNumberType);
+        _writers[typeof(T)] = writer;
     }
 
     public void Add(Type type, Delegate writer)
     {
-        _writers[type] = new(writer);
+        _writers[type] = writer;
     }
 
     /// <summary>
     /// Returns a writer that writes a value of type <typeparamref name="T"/> using the schema corresponding to <typeparamref name="T"/>.
     /// If <typeparamref name="T"/> is a reference type, this is the nullable version of the schema, so the value can be null.
     /// </summary>
-    public Writer<T> GetWriter<T>()
+    public Action<BonWriter, T> GetWriter<T>()
     {
         _createWriter ??= CreateWriter;
 
         var writer = _writers.GetOrAdd(typeof(T), _createWriter);
 
-        return writer.Convert<T>();
+        return (Action<BonWriter, T>)writer;
     }
 
     /// <summary>
     /// Creates a writer for an array, tuple, list or dictionary.
     /// </summary>
-    private Writer CreateWriter(Type type)
+    private Delegate CreateWriter(Type type)
     {
         if (KeyValuePairHelper.TryGetConversion(type) is KeyValuePairConversion conversion)
         {
@@ -139,18 +139,18 @@ internal sealed class WriterStore : IUseReflection
                 var keyType = genericArguments[0];
                 var valueType = genericArguments[1];
 
-                return CreateDictionaryWriter(keyType, valueType, genericTypeDefinition);
+                return CreateDictionaryWriter(keyType, valueType);
             }
         }
 
         throw new InvalidOperationException($"No writer for '{type}' could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?");
     }
 
-    private Writer CreateArrayWriter(Type elementType)
+    private Delegate CreateArrayWriter(Type elementType)
     {
         var methodName = IsNumber(elementType) ? nameof(CreateNumbersWriterFor) : nameof(CreateArrayWriterFor);
 
-        return (Writer)this.GetPrivateMethod(methodName)
+        return (Delegate)this.GetPrivateMethod(methodName)
             .MakeGenericMethod(elementType)
             .InvokeUnwrapped(this, null)!;
     }
@@ -160,16 +160,16 @@ internal sealed class WriterStore : IUseReflection
     /// </summary>
     private static bool IsNumber(Type type) => !type.IsEnum && Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Double;
 
-    private Writer CreateNumbersWriterFor<T>() where T : unmanaged, INumber<T> =>
-        new((Action<BonWriter, IEnumerable<T>?>)NativeWriter.WriteNumbers);
+    private Delegate CreateNumbersWriterFor<T>() where T : unmanaged, INumber<T> =>
+        (Action<BonWriter, IEnumerable<T>?>)NativeWriter.WriteNumbers;
 
-    private Writer CreateArrayWriterFor<TElement>()
+    private Delegate CreateArrayWriterFor<TElement>()
     {
         // See bookmark 791351735 for all places where an array is serialized/deserialized.
 
-        var (writeElement, _) = GetWriter<TElement>();
+        var writeElement = GetWriter<TElement>();
 
-        return new((BonWriter writer, IEnumerable<TElement>? collection) =>
+        return (BonWriter writer, IEnumerable<TElement>? collection) =>
         {
             if (collection is null)
             {
@@ -185,23 +185,23 @@ internal sealed class WriterStore : IUseReflection
             {
                 writeElement(writer, elements[i]);
             }
-        });
+        };
     }
 
-    private Writer CreateSetWriter(Type elementType)
+    private Delegate CreateSetWriter(Type elementType)
     {
-        return (Writer)this.GetPrivateMethod(nameof(CreateSetWriterFor))
+        return (Delegate)this.GetPrivateMethod(nameof(CreateSetWriterFor))
             .MakeGenericMethod(elementType)
             .InvokeUnwrapped(this, null)!;
     }
 
-    private Writer CreateSetWriterFor<TElement>()
+    private Delegate CreateSetWriterFor<TElement>()
     {
         // See bookmark 791351735 for all places where an array is serialized/deserialized.
 
-        var (writeElement, _) = GetWriter<TElement>();
+        var writeElement = GetWriter<TElement>();
 
-        return new((BonWriter writer, IEnumerable<TElement>? set) =>
+        return (BonWriter writer, IEnumerable<TElement>? set) =>
         {
             if (set is null)
             {
@@ -209,8 +209,7 @@ internal sealed class WriterStore : IUseReflection
                 return;
             }
 
-            // An ISet<T> is an ICollection<T> and an IReadOnlySet<T> is an IReadOnlyCollection<T>.
-            var count = set is ICollection<TElement> collection ? collection.Count : ((IReadOnlyCollection<TElement>)set).Count;
+            var count = GetCount(set);
             IntSerializer.Write(writer, count);
             var actualCount = 0;
 
@@ -224,35 +223,25 @@ internal sealed class WriterStore : IUseReflection
             {
                 throw new InvalidOperationException("Set was modified.");
             }
-        });
+        };
     }
 
-    private Writer CreateDictionaryWriter(Type keyType, Type valueType, Type genericTypeDefinition)
+    private Delegate CreateDictionaryWriter(Type keyType, Type valueType)
     {
-        if (genericTypeDefinition == typeof(IReadOnlyDictionary<,>))
-        {
-            return (Writer)this.GetPrivateMethod(nameof(CreateReadOnlyDictionaryWriterFor))
-                .MakeGenericMethod(keyType, valueType)
-                .InvokeUnwrapped(this, null)!;
-        }
-        else
-        {
-            return (Writer)this.GetPrivateMethod(nameof(CreateDictionaryWriterFor))
-                .MakeGenericMethod(keyType, valueType)
-                .InvokeUnwrapped(this, null)!;
-        }
+        return (Delegate)this.GetPrivateMethod(nameof(CreateDictionaryWriterFor))
+            .MakeGenericMethod(keyType, valueType)
+            .InvokeUnwrapped(this, null)!;
     }
 
-    private Writer CreateDictionaryWriterFor<TKey, TValue>()
+    private Delegate CreateDictionaryWriterFor<TKey, TValue>()
     {
         // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
         // A dictionary is serialized as an array of key/value tuples.
-        // Almost identical to the method below.
 
-        var (writeKey, _) = GetWriter<TKey>();
-        var (writeValue, _) = GetWriter<TValue>();
+        var writeKey = GetWriter<TKey>();
+        var writeValue = GetWriter<TValue>();
 
-        return new((BonWriter writer, IDictionary<TKey, TValue>? dictionary) =>
+        return (BonWriter writer, IEnumerable<KeyValuePair<TKey, TValue>>? dictionary) =>
         {
             if (dictionary is null)
             {
@@ -260,7 +249,7 @@ internal sealed class WriterStore : IUseReflection
                 return;
             }
 
-            var count = dictionary.Count;
+            var count = GetCount(dictionary);
             IntSerializer.Write(writer, count);
             var actualCount = 0;
 
@@ -275,59 +264,30 @@ internal sealed class WriterStore : IUseReflection
             {
                 throw new InvalidOperationException("Dictionary was modified.");
             }
-        });
+        };
     }
 
-    private Writer CreateReadOnlyDictionaryWriterFor<TKey, TValue>()
+    // An IDictionary and an ISet are an ICollection<T>. An IReadOnlyDictionary and an IReadOnlySet are an IReadOnlyCollection<T>.
+    private static int GetCount<T>(IEnumerable<T> collection) =>
+        collection is ICollection<T> x ? x.Count : ((IReadOnlyCollection<T>)collection).Count;
+
+    private Delegate CreateTuple2Writer(Tuple2Type tuple2)
     {
-        // Almost identical to the method above.
-
-        var (writeKey, _) = GetWriter<TKey>();
-        var (writeValue, _) = GetWriter<TValue>();
-
-        return new((BonWriter writer, IReadOnlyDictionary<TKey, TValue>? dictionary) =>
-        {
-            if (dictionary is null)
-            {
-                IntSerializer.WriteNull(writer);
-                return;
-            }
-
-            var count = dictionary.Count;
-            IntSerializer.Write(writer, count);
-            var actualCount = 0;
-
-            foreach (var (key, value) in dictionary)
-            {
-                writeKey(writer, key);
-                writeValue(writer, value);
-                actualCount++;
-            }
-
-            if (actualCount != count)
-            {
-                throw new InvalidOperationException("Dictionary was modified.");
-            }
-        });
-    }
-
-    private Writer CreateTuple2Writer(Tuple2Type tuple2)
-    {
-        return (Writer)this.GetPrivateMethod(nameof(CreateTuple2WriterFor))
+        return (Delegate)this.GetPrivateMethod(nameof(CreateTuple2WriterFor))
             .MakeGenericMethod(tuple2.Item1Type, tuple2.Item2Type)
             .InvokeUnwrapped(this, [tuple2.IsNullable])!;
     }
 
-    private Writer CreateTuple2WriterFor<T1, T2>(bool isNullable)
+    private Delegate CreateTuple2WriterFor<T1, T2>(bool isNullable)
     {
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
 
-        var (writeItem1, _) = GetWriter<T1>();
-        var (writeItem2, _) = GetWriter<T2>();
+        var writeItem1 = GetWriter<T1>();
+        var writeItem2 = GetWriter<T2>();
 
         if (isNullable)
         {
-            return new((BonWriter writer, (T1, T2)? tuple) =>
+            return (BonWriter writer, (T1, T2)? tuple) =>
             {
                 if (tuple is null)
                 {
@@ -339,34 +299,34 @@ internal sealed class WriterStore : IUseReflection
                 writer.Write(NativeWriter.NOT_NULL);
                 writeItem1(writer, tuple.Value.Item1);
                 writeItem2(writer, tuple.Value.Item2);
-            });
+            };
         }
 
-        return new((BonWriter writer, (T1, T2) tuple) =>
+        return (BonWriter writer, (T1, T2) tuple) =>
         {
             writeItem1(writer, tuple.Item1);
             writeItem2(writer, tuple.Item2);
-        });
+        };
     }
 
-    private Writer CreateTuple3Writer(Tuple3Type tuple3)
+    private Delegate CreateTuple3Writer(Tuple3Type tuple3)
     {
-        return (Writer)this.GetPrivateMethod(nameof(CreateTuple3WriterFor))
+        return (Delegate)this.GetPrivateMethod(nameof(CreateTuple3WriterFor))
             .MakeGenericMethod(tuple3.Item1Type, tuple3.Item2Type, tuple3.Item3Type)
             .InvokeUnwrapped(this, [tuple3.IsNullable])!;
     }
 
-    private Writer CreateTuple3WriterFor<T1, T2, T3>(bool isNullable)
+    private Delegate CreateTuple3WriterFor<T1, T2, T3>(bool isNullable)
     {
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
 
-        var (writeItem1, _) = GetWriter<T1>();
-        var (writeItem2, _) = GetWriter<T2>();
-        var (writeItem3, _) = GetWriter<T3>();
+        var writeItem1 = GetWriter<T1>();
+        var writeItem2 = GetWriter<T2>();
+        var writeItem3 = GetWriter<T3>();
 
         if (isNullable)
         {
-            return new((BonWriter writer, (T1, T2, T3)? tuple) =>
+            return (BonWriter writer, (T1, T2, T3)? tuple) =>
             {
                 if (tuple is null)
                 {
@@ -379,14 +339,14 @@ internal sealed class WriterStore : IUseReflection
                 writeItem1(writer, tuple.Value.Item1);
                 writeItem2(writer, tuple.Value.Item2);
                 writeItem3(writer, tuple.Value.Item3);
-            });
+            };
         }
 
-        return new((BonWriter writer, (T1, T2, T3) tuple) =>
+        return (BonWriter writer, (T1, T2, T3) tuple) =>
         {
             writeItem1(writer, tuple.Item1);
             writeItem2(writer, tuple.Item2);
             writeItem3(writer, tuple.Item3);
-        });
+        };
     }
 }

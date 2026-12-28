@@ -8,7 +8,7 @@ Serialization is a lot simpler than deserialization. There is only one schema in
 
 `BonSerializer.Serialize<T>` creates a `BonWriter`, which collects the bytes in a buffer. It does three things:
 
-1. It asks the `WriterStore` for the writer of `T`. This is a delegate of type `Action<BonWriter, T>` (wrapped in the struct `Writer<T>`).
+1. It asks the `WriterStore` for the writer of `T`. This is a delegate of type `Action<BonWriter, T>`.
 2. It writes the **header**: the schema of `T`, taken from the `SchemaStore`.
 3. It calls the writer, which writes the **body**.
 
@@ -23,13 +23,13 @@ Some details:
 
 ### Top-level numbers
 
-A writer is a `Writer<T>(Write, TopLevelNumberType)`. For the eight integer types (`byte` up to `ulong`) the second part is not `None`. If the value you serialize is one of these, `Serialize<T>` does not use the writer from the store. It uses `TopLevelNumberWriter` instead, which picks the smallest schema type that the value fits in and writes the schema type byte followed by the value. That is how `Serialize(42)` becomes `05 2A`, see [the format](format.md#top-level-numbers-are-shrunk). Nullable numbers are not shrunk.
+If `T` is one of the eight integer types (`byte` up to `ulong`), `Serialize<T>` does not use the writer from the store. It uses `TopLevelNumberWriter` instead, which picks the smallest schema type that the value fits in and writes the schema type byte followed by the value. That is how `Serialize(42)` becomes `05 2A`, see [the format](format.md#top-level-numbers-are-shrunk). Nullable numbers are not shrunk.
 
 The internal option `AllowSchemaTypeOptimization` turns this off, and `IncludeHeader` leaves the header out. They exist for the unit tests.
 
 ## Where writers come from
 
-`WriterStore` keeps a `ConcurrentDictionary<Type, Writer>` with one writer per type. It is filled in three ways, in this order:
+`WriterStore` keeps a `ConcurrentDictionary<Type, Delegate>` with one writer per type. It is filled in three ways, in this order:
 
 1. **Native writers**, by `AddNativeWriters`, when the serializer is created.
 2. **Generated writers**, registered by the generated `Run` method through `BonFacade.AddWriter`, right after that. If a type is registered twice, the last one wins.
@@ -133,11 +133,11 @@ The type has to match exactly. Otherwise a class that derives from `Cat` but tha
 
 `WriterStore.CreateWriter` creates a writer for a type that no one registered. It only knows the built-in generic shapes. It tries them in this order:
 
-1. **`KeyValuePairHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used. The converting wrapper keeps the `TopLevelNumberType` of the writer it wraps.
+1. **`KeyValuePairHelper`**: `KeyValuePair<TKey, TValue>` (and its nullable form) is converted to a tuple `(TKey, TValue)`, and the writer of that tuple is used.
 2. **Arrays**: get an array writer for their element type.
 3. **Tuples** with two or three items, nullable or not.
 4. **Collection types**: `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array. The set types have their own writer, which does not copy the set.
-5. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples. The read-only version has its own copy of the code, because the read-only interface is not an `IDictionary`.
+5. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples.
 6. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?"). This is the error you get when you serialize a type without `[BonObject]`, or a type that the source generator did not find.
 
 The writers are created by a generic method that is called through reflection (`MakeGenericMethod`), once per type. The delegate it returns does not use reflection. An element, key, value or tuple item gets its writer from `GetWriter<T>`, so a `Person[]` uses the generated writer of `Person` for its elements. Because of this, the runtime writers never have to deal with recursion: only collections and tuples are created here, and a type cannot contain itself through those alone.

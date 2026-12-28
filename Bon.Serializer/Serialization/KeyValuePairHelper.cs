@@ -14,26 +14,16 @@ internal static class KeyValuePairHelper
 
     public static KeyValuePairConversion? TryGetConversion(Type type)
     {
-        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
+        var pairType = type.UnwrapNullable(out var isNullable);
+
+        if (pairType.TryGetGenericTypeDefinition() != typeof(KeyValuePair<,>))
         {
-            return typeof(KeyValuePairHelper).CallPrivateStaticMethod<KeyValuePairConversion>(
-                nameof(CreateForKeyValuePair),
-                type.GetGenericArguments());
+            return null;
         }
 
-        if (type.IsNullableValueType())
-        {
-            var unwrapped = type.UnwrapNullable(out _);
-
-            if (unwrapped.IsGenericType && unwrapped.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
-            {
-                return typeof(KeyValuePairHelper).CallPrivateStaticMethod<KeyValuePairConversion>(
-                    nameof(CreateForNullableKeyValuePair),
-                    unwrapped.GetGenericArguments());
-            }
-        }
-
-        return null;
+        return typeof(KeyValuePairHelper).CallPrivateStaticMethod<KeyValuePairConversion>(
+            isNullable ? nameof(CreateForNullableKeyValuePair) : nameof(CreateForKeyValuePair),
+            pairType.GetGenericArguments());
     }
 
     private static KeyValuePairConversion CreateForKeyValuePair<TKey, TValue>()
@@ -52,11 +42,10 @@ internal static class KeyValuePairHelper
 
     private static KeyValuePairConversion CreateConversion<TPair, TWire>(Func<TPair, TWire> toWire, Func<TWire, TPair> toPair)
     {
-        Writer transformWriter(Writer writer)
+        Delegate transformWriter(Delegate writer)
         {
-            var writeWire = writer.Convert<TWire>().Write;
-            var writePair = (BonWriter bonWriter, TPair value) => writeWire(bonWriter, toWire(value));
-            return new Writer(writePair, writer.TopLevelNumberType);
+            var writeWire = (Action<BonWriter, TWire>)writer;
+            return (BonWriter bonWriter, TPair value) => writeWire(bonWriter, toWire(value));
         }
 
         Delegate createReader(DeserializerStore deserializerStore, Schema schema)
@@ -72,5 +61,5 @@ internal static class KeyValuePairHelper
 
 internal sealed record class KeyValuePairConversion(
     Type WireType,
-    Func<Writer, Writer> TransformWriter,
+    Func<Delegate, Delegate> TransformWriter,
     Func<DeserializerStore, Schema, Delegate> CreateReader);

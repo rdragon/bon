@@ -25,16 +25,16 @@ partial class BonSerializer
 
     private void Serialize<T>(BonWriter writer, T value, BonSerializerOptions? options)
     {
-        var (writeValue, topLevelNumberType) = _writerStore.GetWriter<T>();
+        var includeHeader = options?.IncludeHeader != false;
 
-        if (options?.AllowSchemaTypeOptimization != false && topLevelNumberType != TopLevelNumberType.None)
+        if (options?.AllowSchemaTypeOptimization != false && TopLevelNumberWriter.TryWrite(writer, value, includeHeader))
         {
-            var output = new BonOutput(writer, options);
-            TopLevelNumberWriter.GetWriter<T>(topLevelNumberType)(output, value);
             return;
         }
 
-        if (options?.IncludeHeader != false)
+        var writeValue = _writerStore.GetWriter<T>();
+
+        if (includeHeader)
         {
             WriteSchema(writer, typeof(T));
         }

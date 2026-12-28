@@ -16,9 +16,3 @@ public readonly struct BonInput
         Reader = reader;
     }
 }
-
-internal readonly struct BonOutput(BonWriter writer, BonSerializerOptions? options)
-{
-    public BonWriter Writer { get; } = writer;
-    public BonSerializerOptions? Options { get; } = options;
-}

@@ -1,142 +1,67 @@
 ﻿namespace Bon.Serializer.Serialization;
 
+/// <summary>
+/// Writes a message that consists of a single number, using the smallest schema type that the number fits in.
+/// </summary>
 internal static class TopLevelNumberWriter
 {
-    private static readonly Delegate[] _writers =
-    [
-        WriteByte,
-        WriteSByte,
-        WriteShrunkShort,
-        WriteShrunkUShort,
-        WriteShrunkInt,
-        WriteShrunkUInt,
-        WriteShrunkLong,
-        WriteShrunkULong,
-    ];
-
-    public static Action<BonOutput, T> GetWriter<T>(TopLevelNumberType topLevelNumberType) =>
-        (Action<BonOutput, T>)_writers[(int)topLevelNumberType - 1];
-
-    private static void WriteByte(BonOutput output, byte value)
+    /// <summary>
+    /// Returns false if <typeparamref name="T"/> is not an integer type.
+    /// The JIT compiler only keeps the branch of <typeparamref name="T"/>.
+    /// </summary>
+    public static bool TryWrite<T>(BonWriter writer, T value, bool includeHeader)
     {
-        WriteSchemaType(output, SchemaType.Byte);
-        NativeSerializer.WriteByte(output.Writer, value);
+        if (typeof(T) == typeof(byte)) WriteUnsigned(writer, (byte)(object)value!, includeHeader);
+        else if (typeof(T) == typeof(ushort)) WriteUnsigned(writer, (ushort)(object)value!, includeHeader);
+        else if (typeof(T) == typeof(uint)) WriteUnsigned(writer, (uint)(object)value!, includeHeader);
+        else if (typeof(T) == typeof(ulong)) WriteUnsigned(writer, (ulong)(object)value!, includeHeader);
+        else if (typeof(T) == typeof(sbyte)) WriteSByte(writer, (sbyte)(object)value!, includeHeader);
+        else if (typeof(T) == typeof(short)) WriteSigned(writer, (short)(object)value!, includeHeader);
+        else if (typeof(T) == typeof(int)) WriteSigned(writer, (int)(object)value!, includeHeader);
+        else if (typeof(T) == typeof(long)) WriteSigned(writer, (long)(object)value!, includeHeader);
+        else return false;
+
+        return true;
     }
 
-    private static void WriteSByte(BonOutput output, sbyte value)
+    private static void WriteSByte(BonWriter writer, sbyte value, bool includeHeader)
     {
-        WriteSchemaType(output, SchemaType.SByte);
-        NativeSerializer.WriteSByte(output.Writer, value);
+        WriteHeader(writer, SchemaType.SByte, includeHeader);
+        writer.Write(value);
     }
 
-    private static void WriteShort(BonOutput output, short value)
+    private static void WriteSigned(BonWriter writer, long value, bool includeHeader)
     {
-        WriteSchemaType(output, SchemaType.Short);
-        NativeSerializer.WriteShort(output.Writer, value);
-    }
-
-    private static void WriteUShort(BonOutput output, ushort value)
-    {
-        WriteSchemaType(output, SchemaType.UShort);
-        NativeSerializer.WriteUShort(output.Writer, value);
-    }
-
-    private static void WriteInt(BonOutput output, int value)
-    {
-        WriteSchemaType(output, SchemaType.Int);
-        NativeSerializer.WriteInt(output.Writer, value);
-    }
-
-    private static void WriteUInt(BonOutput output, uint value)
-    {
-        WriteSchemaType(output, SchemaType.UInt);
-        NativeSerializer.WriteUInt(output.Writer, value);
-    }
-
-    private static void WriteLong(BonOutput output, long value)
-    {
-        WriteSchemaType(output, SchemaType.Long);
-        NativeSerializer.WriteLong(output.Writer, value);
-    }
-
-    private static void WriteULong(BonOutput output, ulong value)
-    {
-        WriteSchemaType(output, SchemaType.ULong);
-        NativeSerializer.WriteULong(output.Writer, value);
-    }
-
-    private static void WriteShrunkShort(BonOutput output, short value) => WriteShrunkLong(output, value);
-
-    private static void WriteShrunkUShort(BonOutput output, ushort value) => WriteShrunkULong(output, value);
-
-    private static void WriteShrunkInt(BonOutput output, int value) => WriteShrunkLong(output, value);
-
-    private static void WriteShrunkUInt(BonOutput output, uint value) => WriteShrunkULong(output, value);
-
-    private static void WriteShrunkLong(BonOutput output, long value)
-    {
-        if (value >= 0)
+        switch (value)
         {
-            if (value <= byte.MaxValue)
-            {
-                WriteByte(output, (byte)value);
-            }
-            else if (value <= short.MaxValue)
-            {
-                WriteShort(output, (short)value);
-            }
-            else if (value <= int.MaxValue)
-            {
-                WriteInt(output, (int)value);
-            }
-            else
-            {
-                WriteLong(output, value);
-            }
+            case >= 0 and <= byte.MaxValue: WriteHeader(SchemaType.Byte); writer.Write((byte)value); break;
+            case >= sbyte.MinValue and < 0: WriteHeader(SchemaType.SByte); writer.Write((sbyte)value); break;
+            case >= short.MinValue and <= short.MaxValue: WriteHeader(SchemaType.Short); writer.Write((short)value); break;
+            case >= int.MinValue and <= int.MaxValue: WriteHeader(SchemaType.Int); writer.Write((int)value); break;
+            default: WriteHeader(SchemaType.Long); writer.Write(value); break;
         }
-        else if (value >= sbyte.MinValue)
-        {
-            WriteSByte(output, (sbyte)value);
-        }
-        else if (value >= short.MinValue)
-        {
-            WriteShort(output, (short)value);
-        }
-        else if (value >= int.MinValue)
-        {
-            WriteInt(output, (int)value);
-        }
-        else
-        {
-            WriteLong(output, value);
-        }
+
+        void WriteHeader(SchemaType schemaType) => TopLevelNumberWriter.WriteHeader(writer, schemaType, includeHeader);
     }
 
-    private static void WriteShrunkULong(BonOutput output, ulong value)
+    private static void WriteUnsigned(BonWriter writer, ulong value, bool includeHeader)
     {
-        if (value <= byte.MaxValue)
+        switch (value)
         {
-            WriteByte(output, (byte)value);
+            case <= byte.MaxValue: WriteHeader(SchemaType.Byte); writer.Write((byte)value); break;
+            case <= ushort.MaxValue: WriteHeader(SchemaType.UShort); writer.Write((ushort)value); break;
+            case <= uint.MaxValue: WriteHeader(SchemaType.UInt); writer.Write((uint)value); break;
+            default: WriteHeader(SchemaType.ULong); writer.Write(value); break;
         }
-        else if (value <= ushort.MaxValue)
-        {
-            WriteUShort(output, (ushort)value);
-        }
-        else if (value <= uint.MaxValue)
-        {
-            WriteUInt(output, (uint)value);
-        }
-        else
-        {
-            WriteULong(output, value);
-        }
+
+        void WriteHeader(SchemaType schemaType) => TopLevelNumberWriter.WriteHeader(writer, schemaType, includeHeader);
     }
 
-    private static void WriteSchemaType(BonOutput output, SchemaType schemaType)
+    private static void WriteHeader(BonWriter writer, SchemaType schemaType, bool includeHeader)
     {
-        if (output.Options?.IncludeHeader != false)
+        if (includeHeader)
         {
-            output.Writer.Write((byte)schemaType);
+            writer.Write((byte)schemaType);
         }
     }
 }
