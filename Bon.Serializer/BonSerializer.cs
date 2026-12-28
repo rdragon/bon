@@ -65,7 +65,7 @@ public sealed partial class BonSerializer
         LayoutFileConnection layoutFileConnection = new(layoutFile, layoutStore);
         SchemaStore schemaStore = new();
         WriterStore writerStore = new();
-        DeserializerStore deserializerStore = new(schemaStore);
+        DeserializerStore deserializerStore = new(schemaStore, bonSerializerContext.SourceGenerationContext);
         BonFacade bonFacade = new(deserializerStore, writerStore);
         SchemaLoader schemaLoader = new(
             layoutFileConnection,

@@ -17,7 +17,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             var writerGenerator = new WriterGenerator(codeGenerator);
             var readerGenerator = new ReaderGenerator(codeGenerator);
             var memberTypeGenerator = new MemberTypeGenerator(codeGenerator);
-            var enumDataGenerator = new EnumDataGenerator(codeGenerator);
             var readerFactoryGenerator = new ReaderFactoryGenerator(codeGenerator);
 
             var definitions = GetGeneratedOnlyDefinitions(foundDefinitions, new HashSet<string>()).ToArray();
@@ -26,7 +25,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             writerGenerator.Run(definitions);
             readerGenerator.Run(definitions);
             memberTypeGenerator.Run(definitions.OfType<ICustomDefinition>());
-            enumDataGenerator.Run(definitions.OfType<EnumDefinition>());
             readerFactoryGenerator.Run(definitions.OfType<RecordDefinition>());
 
             return new CodeGeneratorOutput(

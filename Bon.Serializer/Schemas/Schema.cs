@@ -132,4 +132,4 @@ public readonly record struct SchemaMember(int Id, Schema Schema);
 /// </summary>
 /// <param name="Id">The ID of the layout. The first layout has ID 1 and the next layout has ID 2, etc.</param>
 /// <param name="Members">The members of the layout.</param>
-public readonly record struct Layout(int Id, IReadOnlyList<SchemaMember> Members);
+public sealed record class Layout(int Id, IReadOnlyList<SchemaMember> Members);

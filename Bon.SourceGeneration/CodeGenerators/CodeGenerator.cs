@@ -7,6 +7,7 @@ namespace Bon.SourceGeneration.CodeGenerators
     {
         private readonly List<string> _class = new List<string>();
         private readonly List<string> _runMethod = new List<string>();
+        private readonly List<string> _addConversionsMethod = new List<string>();
         private readonly Dictionary<string, int> _definitionIds = new Dictionary<string, int>();
         private readonly Dictionary<Accessor, string> _accessorNames = new Dictionary<Accessor, string>();
         private bool _newSectionStarting;
@@ -38,6 +39,8 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             _runMethod.AddRange(lines);
         }
+
+        public void AddConversion(string statement) => _addConversionsMethod.Add(statement);
 
         private void StartClass(ContextClass contextClass)
         {
@@ -109,6 +112,9 @@ namespace Bon.SourceGeneration.CodeGenerators
             AddAccessors();
             AddMethod("public void Run(global::Bon.Serializer.BonFacade bonFacade)", "{");
             _class.AddRange(_runMethod);
+            AppendClassBody("}");
+            AddMethod("public void AddConversions(global::Bon.Serializer.ConversionFacade conversionFacade)", "{");
+            _class.AddRange(_addConversionsMethod);
             AppendClassBody("}", "}", "}");
         }
 

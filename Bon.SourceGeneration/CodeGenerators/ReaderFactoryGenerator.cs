@@ -19,7 +19,6 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         public void Run(IEnumerable<RecordDefinition> definitions)
         {
-            _codeGenerator.StartNewSection();
             var index = 0;
 
             foreach (var definition in definitions)
@@ -107,7 +106,7 @@ namespace Bon.SourceGeneration.CodeGenerators
                 "};",
                 "}");
 
-            _codeGenerator.AddStatement($"bonFacade.AddReaderFactory(typeof({definition.Type}), (global::System.Delegate){methodName});");
+            _codeGenerator.AddConversion($"conversionFacade.AddReaderFactory(typeof({definition.Type}), (global::System.Delegate){methodName});");
         }
 
         /// <summary>

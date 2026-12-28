@@ -1,6 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-
-namespace Bon.Serializer.Deserialization;
+﻿namespace Bon.Serializer.Deserialization;
 
 partial class DeserializerStore
 {
@@ -22,52 +20,30 @@ partial class DeserializerStore
         _elementsReaders[(_schemaStore.GetOrAddSchema(typeof(T)), typeof(T))] = readElements;
     }
 
-    public void AddReaderFactory(Type type, Delegate factory) => _recordDeserializer.ReaderFactories[type] = factory;
-
     public void AddNativeReaders()
     {
         // Bookmark 659516266 (native serialization)
         // For every native schema type there should be a reader defined here.
-        AddNativeReader(Schema.String, static input => NativeSerializer.ReadString(input.Reader));
-        AddNumberReader(Schema.Byte, static input => NativeSerializer.ReadByte(input.Reader));
-        AddNumberReader(Schema.SByte, static input => NativeSerializer.ReadSByte(input.Reader));
-        AddNumberReader(Schema.Short, static input => NativeSerializer.ReadShort(input.Reader));
-        AddNumberReader(Schema.UShort, static input => NativeSerializer.ReadUShort(input.Reader));
-        AddNumberReader(Schema.Int, static input => NativeSerializer.ReadInt(input.Reader));
-        AddNumberReader(Schema.UInt, static input => NativeSerializer.ReadUInt(input.Reader));
-        AddNumberReader(Schema.Long, static input => NativeSerializer.ReadLong(input.Reader));
-        AddNumberReader(Schema.ULong, static input => NativeSerializer.ReadULong(input.Reader));
-        AddNumberReader(Schema.Float, static input => NativeSerializer.ReadFloat(input.Reader));
-        AddNumberReader(Schema.Double, static input => NativeSerializer.ReadDouble(input.Reader));
-        AddNativeReader(Schema.NullableDecimal, static input => NativeSerializer.ReadNullableDecimal(input.Reader));
-        AddNativeReader(Schema.WholeNumber, static input => WholeNumberSerializer.Read(input.Reader));
-        AddNativeReader(Schema.SignedWholeNumber, static input => WholeNumberSerializer.ReadSigned(input.Reader));
-        AddNativeReader(Schema.FractionalNumber, static input => FractionalNumberSerializer.Read(input.Reader));
-        AddNativeReader(Schema.Char, static input => NativeSerializer.ReadNullableChar(input.Reader));
-        AddNativeReader(Schema.Date, static input => NativeSerializer.ReadNullableDateOnly(input.Reader));
-        AddNativeReader(Schema.Guid, static input => NativeSerializer.ReadNullableGuid(input.Reader));
+        Add(Schema.String, (Read<string?>)(static input => NativeSerializer.ReadString(input.Reader)));
+        Add(Schema.Byte, (Read<byte>)(static input => NativeSerializer.ReadByte(input.Reader)));
+        Add(Schema.SByte, (Read<sbyte>)(static input => NativeSerializer.ReadSByte(input.Reader)));
+        Add(Schema.Short, (Read<short>)(static input => NativeSerializer.ReadShort(input.Reader)));
+        Add(Schema.UShort, (Read<ushort>)(static input => NativeSerializer.ReadUShort(input.Reader)));
+        Add(Schema.Int, (Read<int>)(static input => NativeSerializer.ReadInt(input.Reader)));
+        Add(Schema.UInt, (Read<uint>)(static input => NativeSerializer.ReadUInt(input.Reader)));
+        Add(Schema.Long, (Read<long>)(static input => NativeSerializer.ReadLong(input.Reader)));
+        Add(Schema.ULong, (Read<ulong>)(static input => NativeSerializer.ReadULong(input.Reader)));
+        Add(Schema.Float, (Read<float>)(static input => NativeSerializer.ReadFloat(input.Reader)));
+        Add(Schema.Double, (Read<double>)(static input => NativeSerializer.ReadDouble(input.Reader)));
+        Add(Schema.NullableDecimal, (Read<decimal?>)(static input => NativeSerializer.ReadNullableDecimal(input.Reader)));
+        Add(Schema.WholeNumber, (Read<ulong?>)(static input => WholeNumberSerializer.Read(input.Reader)));
+        Add(Schema.SignedWholeNumber, (Read<long?>)(static input => WholeNumberSerializer.ReadSigned(input.Reader)));
+        Add(Schema.FractionalNumber, (Read<double?>)(static input => FractionalNumberSerializer.Read(input.Reader)));
+        Add(Schema.Char, (Read<char?>)(static input => NativeSerializer.ReadNullableChar(input.Reader)));
+        Add(Schema.Date, (Read<DateOnly?>)(static input => NativeSerializer.ReadNullableDateOnly(input.Reader)));
+        Add(Schema.Guid, (Read<Guid?>)(static input => NativeSerializer.ReadNullableGuid(input.Reader)));
 
-        _skipperStore.NativeSkippers[SchemaType.String] = static input => NativeSerializer.SkipString(input.Reader);
-    }
-
-    /// <summary>
-    /// Adds a reader for numbers that have the same bytes in the message as in memory, so that a collection of them can be read all at once.
-    /// </summary>
-    private void AddNumberReader<T>(Schema sourceSchema, Read<T> reader) where T : unmanaged, INumber<T>
-    {
-        AddNativeReader(sourceSchema, reader);
-        _skipperStore.NumberSizes[sourceSchema.SchemaType] = Unsafe.SizeOf<T>();
-        _elementsReaders[(sourceSchema, typeof(T))] = CreateNumbersReader<T>();
-    }
-
-    private static ReadElements<T> CreateNumbersReader<T>() where T : unmanaged =>
-        static (input, elements) => input.Reader.ReadNumbers(elements);
-
-    private void AddNativeReader<T>(Schema sourceSchema, Read<T> reader)
-    {
-        _deserializers[(sourceSchema, typeof(T))] = reader;
-        _skipperStore.NativeSkippers[sourceSchema.SchemaType] = SkipValue;
-
-        void SkipValue(BonInput input) => reader(input);
+        // This is not a generic method, because the JIT compiler would have to compile it for every type each time a program starts.
+        void Add(Schema sourceSchema, Delegate reader) => _deserializers[(sourceSchema, reader.GetType().GenericTypeArguments[0])] = reader;
     }
 }

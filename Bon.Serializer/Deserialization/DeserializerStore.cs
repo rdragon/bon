@@ -21,23 +21,26 @@ internal sealed partial class DeserializerStore : IUseReflection
     private readonly ConcurrentDictionary<(Schema SourceSchema, Type TargetType), Delegate> _deserializers = new();
 
     /// <summary>
-    /// Contains the methods of type <see cref="ReadElements{T}"/>, for numbers (see <see cref="AddNativeReaders"/>) and for the structs
-    /// and enums of the source generation context.
+    /// Contains the methods of type <see cref="ReadElements{T}"/> for the structs of the source generation context.
     /// This dictionary becomes read-only after the source generation context has run.
     /// </summary>
     private readonly Dictionary<(Schema SourceSchema, Type TargetType), Delegate> _elementsReaders = [];
 
     /// <summary>
-    /// Contains for each member of each record and union the type of the member.
-    /// For each <see cref="BonDerivedTypeAttribute"/> and <see cref="BonMemberAttribute"/> there is one entry in this dictionary.
-    /// This dictionary becomes read-only after the source generation context has run.
-    /// This dictionary gives easy access to the types of these members, which is helpful during deserialization.
+    /// Created on first use, because it takes time and most programs only read messages that have the schemas of the current types.
     /// </summary>
-    public Dictionary<(Type Type, int MemberId), Type> MemberTypes { get; } = [];
+    private readonly Lazy<ConversionFacade> _conversions;
 
-    public DeserializerStore(SchemaStore schemaStore)
+    public DeserializerStore(SchemaStore schemaStore, ISourceGenerationContext sourceGenerationContext)
     {
         _schemaStore = schemaStore;
+        _conversions = new(() =>
+        {
+            var conversions = new ConversionFacade();
+            sourceGenerationContext.AddConversions(conversions);
+
+            return conversions;
+        });
         _skipperStore = new();
         _recordDeserializer = new(this, _skipperStore);
         _unionDeserializer = new(this);
@@ -46,6 +49,8 @@ internal sealed partial class DeserializerStore : IUseReflection
         _tupleDeserializer = new(this);
         _convertingDeserializer = new(this);
     }
+
+    public ConversionFacade Conversions => _conversions.Value;
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
@@ -60,8 +65,21 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// Returns a method that reads multiple values at once.
     /// Returns null if there is no such method, then <see cref="GetDeserializer{T}"/> should be used.
     /// </summary>
-    public ReadElements<T>? TryGetElementsReader<T>(Schema sourceSchema) =>
-        (ReadElements<T>?)_elementsReaders.GetValueOrDefault((sourceSchema, typeof(T)));
+    public ReadElements<T>? TryGetElementsReader<T>(Schema sourceSchema)
+    {
+        if (typeof(T).IsNumberOrEnum() && sourceSchema.Equals(_schemaStore.GetOrAddSchema(typeof(T))))
+        {
+            return (ReadElements<T>)this.CallPrivateMethod(nameof(CreateNumbersReader), [typeof(T)]);
+        }
+
+        return (ReadElements<T>?)_elementsReaders.GetValueOrDefault((sourceSchema, typeof(T)));
+    }
+
+    /// <summary>
+    /// Numbers have the same bytes in the message as in memory, so a collection of them can be read all at once.
+    /// </summary>
+    private ReadElements<T> CreateNumbersReader<T>() where T : unmanaged =>
+        static (input, elements) => input.Reader.ReadNumbers(elements);
 
     /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
@@ -118,12 +136,4 @@ internal sealed partial class DeserializerStore : IUseReflection
     }
 
     public int DeserializerCount => _deserializers.Count;
-
-    public void AddEnum<TEnum, TNumber>(Func<TNumber, TEnum> fromNumber)
-        where TEnum : unmanaged, Enum
-        where TNumber : struct, INumber<TNumber>
-    {
-        _convertingDeserializer.AddEnum(fromNumber);
-        _elementsReaders[(_schemaStore.GetOrAddSchema(typeof(TNumber)), typeof(TEnum))] = CreateNumbersReader<TEnum>();
-    }
 }

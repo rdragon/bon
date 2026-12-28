@@ -19,51 +19,49 @@ internal sealed class WriterStore : IUseReflection
         // All non-generic types for which the source generation context does not provide a writer should be added here.
         // This is the same set of types as can be found at bookmark 293228595.
         // Lambdas are used because a delegate of a static method is slower, and the JIT compiler cannot inline it.
-        Add<string>(static (writer, value) => NativeSerializer.WriteString(writer, value));
-        Add<bool>(static (writer, value) => NativeSerializer.WriteBool(writer, value));
-        Add<byte>(static (writer, value) => NativeSerializer.WriteByte(writer, value));
-        Add<sbyte>(static (writer, value) => NativeSerializer.WriteSByte(writer, value));
-        Add<short>(static (writer, value) => NativeSerializer.WriteShort(writer, value));
-        Add<ushort>(static (writer, value) => NativeSerializer.WriteUShort(writer, value));
-        Add<int>(static (writer, value) => NativeSerializer.WriteInt(writer, value));
-        Add<uint>(static (writer, value) => NativeSerializer.WriteUInt(writer, value));
-        Add<long>(static (writer, value) => NativeSerializer.WriteLong(writer, value));
-        Add<ulong>(static (writer, value) => NativeSerializer.WriteULong(writer, value));
-        Add<float>(static (writer, value) => NativeSerializer.WriteFloat(writer, value));
-        Add<double>(static (writer, value) => NativeSerializer.WriteDouble(writer, value));
-        Add<decimal>(static (writer, value) => NativeSerializer.WriteDecimal(writer, value));
-        Add<Guid>(static (writer, value) => NativeSerializer.WriteGuid(writer, value));
-        Add<char>(static (writer, value) => NativeSerializer.WriteChar(writer, value));
-        Add<DateTime>(static (writer, value) => NativeSerializer.WriteDateTime(writer, value));
-        Add<DateTimeOffset>(static (writer, value) => NativeSerializer.WriteDateTimeOffset(writer, value));
-        Add<TimeSpan>(static (writer, value) => NativeSerializer.WriteTimeSpan(writer, value));
-        Add<DateOnly>(static (writer, value) => NativeSerializer.WriteDateOnly(writer, value));
-        Add<TimeOnly>(static (writer, value) => NativeSerializer.WriteTimeOnly(writer, value));
+        Add(static (BonWriter writer, string? value) => NativeSerializer.WriteString(writer, value));
+        Add(static (BonWriter writer, bool value) => NativeSerializer.WriteBool(writer, value));
+        Add(static (BonWriter writer, byte value) => NativeSerializer.WriteByte(writer, value));
+        Add(static (BonWriter writer, sbyte value) => NativeSerializer.WriteSByte(writer, value));
+        Add(static (BonWriter writer, short value) => NativeSerializer.WriteShort(writer, value));
+        Add(static (BonWriter writer, ushort value) => NativeSerializer.WriteUShort(writer, value));
+        Add(static (BonWriter writer, int value) => NativeSerializer.WriteInt(writer, value));
+        Add(static (BonWriter writer, uint value) => NativeSerializer.WriteUInt(writer, value));
+        Add(static (BonWriter writer, long value) => NativeSerializer.WriteLong(writer, value));
+        Add(static (BonWriter writer, ulong value) => NativeSerializer.WriteULong(writer, value));
+        Add(static (BonWriter writer, float value) => NativeSerializer.WriteFloat(writer, value));
+        Add(static (BonWriter writer, double value) => NativeSerializer.WriteDouble(writer, value));
+        Add(static (BonWriter writer, decimal value) => NativeSerializer.WriteDecimal(writer, value));
+        Add(static (BonWriter writer, Guid value) => NativeSerializer.WriteGuid(writer, value));
+        Add(static (BonWriter writer, char value) => NativeSerializer.WriteChar(writer, value));
+        Add(static (BonWriter writer, DateTime value) => NativeSerializer.WriteDateTime(writer, value));
+        Add(static (BonWriter writer, DateTimeOffset value) => NativeSerializer.WriteDateTimeOffset(writer, value));
+        Add(static (BonWriter writer, TimeSpan value) => NativeSerializer.WriteTimeSpan(writer, value));
+        Add(static (BonWriter writer, DateOnly value) => NativeSerializer.WriteDateOnly(writer, value));
+        Add(static (BonWriter writer, TimeOnly value) => NativeSerializer.WriteTimeOnly(writer, value));
 
-        Add<bool?>(static (writer, value) => NativeSerializer.WriteNullableBool(writer, value));
-        Add<byte?>(static (writer, value) => NativeSerializer.WriteNullableByte(writer, value));
-        Add<sbyte?>(static (writer, value) => NativeSerializer.WriteNullableSByte(writer, value));
-        Add<short?>(static (writer, value) => NativeSerializer.WriteNullableShort(writer, value));
-        Add<ushort?>(static (writer, value) => NativeSerializer.WriteNullableUShort(writer, value));
-        Add<int?>(static (writer, value) => NativeSerializer.WriteNullableInt(writer, value));
-        Add<uint?>(static (writer, value) => NativeSerializer.WriteNullableUInt(writer, value));
-        Add<long?>(static (writer, value) => NativeSerializer.WriteNullableLong(writer, value));
-        Add<ulong?>(static (writer, value) => NativeSerializer.WriteNullableULong(writer, value));
-        Add<float?>(static (writer, value) => NativeSerializer.WriteNullableFloat(writer, value));
-        Add<double?>(static (writer, value) => NativeSerializer.WriteNullableDouble(writer, value));
-        Add<decimal?>(static (writer, value) => NativeSerializer.WriteNullableDecimal(writer, value));
-        Add<Guid?>(static (writer, value) => NativeSerializer.WriteNullableGuid(writer, value));
-        Add<char?>(static (writer, value) => NativeSerializer.WriteNullableChar(writer, value));
-        Add<DateTime?>(static (writer, value) => NativeSerializer.WriteNullableDateTime(writer, value));
-        Add<DateTimeOffset?>(static (writer, value) => NativeSerializer.WriteNullableDateTimeOffset(writer, value));
-        Add<TimeSpan?>(static (writer, value) => NativeSerializer.WriteNullableTimeSpan(writer, value));
-        Add<DateOnly?>(static (writer, value) => NativeSerializer.WriteNullableDateOnly(writer, value));
-        Add<TimeOnly?>(static (writer, value) => NativeSerializer.WriteNullableTimeOnly(writer, value));
-    }
+        Add(static (BonWriter writer, bool? value) => NativeSerializer.WriteNullableBool(writer, value));
+        Add(static (BonWriter writer, byte? value) => NativeSerializer.WriteNullableByte(writer, value));
+        Add(static (BonWriter writer, sbyte? value) => NativeSerializer.WriteNullableSByte(writer, value));
+        Add(static (BonWriter writer, short? value) => NativeSerializer.WriteNullableShort(writer, value));
+        Add(static (BonWriter writer, ushort? value) => NativeSerializer.WriteNullableUShort(writer, value));
+        Add(static (BonWriter writer, int? value) => NativeSerializer.WriteNullableInt(writer, value));
+        Add(static (BonWriter writer, uint? value) => NativeSerializer.WriteNullableUInt(writer, value));
+        Add(static (BonWriter writer, long? value) => NativeSerializer.WriteNullableLong(writer, value));
+        Add(static (BonWriter writer, ulong? value) => NativeSerializer.WriteNullableULong(writer, value));
+        Add(static (BonWriter writer, float? value) => NativeSerializer.WriteNullableFloat(writer, value));
+        Add(static (BonWriter writer, double? value) => NativeSerializer.WriteNullableDouble(writer, value));
+        Add(static (BonWriter writer, decimal? value) => NativeSerializer.WriteNullableDecimal(writer, value));
+        Add(static (BonWriter writer, Guid? value) => NativeSerializer.WriteNullableGuid(writer, value));
+        Add(static (BonWriter writer, char? value) => NativeSerializer.WriteNullableChar(writer, value));
+        Add(static (BonWriter writer, DateTime? value) => NativeSerializer.WriteNullableDateTime(writer, value));
+        Add(static (BonWriter writer, DateTimeOffset? value) => NativeSerializer.WriteNullableDateTimeOffset(writer, value));
+        Add(static (BonWriter writer, TimeSpan? value) => NativeSerializer.WriteNullableTimeSpan(writer, value));
+        Add(static (BonWriter writer, DateOnly? value) => NativeSerializer.WriteNullableDateOnly(writer, value));
+        Add(static (BonWriter writer, TimeOnly? value) => NativeSerializer.WriteNullableTimeOnly(writer, value));
 
-    public void Add<T>(Action<BonWriter, T> writer)
-    {
-        _writers[typeof(T)] = writer;
+        // This is not a generic method, because the JIT compiler would have to compile it for every type each time a program starts.
+        void Add(Delegate writer) => _writers[writer.GetType().GenericTypeArguments[1]] = writer;
     }
 
     public void Add(Type type, Delegate writer)
@@ -116,16 +114,10 @@ internal sealed class WriterStore : IUseReflection
 
     private Delegate CreateArrayWriter(Type elementType)
     {
-        var methodName = IsNumber(elementType) ? nameof(CreateNumbersWriterFor) : nameof(CreateArrayWriterFor);
+        var methodName = elementType.IsNumberOrEnum() ? nameof(CreateNumbersWriterFor) : nameof(CreateArrayWriterFor);
 
         return this.CallPrivateMethod(methodName, [elementType]);
     }
-
-    /// <summary>
-    /// Returns whether values of this type can be written all at once, see <see cref="BonWriter.WriteNumbers"/>.
-    /// The type code of an enum is that of its underlying type.
-    /// </summary>
-    private static bool IsNumber(Type type) => Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Double;
 
     private Delegate CreateNumbersWriterFor<T>() where T : unmanaged =>
         (Action<BonWriter, IEnumerable<T>?>)NativeSerializer.WriteNumbers;

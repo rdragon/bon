@@ -5,16 +5,6 @@ internal sealed class SkipperStore
     private const byte NULL = NativeSerializer.NULL;
 
     /// <summary>
-    /// Contains for each native schema type a method that skips a value.
-    /// </summary>
-    public Dictionary<SchemaType, Action<BonInput>> NativeSkippers { get; } = [];
-
-    /// <summary>
-    /// Contains the number of bytes of a value for each schema type for which this is always the same.
-    /// </summary>
-    public Dictionary<SchemaType, int> NumberSizes { get; } = [];
-
-    /// <summary>
     /// Returns a method that reads binary data formatted according to the schema and throws away the result.
     /// </summary>
     public Action<BonInput> GetSkipper(Schema schema)
@@ -22,17 +12,52 @@ internal sealed class SkipperStore
         return schema switch
         {
             { IsArray: true } => GetArraySkipper(schema),
-            { IsNative: true } => NativeSkippers[schema.SchemaType],
+            { IsNative: true } => GetNativeSkipper(schema.SchemaType),
             { IsUnion: true } => GetUnionSkipper(schema),
             _ => GetRecordLikeSkipper(schema),
         };
     }
 
+    private static Action<BonInput> GetNativeSkipper(SchemaType schemaType)
+    {
+        if (TryGetNumberSize(schemaType) is int size)
+        {
+            return input => input.Reader.Skip(size);
+        }
+
+        // Bookmark 659516266 (native serialization)
+        // Every native schema type should be listed here or at TryGetNumberSize.
+        return schemaType switch
+        {
+            SchemaType.String => static input => NativeSerializer.SkipString(input.Reader),
+            SchemaType.NullableDecimal => static input => NativeSerializer.ReadNullableDecimal(input.Reader),
+            SchemaType.WholeNumber => static input => WholeNumberSerializer.Read(input.Reader),
+            SchemaType.SignedWholeNumber => static input => WholeNumberSerializer.ReadSigned(input.Reader),
+            SchemaType.FractionalNumber => static input => FractionalNumberSerializer.Read(input.Reader),
+            SchemaType.Char => static input => NativeSerializer.ReadNullableChar(input.Reader),
+            SchemaType.Date => static input => NativeSerializer.ReadNullableDateOnly(input.Reader),
+            SchemaType.Guid => static input => NativeSerializer.ReadNullableGuid(input.Reader),
+            _ => throw new ArgumentOutOfRangeException(nameof(schemaType), schemaType, null),
+        };
+    }
+
+    /// <summary>
+    /// Returns the number of bytes of a value if this is always the same.
+    /// </summary>
+    private static int? TryGetNumberSize(SchemaType schemaType) => schemaType switch
+    {
+        SchemaType.Byte or SchemaType.SByte => 1,
+        SchemaType.Short or SchemaType.UShort => 2,
+        SchemaType.Int or SchemaType.UInt or SchemaType.Float => 4,
+        SchemaType.Long or SchemaType.ULong or SchemaType.Double => 8,
+        _ => null,
+    };
+
     private Action<BonInput> GetArraySkipper(Schema schema)
     {
         var elementSchema = schema.SchemaArguments[0];
 
-        if (NumberSizes.TryGetValue(elementSchema.SchemaType, out var size))
+        if (TryGetNumberSize(elementSchema.SchemaType) is int size)
         {
             return (BonInput input) => input.Reader.Skip((long)size * (IntSerializer.ReadCount(input.Reader) ?? 0));
         }

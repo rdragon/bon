@@ -13,4 +13,10 @@ public interface ISourceGenerationContext
     /// Fills the stores by calling the methods of the <paramref name="bonFacade"/>.
     /// </summary>
     void Run(BonFacade bonFacade);
+
+    /// <summary>
+    /// Fills the <paramref name="conversionFacade"/>.
+    /// This is only called if a message is deserialized that has another schema than the type currently has.
+    /// </summary>
+    void AddConversions(ConversionFacade conversionFacade);
 }

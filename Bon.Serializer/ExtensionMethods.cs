@@ -47,6 +47,12 @@ internal static partial class ExtensionMethods
     }
 
     /// <summary>
+    /// Returns whether a collection of this type can be written and read all at once, see <see cref="BonWriter.WriteNumbers"/>.
+    /// These are the enums and all number types except decimal. The type code of an enum is that of its underlying type.
+    /// </summary>
+    public static bool IsNumberOrEnum(this Type type) => Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Double;
+
+    /// <summary>
     /// If the type is a nullable value type, its inner type is returned.
     /// Otherwise the type is returned as is.
     /// </summary>

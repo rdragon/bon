@@ -8,23 +8,6 @@ internal sealed class RecordDeserializer(
     private const byte NULL = NativeSerializer.NULL;
 
     /// <summary>
-    /// Contains for each record a factory method that creates a deserializer for that record.
-    /// 
-    /// The deserializer method accepts an array of functions.
-    /// Half of the functions are skippers. These skip members of the source schema that are not present in the target schema,
-    /// or that have a type that cannot be converted to the type of the target member.
-    /// 
-    /// The other half are reader factories. For every member of the target schema there is one reader factory.
-    /// It produces a reader that reads the member from the input stream and transforms it to the target type.
-    /// The factory is null when the source schema does not contain a member that corresponds to the target schema member,
-    /// or when the type of that member cannot be converted.
-    /// The member is then not set.
-    /// 
-    /// The reason for using factories instead of readers directly is that schemas can be recursive.
-    /// </summary>
-    public Dictionary<Type, Delegate> ReaderFactories { get; } = [];
-
-    /// <summary>
     /// Returns a method that reads binary data formatted according to the source schema and outputs a value of the target type.
     /// </summary>
     public Read<T?>? TryCreateDeserializer<T>(Schema sourceSchema, Schema targetSchema)
@@ -56,14 +39,14 @@ internal sealed class RecordDeserializer(
 
         foreach (var targetMember in targetSchema.Members)
         {
-            var targetMemberType = deserializerStore.MemberTypes[(nonNullableTargetType, targetMember.Id)];
+            var targetMemberType = deserializerStore.Conversions.MemberTypes[(nonNullableTargetType, targetMember.Id)];
             arguments[index++] = GetSkipper(sourceMembers, targetMember.Id - 1); // Bookmark 541895765
             arguments[index++] = GetReaderFactory(sourceMembers, targetMember, targetMemberType);
         }
 
         arguments[index] = GetSkipper(sourceMembers, int.MaxValue);
 
-        return (Read<T>)ReaderFactories[typeof(T)].Method.InvokeUnwrapped(null, arguments)!;
+        return (Read<T>)deserializerStore.Conversions.ReaderFactories[typeof(T)].Method.InvokeUnwrapped(null, arguments)!;
     }
 
     private Action<BonInput>? GetSkipper(MemberCollection sourceMembers, int maxId)
