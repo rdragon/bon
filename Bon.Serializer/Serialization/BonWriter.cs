@@ -125,11 +125,24 @@ public sealed class BonWriter : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(byte value)
     {
-        if (_count == _buffer.Length)
-        {
-            MakeRoom(1);
-        }
+        var buffer = _buffer;
+        var count = _count;
 
+        if ((uint)count < (uint)buffer.Length)
+        {
+            buffer[count] = value;
+            _count = count + 1;
+        }
+        else
+        {
+            WriteToFullBuffer(value);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void WriteToFullBuffer(byte value)
+    {
+        MakeRoom(1);
         _buffer[_count++] = value;
     }
 
@@ -170,7 +183,8 @@ public sealed class BonWriter : IDisposable
         if (value.Length <= MaxShortLength)
         {
             EnsureRoom(1 + 3 * value.Length);
-            var byteCount = Encoding.UTF8.GetBytes(value, _buffer.AsSpan(_count + 1));
+            var bytes = _buffer.AsSpan(_count + 1, 3 * value.Length);
+            var byteCount = ShortAscii.TryWrite(value, bytes) ? value.Length : Encoding.UTF8.GetBytes(value, bytes);
             _buffer[_count] = (byte)byteCount;
             _count += 1 + byteCount;
         }

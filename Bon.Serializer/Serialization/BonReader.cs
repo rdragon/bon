@@ -250,6 +250,13 @@ public sealed class BonReader
     {
         var length = Read7BitEncodedInt();
 
+        if (length < 128)
+        {
+            var shortBytes = Take(length);
+
+            return ShortAscii.TryRead(shortBytes) ?? Encoding.UTF8.GetString(shortBytes);
+        }
+
         var bytes = length <= _buffer.Length ? Take(length) : ReadNumberArray<byte>(length);
 
         // Most strings are ASCII. Latin1 gives the same result for these strings and is faster.
