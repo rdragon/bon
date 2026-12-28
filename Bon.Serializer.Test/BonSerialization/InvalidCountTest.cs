@@ -31,6 +31,23 @@ public sealed class InvalidCountTest : BonSerializerTestBase
     }
 
     [Fact]
+    public void NothingIsAllocatedIfThereAreFewerBytesThanElementsNeed()
+    {
+        const int Count = 1_000_000;
+        var bytes = WithCount(Serialize(System.Array.Empty<long>()), Count).Concat(new byte[Count]).ToArray();
+
+        RequireFailureWithoutAllocation<long[]>(bytes, Count);
+        RequireFailureWithoutAllocation<List<long>>(bytes, Count);
+    }
+
+    private void RequireFailureWithoutAllocation<T>(byte[] bytes, int maxAllocatedBytes)
+    {
+        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<T>(bytes));
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore, 0, maxAllocatedBytes);
+    }
+
+    [Fact]
     public void CountThatFitsIsAccepted()
     {
         var bytes = WithCount(Serialize(System.Array.Empty<byte>()), 2).Concat(new byte[] { 7, 8 }).ToArray();

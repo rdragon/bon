@@ -183,7 +183,11 @@ public sealed class BonReader
         return list;
     }
 
-    private void EnsureCanRead<T>(int count) where T : unmanaged
+    /// <summary>
+    /// Throws an exception if there are certainly not enough bytes left for the numbers.
+    /// Called before memory is allocated for them, because the count can come from corrupt or malicious data.
+    /// </summary>
+    internal void EnsureCanRead<T>(int count)
     {
         if (!CanRead((long)count * Unsafe.SizeOf<T>()))
         {

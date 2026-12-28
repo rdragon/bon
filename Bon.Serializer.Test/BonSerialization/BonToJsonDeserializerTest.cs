@@ -96,6 +96,14 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
         Assert.StartsWith("No layout with ID", exception.Message);
     }
 
+    [Fact]
+    public void SchemaArgumentsOfNativeSchemaAreIgnored()
+    {
+        var json = "{\"schema\":{\"SchemaType\":\"Int\",\"SchemaArguments\":[{\"SchemaType\":\"Int\"}]},\"body\":5}";
+
+        Assert.Equal([(byte)SchemaType.Int, 5, 0, 0, 0], BonSerializer.JsonToBon(json));
+    }
+
     private void Run<T>(T value)
     {
         var expectedJson = JsonSerializer.Serialize(value);

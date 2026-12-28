@@ -39,11 +39,18 @@ internal sealed class CollectionDeserializer(
     {
         if (deserializerStore.TryGetElementsReader<TElement>(sourceSchema.SchemaArguments[0]) is { } readElements)
         {
+            var isNumber = sourceSchema.SchemaArguments[0].IsNative;
+
             return (BonInput input) =>
             {
                 if (IntSerializer.ReadCount(input.Reader) is not int count)
                 {
                     return null;
+                }
+
+                if (isNumber)
+                {
+                    input.Reader.EnsureCanRead<TElement>(count);
                 }
 
                 var array = GC.AllocateUninitializedArray<TElement>(count);
@@ -82,11 +89,18 @@ internal sealed class CollectionDeserializer(
     {
         if (deserializerStore.TryGetElementsReader<T>(sourceSchema.SchemaArguments[0]) is { } readElements)
         {
+            var isNumber = sourceSchema.SchemaArguments[0].IsNative;
+
             return (BonInput input) =>
             {
                 if (IntSerializer.ReadCount(input.Reader) is not int count)
                 {
                     return null;
+                }
+
+                if (isNumber)
+                {
+                    input.Reader.EnsureCanRead<T>(count);
                 }
 
                 var list = new List<T>(count);

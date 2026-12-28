@@ -20,6 +20,11 @@ internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
 
     private Schema Convert(SerializableSchema serializableSchema)
     {
+        if (serializableSchema.SchemaType.IsNativeSchema())
+        {
+            return Schema.GetNativeSchema(serializableSchema.SchemaType);
+        }
+
         var schemaArguments = serializableSchema.SchemaArguments?.Select(Convert).ToArray();
         var members = GetMembers(serializableSchema);
         return Schema.Create(serializableSchema.SchemaType, schemaArguments, serializableSchema.LayoutId ?? 0, members);
