@@ -48,6 +48,8 @@ namespace Bon.SourceGeneration
         {
             var tree = Diagnostic.Location.SourceTree;
 
+            // If Node<T> has a member of type Uri that does not depend on T, then for Node<Uri> the error is still reported at the code that
+            // uses Node<Uri>. This is accepted, because it is rare and the message names the wrong type.
             return (tree is null || !compilation.ContainsSyntaxTree(tree)) && !type.Contains(_symbol);
         }
 
