@@ -21,9 +21,7 @@ internal sealed class UnionDeserializer(
             {
                 var type = deserializerStore.MemberTypes[(typeof(T), member.Id)];
 
-                deserializers[member.Id] = (Read<T?>)this.GetPrivateMethod(nameof(GetRecordDeserializer))
-                    .MakeGenericMethod(typeof(T), type)
-                    .InvokeUnwrapped(this, [member.Schema])!;
+                deserializers[member.Id] = (Read<T?>)this.CallPrivateMethod(nameof(GetRecordDeserializer), [typeof(T), type], member.Schema);
             }
             else
             {

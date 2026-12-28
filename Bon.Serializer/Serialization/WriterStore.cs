@@ -95,22 +95,22 @@ internal sealed class WriterStore : IUseReflection
 
         if (type.TryGetElementTypeOfArray() is Type elementType)
         {
-            return type.IsSet() ? CreateSetWriter(elementType) : CreateArrayWriter(elementType);
+            return type.IsSet() ? this.CallPrivateMethod(nameof(CreateSetWriterFor), [elementType]) : CreateArrayWriter(elementType);
         }
 
         if (type.TryGetTypeArgumentsOfDictionary() is (Type keyType, Type valueType))
         {
-            return CreateDictionaryWriter(keyType, valueType);
+            return this.CallPrivateMethod(nameof(CreateDictionaryWriterFor), [keyType, valueType]);
         }
 
         if (type.TryGetTuple2Type() is { } tuple2)
         {
-            return CreateTuple2Writer(tuple2);
+            return this.CallPrivateMethod(nameof(CreateTuple2WriterFor), [tuple2.Item1Type, tuple2.Item2Type], tuple2.IsNullable);
         }
 
         if (type.TryGetTuple3Type() is { } tuple3)
         {
-            return CreateTuple3Writer(tuple3);
+            return this.CallPrivateMethod(nameof(CreateTuple3WriterFor), [tuple3.Item1Type, tuple3.Item2Type, tuple3.Item3Type], tuple3.IsNullable);
         }
 
         throw new InvalidOperationException($"No writer for '{type}' could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?");
@@ -120,9 +120,7 @@ internal sealed class WriterStore : IUseReflection
     {
         var methodName = IsNumber(elementType) ? nameof(CreateNumbersWriterFor) : nameof(CreateArrayWriterFor);
 
-        return (Delegate)this.GetPrivateMethod(methodName)
-            .MakeGenericMethod(elementType)
-            .InvokeUnwrapped(this, null)!;
+        return this.CallPrivateMethod(methodName, [elementType]);
     }
 
     /// <summary>
@@ -158,13 +156,6 @@ internal sealed class WriterStore : IUseReflection
         };
     }
 
-    private Delegate CreateSetWriter(Type elementType)
-    {
-        return (Delegate)this.GetPrivateMethod(nameof(CreateSetWriterFor))
-            .MakeGenericMethod(elementType)
-            .InvokeUnwrapped(this, null)!;
-    }
-
     private Delegate CreateSetWriterFor<TElement>()
     {
         // See bookmark 791351735 for all places where an array is serialized/deserialized.
@@ -194,13 +185,6 @@ internal sealed class WriterStore : IUseReflection
                 throw new InvalidOperationException("Set was modified.");
             }
         };
-    }
-
-    private Delegate CreateDictionaryWriter(Type keyType, Type valueType)
-    {
-        return (Delegate)this.GetPrivateMethod(nameof(CreateDictionaryWriterFor))
-            .MakeGenericMethod(keyType, valueType)
-            .InvokeUnwrapped(this, null)!;
     }
 
     private Delegate CreateDictionaryWriterFor<TKey, TValue>()
@@ -241,13 +225,6 @@ internal sealed class WriterStore : IUseReflection
     private static int GetCount<T>(IEnumerable<T> collection) =>
         collection is ICollection<T> x ? x.Count : ((IReadOnlyCollection<T>)collection).Count;
 
-    private Delegate CreateTuple2Writer(Tuple2Type tuple2)
-    {
-        return (Delegate)this.GetPrivateMethod(nameof(CreateTuple2WriterFor))
-            .MakeGenericMethod(tuple2.Item1Type, tuple2.Item2Type)
-            .InvokeUnwrapped(this, [tuple2.IsNullable])!;
-    }
-
     private Delegate CreateTuple2WriterFor<T1, T2>(bool isNullable)
     {
         // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
@@ -277,13 +254,6 @@ internal sealed class WriterStore : IUseReflection
             writeItem1(writer, tuple.Item1);
             writeItem2(writer, tuple.Item2);
         };
-    }
-
-    private Delegate CreateTuple3Writer(Tuple3Type tuple3)
-    {
-        return (Delegate)this.GetPrivateMethod(nameof(CreateTuple3WriterFor))
-            .MakeGenericMethod(tuple3.Item1Type, tuple3.Item2Type, tuple3.Item3Type)
-            .InvokeUnwrapped(this, [tuple3.IsNullable])!;
     }
 
     private Delegate CreateTuple3WriterFor<T1, T2, T3>(bool isNullable)

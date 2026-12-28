@@ -87,9 +87,7 @@ internal sealed partial class DeserializerStore(
     /// </summary>
     private Delegate CreateDeserializerSlow(Schema sourceSchema, Type targetType)
     {
-        return (Delegate)this.GetPrivateMethod(nameof(CreateDeserializer))
-            .MakeGenericMethod(targetType)
-            .InvokeUnwrapped(this, [sourceSchema])!;
+        return this.CallPrivateMethod(nameof(CreateDeserializer), [targetType], sourceSchema);
     }
 
     /// <summary>

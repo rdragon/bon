@@ -17,9 +17,7 @@ internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore
             return null;
         }
 
-        return (Delegate)this.GetPrivateMethod(nameof(CreateDictionaryReaderFor))
-            .MakeGenericMethod(keyType, valueType)
-            .InvokeUnwrapped(this, [sourceSchema.SchemaArguments[0]])!;
+        return this.CallPrivateMethod(nameof(CreateDictionaryReaderFor), [keyType, valueType], sourceSchema.SchemaArguments[0]);
     }
 
     private Read<Dictionary<TKey, TValue>?> CreateDictionaryReaderFor<TKey, TValue>(Schema entrySchema) where TKey : notnull

@@ -13,9 +13,7 @@ internal sealed class CollectionDeserializer(
     {
         if (sourceSchema.IsArray && typeof(T).TryGetElementTypeOfArray() is Type elementType)
         {
-            return (Delegate)this.GetPrivateMethod(nameof(CreateCollectionReaderFor))
-                .MakeGenericMethod(elementType)
-                .InvokeUnwrapped(this, [sourceSchema, typeof(T)])!;
+            return this.CallPrivateMethod(nameof(CreateCollectionReaderFor), [elementType], sourceSchema, typeof(T));
         }
 
         return null;
@@ -175,7 +173,7 @@ internal sealed class CollectionDeserializer(
     }
 
     private Delegate CreateNumberReader<TNumber>(string methodName) =>
-        (Delegate)this.GetPrivateMethod(methodName).MakeGenericMethod(typeof(TNumber)).InvokeUnwrapped(this, [])!;
+        this.CallPrivateMethod(methodName, [typeof(TNumber)]);
 
     private Read<T[]?> CreateNumberArrayReader<T>() where T : unmanaged, INumber<T> =>
         static input => IntSerializer.ReadCount(input.Reader) is int count ? input.Reader.ReadNumberArray<T>(count) : null;

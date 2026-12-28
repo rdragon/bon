@@ -193,11 +193,17 @@ internal static partial class ExtensionMethods
         return new(typeArguments[0], typeArguments[1], typeArguments[2], isNullable);
     }
 
-    public static MethodInfo GetPrivateMethod(this IUseReflection instance, string methodName)
+    /// <summary>
+    /// Calls a generic method that creates a delegate.
+    /// </summary>
+    public static Delegate CallPrivateMethod(
+        this IUseReflection instance, string methodName, Type[] typeArguments, params object?[] arguments)
     {
-        return
+        var method =
             instance.GetType().GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance) ??
             throw new ArgumentException($"Method not found.", methodName);
+
+        return (Delegate)method.MakeGenericMethod(typeArguments).InvokeUnwrapped(instance, arguments)!;
     }
 
     public static MethodInfo GetPrivateStaticMethod(this Type type, string methodName)
