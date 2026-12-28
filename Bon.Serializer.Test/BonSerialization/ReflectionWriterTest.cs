@@ -253,7 +253,7 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     {
         var exception = Assert.Throws<InvalidOperationException>(() => Serialize(new Queue<Guid>()));
 
-        Assert.Contains("No writer for", exception.Message);
+        Assert.Contains("No schema for", exception.Message);
         Assert.Contains("[BonObject]", exception.Message);
     }
 

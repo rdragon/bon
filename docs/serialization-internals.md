@@ -6,10 +6,10 @@ Serialization is a lot simpler than deserialization. There is only one schema in
 
 ## What `Serialize<T>` does
 
-`BonSerializer.Serialize<T>` creates a `BonWriter`, which collects the bytes in a buffer. It does three things:
+`BonSerializer.Serialize<T>` uses a `BonWriter`, which collects the bytes in a buffer. It does three things:
 
-1. It asks the `WriterStore` for the writer of `T`. This is a delegate of type `Action<BonWriter, T>`.
-2. It writes the **header**: the schema of `T`, taken from the `SchemaStore`.
+1. It looks up the `MessageFormat<T>`. This contains the bytes of the header, and the writer of `T`: a delegate of type `Action<BonWriter, T>`. The first time that a `T` is serialized or deserialized, the header is created from the schema of `T`, which comes from the `SchemaStore`. The writer comes from the `WriterStore`.
+2. It writes the **header**.
 3. It calls the writer, which writes the **body**.
 
 Some details:
@@ -17,6 +17,7 @@ Some details:
 - The writer is chosen by the static type `T`, never by `value.GetType()`. Only the writer of a [union](#unions) looks at the actual type to choose the implementation. The writer of a class throws if the actual type is a derived class, because the members of the derived class would be lost.
 - Nothing is inspected before writing. The value is walked once.
 - `BonWriter` is faster than `BinaryWriter` because it does not call the stream for every value. It writes its buffer (4096 bytes) to the stream when the buffer is full and at the end of the message, so a large message does not have to fit in memory. The buffer is borrowed from the `ArrayPool`.
+- Every thread keeps one `BonWriter` with its buffer for the next message (`BonWriter.Rent` and `Return`), because creating them takes about as long as writing a small object. A buffer of more than 64 KB is not kept.
 - If an exception is thrown while writing, a part of the message can already have been written to the stream.
 - The `byte[]` overload of `Serialize` uses a `BonWriter` without a stream. Its buffer grows until it contains the complete message.
 - The schema of `T` is found in `SchemaStore.GetOrAddSchema`. The schemas of `[BonObject]` types (and their layout IDs) are registered when the serializer is created, from the generated `LoadSchemas` method. Schemas of arrays, dictionaries and tuples are built from the schemas of their elements the first time they are needed. A dictionary gets the schema of an array of two-element tuples, which is how it is written. If no schema can be found, an `InvalidOperationException` suggests a missing `[BonObject]`. See [the layout file](layout-file.md) for how layout IDs come to exist.
@@ -140,7 +141,7 @@ The type has to match exactly. Otherwise a class that derives from `Cat` but tha
 2. **Collection types**: arrays, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, written as an array. The set types have their own writer, which does not copy the set.
 3. **Dictionary types**: `Dictionary<,>`, `IDictionary<,>` and `IReadOnlyDictionary<,>`, written as an array of key/value tuples.
 4. **Tuples** with two or three items, nullable or not.
-5. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?"). This is the error you get when you serialize a type without `[BonObject]`, or a type that the source generator did not find.
+5. Otherwise an `InvalidOperationException` is thrown ("No writer for ... could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?"). `Serialize` does not get this far for such a type, because it first needs the schema of the type, and creating that schema fails with a similar message.
 
 The writers are created by a generic method that is called through reflection (`MakeGenericMethod`), once per type. The delegate it returns does not use reflection. An element, key, value or tuple item gets its writer from `GetWriter<T>`, so a `Person[]` uses the generated writer of `Person` for its elements. Because of this, the runtime writers never have to deal with recursion: only collections and tuples are created here, and a type cannot contain itself through those alone.
 

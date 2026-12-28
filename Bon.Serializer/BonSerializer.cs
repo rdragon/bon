@@ -16,6 +16,11 @@ public sealed partial class BonSerializer
     private readonly SchemaStore _schemaStore;
 
     /// <summary>
+    /// Contains for every type that has been serialized or deserialized an instance of <see cref="MessageFormat{T}"/>.
+    /// </summary>
+    private readonly ConcurrentDictionary<Type, object> _messageFormats = new();
+
+    /// <summary>
     /// Whether during the creation of the serializer new layouts were found and saved to the layout file.
     /// </summary>
     public bool FoundNewLayouts { get; }
@@ -103,6 +108,14 @@ public sealed partial class BonSerializer
     /// Returns the schema for the provided type.
     /// </summary>
     internal Schema GetSchema(Type type) => _schemaStore.GetOrAddSchema(type);
+
+    private MessageFormat<T> GetMessageFormat<T>()
+    {
+        // Calling only GetOrAdd is slower.
+        return _messageFormats.TryGetValue(typeof(T), out var format)
+            ? (MessageFormat<T>)format
+            : (MessageFormat<T>)_messageFormats.GetOrAdd(typeof(T), new MessageFormat<T>(_schemaStore.GetOrAddSchema(typeof(T))));
+    }
 
     /// <summary>
     /// The number of cached deserializers.

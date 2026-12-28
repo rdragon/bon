@@ -17,7 +17,18 @@ public sealed class BonWriter : IDisposable
 {
     private const int InitialBufferSize = 4096;
 
-    private readonly Stream? _stream;
+    /// <summary>
+    /// A larger buffer is not kept by <see cref="Return"/>, so that a single large message does not cost memory forever.
+    /// </summary>
+    private const int MaxKeptBufferSize = 1 << 16;
+
+    /// <summary>
+    /// The writer that the next message of this thread can use, see <see cref="Rent"/>.
+    /// </summary>
+    [ThreadStatic]
+    private static BonWriter? _freeWriter;
+
+    private Stream? _stream;
     private byte[] _buffer = ArrayPool<byte>.Shared.Rent(InitialBufferSize);
 
     /// <summary>
@@ -32,6 +43,37 @@ public sealed class BonWriter : IDisposable
     public BonWriter(Stream stream)
     {
         _stream = stream;
+    }
+
+    /// <summary>
+    /// Returns a writer that can be used for a single message. Call <see cref="Return"/> afterwards.
+    /// Creating a writer takes about as long as writing a small object, so every thread keeps a writer.
+    /// If a message is written while writing another message on the same thread, then that message gets a new writer.
+    /// </summary>
+    internal static BonWriter Rent(Stream? stream = null)
+    {
+        var writer = _freeWriter ?? new BonWriter();
+        _freeWriter = null;
+        writer._stream = stream;
+
+        return writer;
+    }
+
+    /// <summary>
+    /// Makes the writer available for the next message. The writer cannot be used anymore by the caller.
+    /// This does not have to be called after an exception. The writer is then garbage collected.
+    /// </summary>
+    internal static void Return(BonWriter writer)
+    {
+        if (writer._buffer.Length > MaxKeptBufferSize)
+        {
+            writer.Dispose();
+            return;
+        }
+
+        writer._stream = null;
+        writer._count = 0;
+        _freeWriter = writer;
     }
 
     /// <summary>

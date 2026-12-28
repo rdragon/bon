@@ -7,9 +7,10 @@ partial class BonSerializer
     /// </summary>
     public T? Deserialize<T>(byte[] bytes)
     {
-        var reader = new BonReader(bytes);
+        var reader = BonReader.Rent(bytes);
         var result = Deserialize<T>(reader);
         RequireEnd(reader);
+        BonReader.Return(reader);
         return result;
     }
 
@@ -18,13 +19,26 @@ partial class BonSerializer
     /// </summary>
     public T? Deserialize<T>(Stream stream)
     {
-        var reader = new BonReader(stream);
+        var reader = BonReader.Rent(stream);
         var result = Deserialize<T>(reader);
         reader.ReturnUnreadBytes();
+        BonReader.Return(reader);
         return result;
     }
 
-    private T Deserialize<T>(BonReader reader) => DeserializeBody<T>(reader, ReadSchema(reader));
+    private T Deserialize<T>(BonReader reader)
+    {
+        var format = GetMessageFormat<T>();
+
+        // Most messages have the schema that the type currently has. Then the schema does not have to be read.
+        if (reader.TrySkip(format.Header))
+        {
+            var read = format.Read ??= _deserializerStore.GetDeserializer<T>(format.Schema);
+            return read(new BonInput(reader));
+        }
+
+        return DeserializeBody<T>(reader, ReadSchema(reader));
+    }
 
     private T DeserializeBody<T>(BonReader reader, Schema schema)
     {

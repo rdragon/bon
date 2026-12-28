@@ -25,9 +25,15 @@ public sealed class BonReader
     /// </summary>
     private const int MaxTakeCount = 256;
 
-    private readonly Stream _stream;
-    private readonly bool _canSeek;
-    private byte[] _buffer;
+    /// <summary>
+    /// The reader that the next message of this thread can use, see <see cref="Rent(byte[])"/>.
+    /// </summary>
+    [ThreadStatic]
+    private static BonReader? _freeReader;
+
+    private Stream _stream = Stream.Null;
+    private bool _canSeek;
+    private byte[] _buffer = [];
 
     /// <summary>
     /// The index in the buffer of the next byte to read.
@@ -39,15 +45,64 @@ public sealed class BonReader
     /// </summary>
     private int _end;
 
-    public BonReader(byte[] bytes)
+    private BonReader()
+    {
+    }
+
+    public BonReader(byte[] bytes) => Initialize(bytes);
+
+    public BonReader(Stream stream) => Initialize(stream);
+
+    /// <summary>
+    /// Returns a reader that can be used for a single message. Call <see cref="Return"/> afterwards.
+    /// The same as <see cref="BonWriter.Rent"/>, but for reading.
+    /// </summary>
+    internal static BonReader Rent(byte[] bytes)
+    {
+        var reader = RentNow();
+        reader.Initialize(bytes);
+
+        return reader;
+    }
+
+    /// <inheritdoc cref="Rent(byte[])"/>
+    internal static BonReader Rent(Stream stream)
+    {
+        var reader = RentNow();
+        reader.Initialize(stream);
+
+        return reader;
+    }
+
+    private static BonReader RentNow()
+    {
+        var reader = _freeReader ?? new BonReader();
+        _freeReader = null;
+
+        return reader;
+    }
+
+    /// <summary>
+    /// Makes the reader available for the next message. The reader cannot be used anymore by the caller.
+    /// This does not have to be called after an exception. The reader is then garbage collected.
+    /// </summary>
+    internal static void Return(BonReader reader)
+    {
+        // Otherwise the bytes and the stream could not be garbage collected.
+        reader.Initialize([]);
+        _freeReader = reader;
+    }
+
+    private void Initialize(byte[] bytes)
     {
         _stream = Stream.Null;
         _canSeek = true;
         _buffer = bytes;
+        _position = 0;
         _end = bytes.Length;
     }
 
-    public BonReader(Stream stream)
+    private void Initialize(Stream stream)
     {
         _stream = stream;
         _canSeek = stream.CanSeek;
@@ -63,6 +118,8 @@ public sealed class BonReader
         else
         {
             _buffer = new byte[MaxTakeCount];
+            _position = 0;
+            _end = 0;
         }
     }
 
@@ -89,6 +146,21 @@ public sealed class BonReader
             _stream.Seek(-BufferedCount, SeekOrigin.Current);
             _position = _end;
         }
+    }
+
+    /// <summary>
+    /// Skips the provided bytes if they are the next bytes.
+    /// Returns false if they are not, or if the next bytes are not in the buffer yet. Nothing is skipped then.
+    /// </summary>
+    internal bool TrySkip(ReadOnlySpan<byte> bytes)
+    {
+        if (!_buffer.AsSpan(_position, BufferedCount).StartsWith(bytes))
+        {
+            return false;
+        }
+
+        _position += bytes.Length;
+        return true;
     }
 
     // Without the attribute this method is not always inlined, which makes for example reading an array of structs 10% slower.

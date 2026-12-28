@@ -498,7 +498,7 @@ public class BonSerializerTestBase
     protected void SerializationFailure<T>(T value)
     {
         var exception = Assert.Throws<InvalidOperationException>(() => Serialize(value));
-        Assert.StartsWith("No writer for", exception.Message);
+        Assert.StartsWith("No schema for", exception.Message);
 
         exception = Assert.Throws<InvalidOperationException>(() => Serialize(0).DeserializeSlow<T>());
         Assert.StartsWith("No schema for", exception.Message);
