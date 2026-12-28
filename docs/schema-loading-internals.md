@@ -93,14 +93,14 @@ The generated `LoadSchemas` method creates a schema for every type that the gene
 // Per schema: the schema type, the layout ID, the number of members, and for each member its ID and schema.
 var schemas = Schema.CreateMany([
 2, -1, 3, 1, -4, 2, -9, 3, 1, // 0: Person
-2, -3, 1, 1, -4, // 1: Address
+2, -2, 1, 1, -4, // 1: Address
 ]);
 
 onSchemaLoaded(typeof(Person), schemas[0]);
 onSchemaLoaded(typeof(Address), schemas[1]);
 ```
 
-Here `Person` is a nullable record (2) with the temporary layout ID -1 and 3 members: member 1 is a `string` (-4), member 2 is an `int` (-9) and member 3 is an `Address` (1, the index of its schema). So a native schema is written as minus its `SchemaType`. The JIT compiler has nothing to do for this list, while it would need a lot of time for code that creates the schemas one by one. That time would be spent when the first serializer is created.
+Here `Person` is a nullable record (2) with the temporary layout ID -1 and 3 members: member 1 is a `string` (-4), member 2 is an `int` (-9) and member 3 is an `Address` (1, the index of its schema). So a native schema is written as minus its `SchemaType`. The example leaves out the non-nullable forms of both classes. The JIT compiler has nothing to do for this list, while it would need a lot of time for code that creates the schemas one by one. That time would be spent when the first serializer is created.
 
 1. `Schema.CreateMany` creates an empty schema for each line.
 2. It then fills in the schema arguments and members. This is how recursive and mutually recursive types are possible: the schemas can refer to each other in a cycle, and no schema has to be created before the one that refers to it.

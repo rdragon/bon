@@ -417,6 +417,7 @@ for (const text of [
   "A few scenarios can be outside their range by accident. Trust a small difference only if another report shows it as well.",
   "MessagePack is used with integer keys, which is its fastest and most compact format, and with its source generator. The scenarios use its default options, which write a Guid and a decimal as text that other languages can read. Bon can only be read by .NET, so the last group uses the options with the .NET formats of MessagePack (DotNetOptimized).",
   "MessagePack protects dictionaries against keys that are chosen to have the same hash code, also with the default options. This makes reading a dictionary slower. Bon has no such protection.",
+  "The same values are used over and over. The processor can learn the pattern of a collection of about 1,000 elements, for example which numbers are null. With values that are different every time, both serializers can be slower, but not necessarily by the same amount.",
   "Before the measurements every value is read back by both serializers, and the results must be equal.",
   "The concurrent garbage collector is turned off, because its background thread makes the times of large values unreliable.",
 ]) element(byId("method"), "li", {}, text);

@@ -54,12 +54,7 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
         return GetEntityTag(bytes);
     }
 
-    public Task<EntityTag> GetEntityTagAsync()
-    {
-        using var fileStream = GetFileStream(forAppending: false);
-
-        return Task.FromResult(GetEntityTag(ReadAllBytes(fileStream)));
-    }
+    public Task<EntityTag> GetEntityTagAsync() => LoadToAsync(Stream.Null);
 
     // The hash of a stream would take a few milliseconds longer the first time, because .NET does more work to prepare it.
     private static EntityTag GetEntityTag(byte[] bytes) => new(Convert.ToBase64String(SHA256.HashData(bytes)));
