@@ -35,8 +35,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// only become larger after a cycle of many classes.
         /// Types that are not generic are not counted, because they cannot lead to an infinite number of types.
         /// A finite chain with more generic records than this is also rejected, for example 201 classes that each refer to the next one via a
-        /// class Ref&lt;T&gt;. This is accepted, because it is very rare, the error is clear, and a slightly longer chain would cause a stack
-        /// overflow anyway.
+        /// class Ref&lt;T&gt;. This is accepted, because it is very rare, the error is documented, and a chain that is a few times longer
+        /// would cause a stack overflow anyway.
         /// </summary>
         private const int MaxGenericDepth = 200;
 
