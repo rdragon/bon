@@ -191,7 +191,10 @@ public sealed class BonReader
         }
     }
 
-    private void ReadNumbers<T>(Span<T> numbers) where T : unmanaged
+    /// <summary>
+    /// Reads as many numbers as fit in the span. See <see cref="ReadNumberArray{T}"/>.
+    /// </summary>
+    internal void ReadNumbers<T>(Span<T> numbers) where T : unmanaged, INumber<T>
     {
         // The length of a span of bytes cannot be larger than int.MaxValue, so a large array is read in parts.
         const int MaxPartLength = 1 << 27;

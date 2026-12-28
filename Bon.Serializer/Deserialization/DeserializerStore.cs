@@ -21,7 +21,8 @@ internal sealed partial class DeserializerStore : IUseReflection
     private readonly ConcurrentDictionary<(Schema SourceSchema, Type TargetType), Delegate> _deserializers = new();
 
     /// <summary>
-    /// Contains the methods of type <see cref="ReadElements{T}"/> that the source generation context provides for structs.
+    /// Contains the methods of type <see cref="ReadElements{T}"/>, for numbers (see <see cref="AddNativeReaders"/>) and for the structs
+    /// of the source generation context.
     /// This dictionary becomes read-only after the source generation context has run.
     /// </summary>
     private readonly Dictionary<(Schema SourceSchema, Type TargetType), Delegate> _elementsReaders = [];

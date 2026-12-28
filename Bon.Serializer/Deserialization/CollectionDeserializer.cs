@@ -37,11 +37,6 @@ internal sealed class CollectionDeserializer(
 
     private Read<TElement[]?> CreateArrayReaderFor<TElement>(Schema sourceSchema)
     {
-        if (IsNumber<TElement>(sourceSchema.SchemaArguments[0]))
-        {
-            return (Read<TElement[]?>)CreateNumberReader<TElement>(nameof(CreateNumberArrayReader));
-        }
-
         if (deserializerStore.TryGetElementsReader<TElement>(sourceSchema.SchemaArguments[0]) is { } readElements)
         {
             return (BonInput input) =>
@@ -51,7 +46,7 @@ internal sealed class CollectionDeserializer(
                     return null;
                 }
 
-                var array = new TElement[count];
+                var array = GC.AllocateUninitializedArray<TElement>(count);
                 readElements(input, array);
 
                 return array;
@@ -85,11 +80,6 @@ internal sealed class CollectionDeserializer(
 
     private Read<List<T>?> CreateListReaderFor<T>(Schema sourceSchema)
     {
-        if (IsNumber<T>(sourceSchema.SchemaArguments[0]))
-        {
-            return (Read<List<T>?>)CreateNumberReader<T>(nameof(CreateNumberListReader));
-        }
-
         if (deserializerStore.TryGetElementsReader<T>(sourceSchema.SchemaArguments[0]) is { } readElements)
         {
             return (BonInput input) =>
@@ -148,38 +138,6 @@ internal sealed class CollectionDeserializer(
             return set;
         };
     }
-
-    /// <summary>
-    /// Returns whether the elements are numbers that can be read all at once, see <see cref="BonReader.ReadNumberArray"/>.
-    /// </summary>
-    private static bool IsNumber<TElement>(Schema elementSchema)
-    {
-        var numberType = elementSchema.SchemaType switch
-        {
-            SchemaType.Byte => typeof(byte),
-            SchemaType.SByte => typeof(sbyte),
-            SchemaType.Short => typeof(short),
-            SchemaType.UShort => typeof(ushort),
-            SchemaType.Int => typeof(int),
-            SchemaType.UInt => typeof(uint),
-            SchemaType.Long => typeof(long),
-            SchemaType.ULong => typeof(ulong),
-            SchemaType.Float => typeof(float),
-            SchemaType.Double => typeof(double),
-            _ => null,
-        };
-
-        return typeof(TElement) == numberType;
-    }
-
-    private Delegate CreateNumberReader<TNumber>(string methodName) =>
-        this.CallPrivateMethod(methodName, [typeof(TNumber)]);
-
-    private Read<T[]?> CreateNumberArrayReader<T>() where T : unmanaged, INumber<T> =>
-        static input => IntSerializer.ReadCount(input.Reader) is int count ? input.Reader.ReadNumberArray<T>(count) : null;
-
-    private Read<List<T>?> CreateNumberListReader<T>() where T : unmanaged, INumber<T> =>
-        static input => IntSerializer.ReadCount(input.Reader) is int count ? input.Reader.ReadNumberList<T>(count) : null;
 
     public static byte[]? ReadByteArray(BonReader reader)
     {
