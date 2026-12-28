@@ -109,23 +109,13 @@ internal sealed class SchemaStore
             return Schema.Create(SchemaType.Array, [entrySchema]);
         }
 
-        if (type.TryGetTuple2Type() is { } tuple2)
+        if (type.TryGetTupleType() is { } tuple)
         {
-            var schemaArgument1 = GetOrAddSchema(tuple2.Item1Type);
-            var schemaArgument2 = GetOrAddSchema(tuple2.Item2Type);
-            var schemaType = tuple2.IsNullable ? SchemaType.NullableTuple2 : SchemaType.Tuple2;
+            var schemaType = tuple.ItemTypes.Length == 2
+                ? tuple.IsNullable ? SchemaType.NullableTuple2 : SchemaType.Tuple2
+                : tuple.IsNullable ? SchemaType.NullableTuple3 : SchemaType.Tuple3;
 
-            return Schema.Create(schemaType, [schemaArgument1, schemaArgument2]);
-        }
-
-        if (type.TryGetTuple3Type() is { } tuple3)
-        {
-            var schemaArgument1 = GetOrAddSchema(tuple3.Item1Type);
-            var schemaArgument2 = GetOrAddSchema(tuple3.Item2Type);
-            var schemaArgument3 = GetOrAddSchema(tuple3.Item3Type);
-            var schemaType = tuple3.IsNullable ? SchemaType.NullableTuple3 : SchemaType.Tuple3;
-
-            return Schema.Create(schemaType, [schemaArgument1, schemaArgument2, schemaArgument3]);
+            return Schema.Create(schemaType, tuple.ItemTypes.Select(GetOrAddSchema).ToArray());
         }
 
         throw new InvalidOperationException($"No schema for type '{type}' found. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?");

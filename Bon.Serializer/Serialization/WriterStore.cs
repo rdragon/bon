@@ -103,14 +103,11 @@ internal sealed class WriterStore : IUseReflection
             return this.CallPrivateMethod(nameof(CreateDictionaryWriterFor), [keyType, valueType]);
         }
 
-        if (type.TryGetTuple2Type() is { } tuple2)
+        if (type.TryGetTupleType() is { } tuple)
         {
-            return this.CallPrivateMethod(nameof(CreateTuple2WriterFor), [tuple2.Item1Type, tuple2.Item2Type], tuple2.IsNullable);
-        }
+            var methodName = tuple.ItemTypes.Length == 2 ? nameof(CreateTuple2WriterFor) : nameof(CreateTuple3WriterFor);
 
-        if (type.TryGetTuple3Type() is { } tuple3)
-        {
-            return this.CallPrivateMethod(nameof(CreateTuple3WriterFor), [tuple3.Item1Type, tuple3.Item2Type, tuple3.Item3Type], tuple3.IsNullable);
+            return this.CallPrivateMethod(methodName, tuple.ItemTypes, tuple.IsNullable);
         }
 
         throw new InvalidOperationException($"No writer for '{type}' could be constructed. Perhaps this type is missing a [BonObject] attribute, or a [BonIncludeType] attribute on the serializer context?");

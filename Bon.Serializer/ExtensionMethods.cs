@@ -165,32 +165,17 @@ internal static partial class ExtensionMethods
         return null;
     }
 
-    public static Tuple2Type? TryGetTuple2Type(this Type type)
+    /// <summary>
+    /// Returns the item types if the type is a value tuple with two or three items, or the nullable form of such a tuple.
+    /// </summary>
+    public static TupleType? TryGetTupleType(this Type type)
     {
         type = type.UnwrapNullable(out var isNullable);
+        var genericTypeDefinition = type.TryGetGenericTypeDefinition();
 
-        if (type.TryGetGenericTypeDefinition() != typeof(ValueTuple<,>))
-        {
-            return null;
-        }
-
-        var typeArguments = type.GetGenericArguments();
-
-        return new(typeArguments[0], typeArguments[1], isNullable);
-    }
-
-    public static Tuple3Type? TryGetTuple3Type(this Type type)
-    {
-        type = type.UnwrapNullable(out var isNullable);
-
-        if (type.TryGetGenericTypeDefinition() != typeof(ValueTuple<,,>))
-        {
-            return null;
-        }
-
-        var typeArguments = type.GetGenericArguments();
-
-        return new(typeArguments[0], typeArguments[1], typeArguments[2], isNullable);
+        return genericTypeDefinition == typeof(ValueTuple<,>) || genericTypeDefinition == typeof(ValueTuple<,,>)
+            ? new(type.GetGenericArguments(), isNullable)
+            : null;
     }
 
     /// <summary>

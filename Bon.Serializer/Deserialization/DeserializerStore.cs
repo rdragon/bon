@@ -8,8 +8,7 @@ internal sealed partial class DeserializerStore : IUseReflection
     private readonly UnionDeserializer _unionDeserializer;
     private readonly CollectionDeserializer _collectionDeserializer;
     private readonly DictionaryDeserializer _dictionaryDeserializer;
-    private readonly Tuple2Deserializer _tuple2Deserializer;
-    private readonly Tuple3Deserializer _tuple3Deserializer;
+    private readonly TupleDeserializer _tupleDeserializer;
     private readonly ConvertingDeserializer _convertingDeserializer;
 
     /// <summary>
@@ -48,8 +47,7 @@ internal sealed partial class DeserializerStore : IUseReflection
         _unionDeserializer = new(this);
         _collectionDeserializer = new(this);
         _dictionaryDeserializer = new(this);
-        _tuple2Deserializer = new(this);
-        _tuple3Deserializer = new(this);
+        _tupleDeserializer = new(this);
         _convertingDeserializer = new(this);
     }
 
@@ -112,8 +110,7 @@ internal sealed partial class DeserializerStore : IUseReflection
             TryCreateGuidToCollectionDeserializer<T>(sourceSchema, targetSchema) ??
             _collectionDeserializer.TryCreateDeserializer<T>(sourceSchema) ??
             _dictionaryDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
-            _tuple2Deserializer.TryCreateDeserializer(sourceSchema, targetType) ??
-            _tuple3Deserializer.TryCreateDeserializer(sourceSchema, targetType) ??
+            _tupleDeserializer.TryCreateDeserializer(sourceSchema, targetType) ??
             _recordDeserializer.TryCreateDeserializer<T>(sourceSchema, targetSchema) ??
             _unionDeserializer.TryCreateDeserializer<T>(sourceSchema, targetSchema) ??
             GetSkipper<T>(sourceSchema);

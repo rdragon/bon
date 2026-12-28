@@ -1,8 +1,7 @@
 ﻿namespace Bon.Serializer;
 
-internal sealed record class Tuple2Type(Type Item1Type, Type Item2Type, bool IsNullable);
-
-internal sealed record class Tuple3Type(Type Item1Type, Type Item2Type, Type Item3Type, bool IsNullable);
+/// <param name="ItemTypes">Contains two or three types.</param>
+internal sealed record class TupleType(Type[] ItemTypes, bool IsNullable);
 
 /// <summary>
 /// Wraps the type of a class to denote the non-nullable version of the type.
