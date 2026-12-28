@@ -315,7 +315,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.KeyDefinition.IsNullable)
             {
-                method.Add("if (key == null) throw new global::Bon.Serializer.DeserializationFailedException(\"A dictionary key is null.\");");
+                method.Add("if (key is null) throw new global::Bon.Serializer.DeserializationFailedException(\"A dictionary key is null.\");");
             }
 
             method.Add("dictionary[key] = value;");

@@ -258,6 +258,23 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         $$"""[BonObject] public sealed class {{name}} { [BonMember(1)] public int X { get; set; } }""");
 
     /// <summary>
+    /// The operators make the expression key == null ambiguous.
+    /// </summary>
+    [Fact]
+    public void DictionaryKeyWithEqualityOperators() => RequireSuccess("""
+        #pragma warning disable CS0660, CS0661
+        [BonObject] public sealed class Key
+        {
+            [BonMember(1)] public int X { get; set; }
+            public static bool operator ==(Key? a, Key? b) => ReferenceEquals(a, b);
+            public static bool operator !=(Key? a, Key? b) => !(a == b);
+            public static bool operator ==(Key? a, string? b) => false;
+            public static bool operator !=(Key? a, string? b) => true;
+        }
+        [BonObject] public sealed class A { [BonMember(1)] public Dictionary<Key, int>? X { get; set; } }
+        """);
+
+    /// <summary>
     /// Inside the namespace the class hides the namespace with the same name.
     /// </summary>
     [Theory]
