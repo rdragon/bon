@@ -22,7 +22,6 @@ namespace Bon.SourceGeneration.Definitions
 
         /// <summary>
         /// Whether this is a number that has the same bytes in a message as in memory.
-        /// An array or list of these numbers can be read all at once.
         /// </summary>
         public bool IsFixedWidthNumber { get; }
 

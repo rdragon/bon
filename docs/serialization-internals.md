@@ -110,7 +110,7 @@ What each kind of type generates:
 Some less obvious points:
 
 - Arrays, `List<T>`, `IList<T>` and `IReadOnlyList<T>` are written with a `for` loop. `ICollection<T>`, `IReadOnlyCollection<T>` and `IEnumerable<T>` have no indexer, so they are first copied to an array with `ToArray()`. The count must be written before the elements.
-- Collections of non-nullable numbers (`byte` up to `ulong`, `float` and `double`), except for sets, are written all at once by `NativeSerializer.WriteNumbers`, because these numbers have the same bytes in the message as in memory. Something else than an array or `List<T>` is first copied to an array.
+- Collections of non-nullable numbers (`byte` up to `ulong`, `float` and `double`) and enums, except for sets, are written all at once by `NativeSerializer.WriteNumbers`, because these values have the same bytes in the message as in memory. Something else than an array or `List<T>` is first copied to an array.
 - A dictionary or set is written with `foreach`. The count is written first, and if the number of entries that were actually written differs from the count (for example because another thread changed the collection), an `InvalidOperationException` ("Dictionary was modified." or "Set was modified.") is thrown.
 - A record without members gets a *virtual member* `_` of type `string` that is always written as `null`. Its ID is `int.MaxValue`, which members of your own cannot have, so its data is never read into one of them. That way every record takes up at least one byte, which stops a small message from being turned into a huge object by the deserializer.
 
@@ -147,4 +147,4 @@ The writers are created by a generic method that is called through reflection (`
 
 If two threads request the same writer at the same time, `GetOrAdd` can create it twice, and one is thrown away. This is harmless.
 
-The runtime array writer writes numbers all at once, like the generated writers. For other elements it uses the collection as it is if it is an `IReadOnlyList<T>`, and copies it with `ToArray()` otherwise.
+The runtime array writer writes numbers and enums all at once, like the generated writers. For other elements it uses the collection as it is if it is an array or `List<T>`, and copies it with `ToArray()` otherwise.

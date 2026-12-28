@@ -57,8 +57,11 @@ partial class DeserializerStore
     {
         AddNativeReader(sourceSchema, reader);
         _skipperStore.NumberSizes[sourceSchema.SchemaType] = Unsafe.SizeOf<T>();
-        _elementsReaders[(sourceSchema, typeof(T))] = (ReadElements<T>)(static (input, elements) => input.Reader.ReadNumbers(elements));
+        _elementsReaders[(sourceSchema, typeof(T))] = CreateNumbersReader<T>();
     }
+
+    private static ReadElements<T> CreateNumbersReader<T>() where T : unmanaged =>
+        static (input, elements) => input.Reader.ReadNumbers(elements);
 
     private void AddNativeReader<T>(Schema sourceSchema, Read<T> reader)
     {

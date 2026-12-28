@@ -56,6 +56,20 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
         }
 
+        /// <summary>
+        /// Whether this is a number or enum that has the same bytes in a message as in memory.
+        /// An array or list of these values can be read and written all at once.
+        /// </summary>
+        public static bool IsNumber(IDefinition definition)
+        {
+            switch (definition)
+            {
+                case NativeDefinition native: return native.IsFixedWidthNumber;
+                case EnumDefinition enumDefinition: return IsNumber(enumDefinition.UnderlyingDefinition);
+                default: return false;
+            }
+        }
+
         private static int? GetFixedWidth(IDefinition definition)
         {
             switch (definition)

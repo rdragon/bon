@@ -180,10 +180,10 @@ public sealed class BonWriter : IDisposable
     }
 
     /// <summary>
-    /// Writes numbers of type byte, sbyte, short, ushort, int, uint, long, ulong, float or double.
+    /// Writes numbers of type byte, sbyte, short, ushort, int, uint, long, ulong, float or double, or enum values.
     /// These have the same bytes in the message as in memory, so they can all be copied at once.
     /// </summary>
-    public void WriteNumbers<T>(ReadOnlySpan<T> numbers) where T : unmanaged, INumber<T>
+    public void WriteNumbers<T>(ReadOnlySpan<T> numbers) where T : unmanaged
     {
         if (!BitConverter.IsLittleEndian)
         {

@@ -22,7 +22,7 @@ internal sealed partial class DeserializerStore : IUseReflection
 
     /// <summary>
     /// Contains the methods of type <see cref="ReadElements{T}"/>, for numbers (see <see cref="AddNativeReaders"/>) and for the structs
-    /// of the source generation context.
+    /// and enums of the source generation context.
     /// This dictionary becomes read-only after the source generation context has run.
     /// </summary>
     private readonly Dictionary<(Schema SourceSchema, Type TargetType), Delegate> _elementsReaders = [];
@@ -120,7 +120,10 @@ internal sealed partial class DeserializerStore : IUseReflection
     public int DeserializerCount => _deserializers.Count;
 
     public void AddEnum<TEnum, TNumber>(Func<TNumber, TEnum> fromNumber)
-        where TEnum : struct, Enum
-        where TNumber : struct, INumber<TNumber> =>
+        where TEnum : unmanaged, Enum
+        where TNumber : struct, INumber<TNumber>
+    {
         _convertingDeserializer.AddEnum(fromNumber);
+        _elementsReaders[(_schemaStore.GetOrAddSchema(typeof(TNumber)), typeof(TEnum))] = CreateNumbersReader<TEnum>();
+    }
 }

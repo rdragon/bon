@@ -19,7 +19,7 @@ public sealed class BonFacade
     public void AddWriter(Type type, Delegate writer) => _writerStore.Add(type, writer);
 
     public void AddEnum<TEnum, TNumber>(Func<TNumber, TEnum> fromNumber)
-        where TEnum : struct, Enum
+        where TEnum : unmanaged, Enum
         where TNumber : struct, INumber<TNumber> =>
         _deserializerStore.AddEnum(fromNumber);
 

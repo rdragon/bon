@@ -211,7 +211,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add($"if (global::Bon.Serializer.Serialization.IntSerializer.ReadCount(input.Reader) is not int count) return null;");
 
-            if (definition.ElementDefinition is NativeDefinition native && native.IsFixedWidthNumber && definition.ReadCollectionType != ReadCollectionType.HashSet)
+            if (FixedWidth.IsNumber(definition.ElementDefinition) && definition.ReadCollectionType != ReadCollectionType.HashSet)
             {
                 method.Add($"return input.Reader.ReadNumber{definition.ReadCollectionType}<{definition.ElementDefinition.Type}>(count);");
                 AddMethod(method);

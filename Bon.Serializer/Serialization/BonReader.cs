@@ -262,10 +262,10 @@ public sealed class BonReader
     }
 
     /// <summary>
-    /// Reads an array of numbers of type byte, sbyte, short, ushort, int, uint, long, ulong, float or double.
+    /// Reads an array of numbers of type byte, sbyte, short, ushort, int, uint, long, ulong, float or double, or of enum values.
     /// These have the same bytes in the message as in memory, so they can all be copied at once.
     /// </summary>
-    public T[] ReadNumberArray<T>(int count) where T : unmanaged, INumber<T>
+    public T[] ReadNumberArray<T>(int count) where T : unmanaged
     {
         EnsureCanRead<T>(count);
         var array = GC.AllocateUninitializedArray<T>(count);
@@ -277,7 +277,7 @@ public sealed class BonReader
     /// <summary>
     /// The same as <see cref="ReadNumberArray{T}"/>, but returns a list.
     /// </summary>
-    public List<T> ReadNumberList<T>(int count) where T : unmanaged, INumber<T>
+    public List<T> ReadNumberList<T>(int count) where T : unmanaged
     {
         EnsureCanRead<T>(count);
         var list = new List<T>(count);
@@ -302,7 +302,7 @@ public sealed class BonReader
     /// <summary>
     /// Reads as many numbers as fit in the span. See <see cref="ReadNumberArray{T}"/>.
     /// </summary>
-    internal void ReadNumbers<T>(Span<T> numbers) where T : unmanaged, INumber<T>
+    internal void ReadNumbers<T>(Span<T> numbers) where T : unmanaged
     {
         // The length of a span of bytes cannot be larger than int.MaxValue, so a large array is read in parts.
         const int MaxPartLength = 1 << 27;

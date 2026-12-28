@@ -18,46 +18,47 @@ internal sealed class WriterStore : IUseReflection
         // Bookmark 659516266 (native serialization)
         // All non-generic types for which the source generation context does not provide a writer should be added here.
         // This is the same set of types as can be found at bookmark 293228595.
-        Add<string>(NativeSerializer.WriteString);
-        Add<bool>(NativeSerializer.WriteBool);
-        Add<byte>(NativeSerializer.WriteByte);
-        Add<sbyte>(NativeSerializer.WriteSByte);
-        Add<short>(NativeSerializer.WriteShort);
-        Add<ushort>(NativeSerializer.WriteUShort);
-        Add<int>(NativeSerializer.WriteInt);
-        Add<uint>(NativeSerializer.WriteUInt);
-        Add<long>(NativeSerializer.WriteLong);
-        Add<ulong>(NativeSerializer.WriteULong);
-        Add<float>(NativeSerializer.WriteFloat);
-        Add<double>(NativeSerializer.WriteDouble);
-        Add<decimal>(NativeSerializer.WriteDecimal);
-        Add<Guid>(NativeSerializer.WriteGuid);
-        Add<char>(NativeSerializer.WriteChar);
-        Add<DateTime>(NativeSerializer.WriteDateTime);
-        Add<DateTimeOffset>(NativeSerializer.WriteDateTimeOffset);
-        Add<TimeSpan>(NativeSerializer.WriteTimeSpan);
-        Add<DateOnly>(NativeSerializer.WriteDateOnly);
-        Add<TimeOnly>(NativeSerializer.WriteTimeOnly);
+        // Lambdas are used because a delegate of a static method is slower, and the JIT compiler cannot inline it.
+        Add<string>(static (writer, value) => NativeSerializer.WriteString(writer, value));
+        Add<bool>(static (writer, value) => NativeSerializer.WriteBool(writer, value));
+        Add<byte>(static (writer, value) => NativeSerializer.WriteByte(writer, value));
+        Add<sbyte>(static (writer, value) => NativeSerializer.WriteSByte(writer, value));
+        Add<short>(static (writer, value) => NativeSerializer.WriteShort(writer, value));
+        Add<ushort>(static (writer, value) => NativeSerializer.WriteUShort(writer, value));
+        Add<int>(static (writer, value) => NativeSerializer.WriteInt(writer, value));
+        Add<uint>(static (writer, value) => NativeSerializer.WriteUInt(writer, value));
+        Add<long>(static (writer, value) => NativeSerializer.WriteLong(writer, value));
+        Add<ulong>(static (writer, value) => NativeSerializer.WriteULong(writer, value));
+        Add<float>(static (writer, value) => NativeSerializer.WriteFloat(writer, value));
+        Add<double>(static (writer, value) => NativeSerializer.WriteDouble(writer, value));
+        Add<decimal>(static (writer, value) => NativeSerializer.WriteDecimal(writer, value));
+        Add<Guid>(static (writer, value) => NativeSerializer.WriteGuid(writer, value));
+        Add<char>(static (writer, value) => NativeSerializer.WriteChar(writer, value));
+        Add<DateTime>(static (writer, value) => NativeSerializer.WriteDateTime(writer, value));
+        Add<DateTimeOffset>(static (writer, value) => NativeSerializer.WriteDateTimeOffset(writer, value));
+        Add<TimeSpan>(static (writer, value) => NativeSerializer.WriteTimeSpan(writer, value));
+        Add<DateOnly>(static (writer, value) => NativeSerializer.WriteDateOnly(writer, value));
+        Add<TimeOnly>(static (writer, value) => NativeSerializer.WriteTimeOnly(writer, value));
 
-        Add<bool?>(NativeSerializer.WriteNullableBool);
-        Add<byte?>(NativeSerializer.WriteNullableByte);
-        Add<sbyte?>(NativeSerializer.WriteNullableSByte);
-        Add<short?>(NativeSerializer.WriteNullableShort);
-        Add<ushort?>(NativeSerializer.WriteNullableUShort);
-        Add<int?>(NativeSerializer.WriteNullableInt);
-        Add<uint?>(NativeSerializer.WriteNullableUInt);
-        Add<long?>(NativeSerializer.WriteNullableLong);
-        Add<ulong?>(NativeSerializer.WriteNullableULong);
-        Add<float?>(NativeSerializer.WriteNullableFloat);
-        Add<double?>(NativeSerializer.WriteNullableDouble);
-        Add<decimal?>(NativeSerializer.WriteNullableDecimal);
-        Add<Guid?>(NativeSerializer.WriteNullableGuid);
-        Add<char?>(NativeSerializer.WriteNullableChar);
-        Add<DateTime?>(NativeSerializer.WriteNullableDateTime);
-        Add<DateTimeOffset?>(NativeSerializer.WriteNullableDateTimeOffset);
-        Add<TimeSpan?>(NativeSerializer.WriteNullableTimeSpan);
-        Add<DateOnly?>(NativeSerializer.WriteNullableDateOnly);
-        Add<TimeOnly?>(NativeSerializer.WriteNullableTimeOnly);
+        Add<bool?>(static (writer, value) => NativeSerializer.WriteNullableBool(writer, value));
+        Add<byte?>(static (writer, value) => NativeSerializer.WriteNullableByte(writer, value));
+        Add<sbyte?>(static (writer, value) => NativeSerializer.WriteNullableSByte(writer, value));
+        Add<short?>(static (writer, value) => NativeSerializer.WriteNullableShort(writer, value));
+        Add<ushort?>(static (writer, value) => NativeSerializer.WriteNullableUShort(writer, value));
+        Add<int?>(static (writer, value) => NativeSerializer.WriteNullableInt(writer, value));
+        Add<uint?>(static (writer, value) => NativeSerializer.WriteNullableUInt(writer, value));
+        Add<long?>(static (writer, value) => NativeSerializer.WriteNullableLong(writer, value));
+        Add<ulong?>(static (writer, value) => NativeSerializer.WriteNullableULong(writer, value));
+        Add<float?>(static (writer, value) => NativeSerializer.WriteNullableFloat(writer, value));
+        Add<double?>(static (writer, value) => NativeSerializer.WriteNullableDouble(writer, value));
+        Add<decimal?>(static (writer, value) => NativeSerializer.WriteNullableDecimal(writer, value));
+        Add<Guid?>(static (writer, value) => NativeSerializer.WriteNullableGuid(writer, value));
+        Add<char?>(static (writer, value) => NativeSerializer.WriteNullableChar(writer, value));
+        Add<DateTime?>(static (writer, value) => NativeSerializer.WriteNullableDateTime(writer, value));
+        Add<DateTimeOffset?>(static (writer, value) => NativeSerializer.WriteNullableDateTimeOffset(writer, value));
+        Add<TimeSpan?>(static (writer, value) => NativeSerializer.WriteNullableTimeSpan(writer, value));
+        Add<DateOnly?>(static (writer, value) => NativeSerializer.WriteNullableDateOnly(writer, value));
+        Add<TimeOnly?>(static (writer, value) => NativeSerializer.WriteNullableTimeOnly(writer, value));
     }
 
     public void Add<T>(Action<BonWriter, T> writer)
@@ -122,10 +123,11 @@ internal sealed class WriterStore : IUseReflection
 
     /// <summary>
     /// Returns whether values of this type can be written all at once, see <see cref="BonWriter.WriteNumbers"/>.
+    /// The type code of an enum is that of its underlying type.
     /// </summary>
-    private static bool IsNumber(Type type) => !type.IsEnum && Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Double;
+    private static bool IsNumber(Type type) => Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Double;
 
-    private Delegate CreateNumbersWriterFor<T>() where T : unmanaged, INumber<T> =>
+    private Delegate CreateNumbersWriterFor<T>() where T : unmanaged =>
         (Action<BonWriter, IEnumerable<T>?>)NativeSerializer.WriteNumbers;
 
     private Delegate CreateArrayWriterFor<TElement>()
@@ -142,13 +144,12 @@ internal sealed class WriterStore : IUseReflection
                 return;
             }
 
-            var elements = collection as IReadOnlyList<TElement> ?? collection.ToArray();
-            var count = elements.Count;
-            IntSerializer.Write(writer, count);
+            var elements = NativeSerializer.GetSpan(collection);
+            IntSerializer.Write(writer, elements.Length);
 
-            for (int i = 0; i < count; i++)
+            foreach (var element in elements)
             {
-                writeElement(writer, elements[i]);
+                writeElement(writer, element);
             }
         };
     }
@@ -171,10 +172,22 @@ internal sealed class WriterStore : IUseReflection
             IntSerializer.Write(writer, count);
             var actualCount = 0;
 
-            foreach (var element in set)
+            // Enumerating via the interface is slower.
+            if (set is HashSet<TElement> hashSet)
             {
-                writeElement(writer, element);
-                actualCount++;
+                foreach (var element in hashSet)
+                {
+                    writeElement(writer, element);
+                    actualCount++;
+                }
+            }
+            else
+            {
+                foreach (var element in set)
+                {
+                    writeElement(writer, element);
+                    actualCount++;
+                }
             }
 
             if (actualCount != count)
@@ -184,7 +197,7 @@ internal sealed class WriterStore : IUseReflection
         };
     }
 
-    private Delegate CreateDictionaryWriterFor<TKey, TValue>()
+    private Delegate CreateDictionaryWriterFor<TKey, TValue>() where TKey : notnull
     {
         // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
         // A dictionary is serialized as an array of key/value tuples.
@@ -192,23 +205,36 @@ internal sealed class WriterStore : IUseReflection
         var writeKey = GetWriter<TKey>();
         var writeValue = GetWriter<TValue>();
 
-        return (BonWriter writer, IEnumerable<KeyValuePair<TKey, TValue>>? dictionary) =>
+        return (BonWriter writer, IEnumerable<KeyValuePair<TKey, TValue>>? entries) =>
         {
-            if (dictionary is null)
+            if (entries is null)
             {
                 IntSerializer.WriteNull(writer);
                 return;
             }
 
-            var count = GetCount(dictionary);
+            var count = GetCount(entries);
             IntSerializer.Write(writer, count);
             var actualCount = 0;
 
-            foreach (var (key, value) in dictionary)
+            // Enumerating via the interface is slower.
+            if (entries is Dictionary<TKey, TValue> dictionary)
             {
-                writeKey(writer, key);
-                writeValue(writer, value);
-                actualCount++;
+                foreach (var (key, value) in dictionary)
+                {
+                    writeKey(writer, key);
+                    writeValue(writer, value);
+                    actualCount++;
+                }
+            }
+            else
+            {
+                foreach (var (key, value) in entries)
+                {
+                    writeKey(writer, key);
+                    writeValue(writer, value);
+                    actualCount++;
+                }
             }
 
             if (actualCount != count)

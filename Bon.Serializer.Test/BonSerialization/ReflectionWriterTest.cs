@@ -248,6 +248,21 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
             new[] { GuidA, GuidB },
             Serialize<IEnumerable<Guid>>(new[] { GuidA, GuidB }.Select(guid => guid)).DeserializeSlow<Guid[]>());
 
+    /// <summary>
+    /// A Dictionary and a HashSet are enumerated in another way than other implementations of the interfaces.
+    /// </summary>
+    [Fact]
+    public void OtherImplementationsOfInterfacesAreSerialized()
+    {
+        var dictionary = new Dictionary<int, string> { [1] = "a", [2] = "b" };
+        var set = new HashSet<string> { "a", "b" };
+
+        Assert.Equal(dictionary, BonSerializer.Deserialize<Dictionary<int, string>>(BonSerializer.Serialize<IDictionary<int, string>>(new SortedDictionary<int, string>(dictionary)))!);
+        Assert.Equal(dictionary, BonSerializer.Deserialize<Dictionary<int, string>>(BonSerializer.Serialize<IDictionary<int, string>>(dictionary))!);
+        Assert.Equal(set, BonSerializer.Deserialize<HashSet<string>>(BonSerializer.Serialize<ISet<string>>(new SortedSet<string>(set)))!);
+        Assert.Equal(set, BonSerializer.Deserialize<HashSet<string>>(BonSerializer.Serialize<ISet<string>>(set))!);
+    }
+
     [Fact]
     public void WriterOfUnsupportedTypeFails()
     {

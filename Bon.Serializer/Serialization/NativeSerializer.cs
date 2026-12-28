@@ -217,9 +217,9 @@ public static class NativeSerializer
     private static T? Clamp<T>(long? value) where T : struct, INumber<T> => value is { } number ? T.CreateSaturating(number) : null;
 
     /// <summary>
-    /// Writes a collection of numbers all at once, see <see cref="BonWriter.WriteNumbers"/>.
+    /// Writes a collection of numbers or enum values all at once, see <see cref="BonWriter.WriteNumbers"/>.
     /// </summary>
-    public static void WriteNumbers<T>(BonWriter writer, IEnumerable<T>? collection) where T : unmanaged, INumber<T>
+    public static void WriteNumbers<T>(BonWriter writer, IEnumerable<T>? collection) where T : unmanaged
     {
         // See bookmark 791351735 for all places where an array is serialized/deserialized.
 
@@ -229,10 +229,16 @@ public static class NativeSerializer
             return;
         }
 
-        var numbers = collection is List<T> list ? CollectionsMarshal.AsSpan(list) : collection as T[] ?? collection.ToArray();
+        var numbers = GetSpan(collection);
         IntSerializer.Write(writer, numbers.Length);
-        writer.WriteNumbers<T>(numbers);
+        writer.WriteNumbers(numbers);
     }
+
+    /// <summary>
+    /// Returns the elements of the collection. Anything other than an array or list is copied.
+    /// </summary>
+    internal static ReadOnlySpan<T> GetSpan<T>(IEnumerable<T> collection) =>
+        collection is List<T> list ? CollectionsMarshal.AsSpan(list) : collection as T[] ?? collection.ToArray();
 
     /// <summary>
     /// Called when a value has a type that derives from the class that it should be written as.

@@ -221,9 +221,9 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var method = StartWriteMethod(id, definition, "values");
 
-            if (definition.ElementDefinition is NativeDefinition native && native.IsFixedWidthNumber && definition.CollectionType != CollectionType.Set)
+            if (FixedWidth.IsNumber(definition.ElementDefinition) && definition.CollectionType != CollectionType.Set)
             {
-                method.Add($"global::Bon.Serializer.Serialization.NativeSerializer.WriteNumbers<{native.Type}>(writer, values);");
+                method.Add($"global::Bon.Serializer.Serialization.NativeSerializer.WriteNumbers<{definition.ElementDefinition.Type}>(writer, values);");
                 AddMethod(method);
 
                 return;
