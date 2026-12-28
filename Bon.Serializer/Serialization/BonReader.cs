@@ -254,13 +254,25 @@ public sealed class BonReader
         {
             var shortBytes = Take(length);
 
-            return ShortAscii.TryRead(shortBytes) ?? Encoding.UTF8.GetString(shortBytes);
+            return ShortAscii.TryRead(shortBytes) ?? ConvertShortText(shortBytes);
         }
 
         var bytes = length <= _buffer.Length ? Take(length) : ReadNumberArray<byte>(length);
 
         // Most strings are ASCII. Latin1 gives the same result for these strings and is faster.
         return (Ascii.IsValid(bytes) ? Encoding.Latin1 : Encoding.UTF8).GetString(bytes);
+    }
+
+    /// <summary>
+    /// Does the same as <see cref="Encoding.GetString(ReadOnlySpan{byte})"/>, but that method is slower,
+    /// because it reads the bytes twice. The first time is to determine the length of the string.
+    /// </summary>
+    private static string ConvertShortText(ReadOnlySpan<byte> bytes)
+    {
+        // There are never more characters than bytes.
+        Span<char> text = stackalloc char[128];
+
+        return new string(text[..Encoding.UTF8.GetChars(bytes, text)]);
     }
 
     /// <summary>
