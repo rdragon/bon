@@ -51,6 +51,8 @@ public sealed class ExtensionMethodsTest
     [InlineData(typeof((int, string)), "(int, string)")]
     [InlineData(typeof((int, string, bool)?), "(int, string, bool)?")]
     [InlineData(typeof((int, string)[]), "(int, string)[]")]
+    [InlineData(typeof((int, int, int, int, int, int, int)), "(int, int, int, int, int, int, int)")]
+    [InlineData(typeof(ValueTuple<int>), "System.ValueTuple<int>")]
     [InlineData(typeof(Outer), "Bon.Serializer.Test.ExtensionMethodsTest.Outer")]
     [InlineData(typeof(Outer.Inner), "Bon.Serializer.Test.ExtensionMethodsTest.Outer.Inner")]
     [InlineData(typeof(GenericOuter<int>.Inner), "Bon.Serializer.Test.ExtensionMethodsTest.GenericOuter<int>.Inner")]

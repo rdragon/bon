@@ -368,6 +368,7 @@ public sealed class BytesTest : BonSerializerTestBase
     }
 
     [Theory]
+    [InlineData(1, 0)]
     [InlineData(1, sbyte.MinValue)]
     [InlineData(2, sbyte.MinValue - 1)]
     [InlineData(1, byte.MaxValue)]
