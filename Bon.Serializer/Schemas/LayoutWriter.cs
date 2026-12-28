@@ -46,11 +46,11 @@ internal sealed class LayoutWriter(BonWriter writer)
         WriteInt(layoutId, "Layout ID out of range", min: 1);
     }
 
-    private void WriteInt(int value, string? message, int min = int.MinValue, int max = int.MaxValue)
+    private void WriteInt(int value, string message, int min = int.MinValue, int max = int.MaxValue)
     {
         if (value < min || value > max)
         {
-            throw new InvalidOperationException(message ?? $"Value {value} out of range.");
+            throw new InvalidOperationException(message);
         }
 
         IntSerializer.Write(writer, value);

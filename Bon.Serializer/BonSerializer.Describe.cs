@@ -28,7 +28,7 @@ partial class BonSerializer
     public static string DescribeLayouts(byte[] layoutFile)
     {
         var store = new LayoutStore();
-        var reader = new LayoutReader(store, new BonReader(layoutFile), true);
+        var reader = new LayoutReader(store, new BonReader(layoutFile));
         reader.ReadManyLayouts();
         return new FullSchemaPrinter().Print(store.Layouts);
     }

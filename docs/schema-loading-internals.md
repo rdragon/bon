@@ -70,9 +70,8 @@ While the serializer is created, three classes keep track of the schemas and lay
 1. **Native schemas.** `SchemaStore.AddNativeSchemas` links every [native type](serialization-internals.md#native-writers) to its schema. With the option `writeGuidAsByteArray` of `CreateAsync` the schema of a `Guid` is that of a `byte[]`.
 2. **Load the layouts from the layout file.** `LayoutFileConnection.LoadLayoutsAsync` downloads the layout file, remembers its entity tag and reads the layouts with a `LayoutReader`. See [below](#reading-layouts).
 3. **Load the schemas of the source generation context.** The generated `LoadSchemas` method creates the schemas and calls `OnSchemaLoaded` for each of them. See [below](#schemas-from-the-source-generator).
-4. **Link every generated custom schema to a layout.** Either an existing layout from the layout file, or a new one. See [groups of layouts](#groups-of-layouts).
-5. **Give the schemas their real layout IDs.** See [temporary layout IDs](#temporary-layout-ids).
-6. **Save the new layouts.** If step 4 created any new layouts, `LayoutFileConnection.TrySaveAsync` appends them to the layout file, but only if the entity tag has not changed since step 2. `BonSerializer.FoundNewLayouts` is true if there was something to save.
+4. **Link every generated custom schema to a layout.** Either an existing layout from the layout file, or a new one. See [groups of layouts](#groups-of-layouts). The schema receives the ID of that layout, see [temporary layout IDs](#temporary-layout-ids).
+5. **Save the new layouts.** If step 4 created any new layouts, `LayoutFileConnection.TrySaveAsync` appends them to the layout file, but only if the entity tag has not changed since step 2. `BonSerializer.FoundNewLayouts` is true if there was something to save.
 
 After this, `CreateAsync` registers the native writers and readers and the generated ones, see [how serialization works](serialization-internals.md#where-writers-come-from).
 
@@ -98,7 +97,7 @@ The generated `LoadSchemas` method creates a schema for every type that the gene
 
 With the option `writeGuidAsByteArray`, `OnSchemaLoaded` also replaces the `Guid` schema by that of a `byte[]` in the members of the custom schemas. This happens before step 4, so the layouts contain the replaced schemas. The readers and writers do not depend on the option, because the body is the same.
 
-For records `OnSchemaLoaded` also runs the `MemberAccessChecker`. The compiler does not show the generator the inaccessible members of other projects, so the generator cannot report a `[BonMember]` on such a member. The checker finds these members with reflection, and throws if there is one. It skips types that are declared in the assembly of the context, because the generator sees all members of those types. It also skips types from assemblies that do not reference Bon. This happens before step 6, so no wrong layouts are saved.
+For records `OnSchemaLoaded` also runs the `MemberAccessChecker`. The compiler does not show the generator the inaccessible members of other projects, so the generator cannot report a `[BonMember]` on such a member. The checker finds these members with reflection, and throws if there is one. It skips types that are declared in the assembly of the context, because the generator sees all members of those types. It also skips types from assemblies that do not reference Bon. This happens before step 5, so no wrong layouts are saved.
 
 ## Temporary layout IDs
 
@@ -106,9 +105,9 @@ The layouts from the layout file already have their real IDs, because the IDs ar
 
 - The ID is based on the non-nullable form of the type. A type can have two schemas, a nullable and a non-nullable one (a struct `Person` and `Person?`, or a class `Person` and `NotNull<Person>`, which is how the generator names the non-nullable form of a class). They are separate schema objects with the same temporary ID, and they always end up with the same layout.
 - The real IDs are positive. `OnSchemaLoaded` throws if a generated schema does not have a negative ID.
-- The real IDs are not written into the schemas right away. Step 4 only records which schema receives which layout ID, and step 5 applies it when all schemas have been linked. Otherwise there would be a mix of temporary and real IDs in one set of schemas that refer to each other.
+- Step 4 first divides all schemas and layouts into [groups](#groups-of-layouts), and only then writes the real IDs into the schemas. The groups are found by following the IDs, so the IDs must not change while that happens.
 
-After step 5 no negative IDs are left.
+After step 4 no negative IDs are left.
 
 ## Groups of layouts
 

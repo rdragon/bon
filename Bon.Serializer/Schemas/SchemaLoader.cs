@@ -13,7 +13,7 @@ internal sealed class SchemaLoader(
 {
     /// <summary>
     /// The custom schemas from the source generation context.
-    /// These schemas contain "fake" layout IDs until <see cref="UpdateSchemas"/> has run.
+    /// These schemas contain "fake" layout IDs until <see cref="FindLayouts"/> has run.
     /// </summary>
     private readonly List<Schema> _generatedSchemas = [];
 
@@ -22,14 +22,6 @@ internal sealed class SchemaLoader(
     /// These are the new layouts created for the schemas of the source generation context.
     /// </summary>
     private readonly List<Layout> _layoutsToSave = [];
-
-    /// <summary>
-    /// The schemas that need to receive a "real" layout ID.
-    /// This list eventually contains all the custom schemas from the source generation context.
-    /// The reason we postpone updating the schemas is that the layout IDs are used by <see cref="LayoutGrouper"/>
-    /// to follow the members of the schemas, and there should not be a mix of "fake" and "real" layout IDs.
-    /// </summary>
-    private readonly List<(Schema Schema, int LayoutId)> _schemasToUpdate = [];
 
     private readonly MemberAccessChecker _memberAccessChecker = new(sourceGenerationContext.GetType().Assembly);
 
@@ -67,7 +59,6 @@ internal sealed class SchemaLoader(
         await layoutFileConnection.LoadLayoutsAsync().ConfigureAwait(false);
         sourceGenerationContext.LoadSchemas(OnSchemaLoaded);
         FindLayouts();
-        UpdateSchemas();
 
         if (_layoutsToSave.Count == 0)
         {
@@ -97,6 +88,7 @@ internal sealed class SchemaLoader(
             grouper.Add(schema.LayoutId, schema.Members);
         }
 
+        // The layout IDs of the schemas can be changed after this, because the grouper has finished following them.
         var groups = grouper.Run();
         var layoutIdOfGroup = new Dictionary<int, int>();
 
@@ -117,14 +109,6 @@ internal sealed class SchemaLoader(
                 _layoutsToSave.Add(layout);
             }
 
-            _schemasToUpdate.Add((schema, layoutId));
-        }
-    }
-
-    private void UpdateSchemas()
-    {
-        foreach (var (schema, layoutId) in _schemasToUpdate)
-        {
             schema.LayoutId = layoutId;
         }
     }
@@ -184,6 +168,5 @@ internal sealed class SchemaLoader(
         layoutFileConnection.Clear();
         _generatedSchemas.Clear();
         _layoutsToSave.Clear();
-        _schemasToUpdate.Clear();
     }
 }

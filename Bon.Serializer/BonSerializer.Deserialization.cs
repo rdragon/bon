@@ -38,6 +38,6 @@ partial class BonSerializer
 
     private Schema ReadSchema(BonReader reader)
     {
-        return new LayoutReader(_layoutStore, reader, false).ReadSingleSchema();
+        return new LayoutReader(_layoutStore, reader).ReadSingleSchema();
     }
 }

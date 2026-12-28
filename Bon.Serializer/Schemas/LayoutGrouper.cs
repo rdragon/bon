@@ -43,7 +43,7 @@ internal sealed class LayoutGrouper
 
         while (true)
         {
-            var newGroupIds = new Dictionary<ByteKey, int>();
+            var newGroupIds = new Dictionary<string, int>();
             var newGroups = new Dictionary<int, int>(_nodes.Count);
 
             foreach (var (layoutId, members) in _nodes)
@@ -74,7 +74,7 @@ internal sealed class LayoutGrouper
     /// <summary>
     /// Creates a value that is equal for nodes that cannot be told apart given the current groups.
     /// </summary>
-    private static ByteKey GetSignature(int currentGroup, IReadOnlyList<SchemaMember> members, Dictionary<int, int> groups)
+    private static string GetSignature(int currentGroup, IReadOnlyList<SchemaMember> members, Dictionary<int, int> groups)
     {
         using var writer = new BonWriter();
         WriteInt(writer, currentGroup);
@@ -86,7 +86,7 @@ internal sealed class LayoutGrouper
             WriteSchema(writer, member.Schema, groups);
         }
 
-        return new ByteKey(writer.ToArray());
+        return Convert.ToHexString(writer.ToArray());
     }
 
     private static void WriteSchema(BonWriter writer, Schema schema, Dictionary<int, int> groups)

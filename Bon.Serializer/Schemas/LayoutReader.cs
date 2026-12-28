@@ -2,7 +2,7 @@
 
 namespace Bon.Serializer.Schemas;
 
-internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bool allowUnknownLayoutIds)
+internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
 {
     /// <summary>
     /// The maximum depth of arrays and tuples inside each other. No real type comes close to this.
@@ -22,7 +22,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
     /// The layouts that have been read by <see cref="ReadManyLayouts"/> but are not yet added to the layout store.
     /// They are only added once all layouts have been read successfully, so that a failure leaves the store untouched
     /// and other threads never see layouts that are later discarded.
-    /// Null while reading the schema of a message, because this list would be an extra allocation for every message.
+    /// Null while reading the schema of a message. A message can only refer to layouts that are in the layout store.
     /// </summary>
     private List<Layout>? _stagedLayouts = null;
 
@@ -145,7 +145,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
             return [];
         }
 
-        if (!allowUnknownLayoutIds)
+        if (_stagedLayouts is null)
         {
             return layoutStore.GetLayout(layoutId).Members;
         }
@@ -191,12 +191,12 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader, bo
 
     private int ReadLayoutId() => ReadInt("Layout ID out of range", min: 1);
 
-    private int ReadInt(string? message, int min = int.MinValue, int max = int.MaxValue)
+    private int ReadInt(string message, int min = int.MinValue, int max = int.MaxValue)
     {
         var value = IntSerializer.Read(reader) ?? 0;
         if (value < min || value > max)
         {
-            throw new DeserializationFailedException(message ?? $"Value {value} out of range.");
+            throw new DeserializationFailedException(message);
         }
 
         return value;

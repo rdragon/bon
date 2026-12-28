@@ -74,7 +74,7 @@ internal sealed class LayoutFileConnection(ILayoutFile layoutFile, LayoutStore l
 
         stream.Position = _bytesRead;
         var reader = new BonReader(stream);
-        var layoutReader = new LayoutReader(layoutStore, reader, true);
+        var layoutReader = new LayoutReader(layoutStore, reader);
         layoutReader.ReadManyLayouts();
         _entityTag = entityTag;
         _bytesRead = stream.Length;
