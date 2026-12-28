@@ -16,6 +16,10 @@ public class CoreBenchmarks
     private readonly Random _random = new(1);
     private readonly MemoryStream _output = new();
     private BonSerializer _serializer = null!;
+    private Person _person = null!;
+    private int[] _ints = null!;
+    private string[] _strings = null!;
+    private NumberStruct[] _structs = null!;
     private Product[] _products = null!;
 
     private MemoryStream _personData = null!;
@@ -34,14 +38,18 @@ public class CoreBenchmarks
     public async Task Setup()
     {
         _serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new InMemoryLayoutFile());
+        _person = new Person(CreateString(), CreateString(), DateTime.UnixEpoch, DateTime.UnixEpoch, _random.Next(), _random.Next());
+        _ints = N.CreateValues(_random.Next);
+        _strings = N.CreateValues(CreateString);
+        _structs = N.CreateValues(CreateStruct);
         _products = N.CreateValues(CreateProduct);
 
-        _personData = Serialize(new Person(CreateString(), CreateString(), DateTime.UnixEpoch, DateTime.UnixEpoch, _random.Next(), _random.Next()));
+        _personData = Serialize(_person);
         _personBytes = _personData.ToArray();
         _notSeekablePersonData = new NotSeekableStream(_personData);
-        _intsData = Serialize(N.CreateValues(_random.Next));
-        _stringsData = Serialize(N.CreateValues(CreateString));
-        _structsData = Serialize(N.CreateValues(CreateStruct));
+        _intsData = Serialize(_ints);
+        _stringsData = Serialize(_strings);
+        _structsData = Serialize(_structs);
         _objectsData = Serialize(N.CreateValues(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() }));
         _productsData = Serialize(_products);
         _dictionaryData = Serialize(Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()));
@@ -49,7 +57,7 @@ public class CoreBenchmarks
         _oldItemsData = Serialize(N.CreateValues(() => new OldItem { A = _random.Next(), B = _random.Next() }));
     }
 
-    // The fixed costs of a message, such as finding the deserializer, are only visible in the benchmarks that read a single object.
+    // The fixed costs of a message, such as finding the deserializer, are only visible in the benchmarks with a single object.
 
     [Benchmark]
     public Person ReadSingleObject() => Deserialize<Person>(_personData);
@@ -92,10 +100,27 @@ public class CoreBenchmarks
     public SameItem[] ReadOtherSchema() => Deserialize<SameItem[]>(_oldItemsData);
 
     [Benchmark]
-    public Stream WriteNestedArrays()
+    public Stream WriteSingleObject() => Write(_person);
+
+    [Benchmark]
+    public byte[] WriteToBytes() => _serializer.Serialize(_person);
+
+    [Benchmark]
+    public Stream WriteInts() => Write(_ints);
+
+    [Benchmark]
+    public Stream WriteStrings() => Write(_strings);
+
+    [Benchmark]
+    public Stream WriteStructs() => Write(_structs);
+
+    [Benchmark]
+    public Stream WriteNestedArrays() => Write(_products);
+
+    private Stream Write<T>(T value)
     {
         _output.Position = 0;
-        _serializer.Serialize(_output, _products);
+        _serializer.Serialize(_output, value);
 
         return _output;
     }
