@@ -85,7 +85,7 @@ public static void WriteNullable2(BonWriter writer, List<int> values)
 // ...and Write3 and WriteNullable3 for Address.
 ```
 
-And in `Run`: `bonFacade.AddWriter(typeof(Person), WriteNullable1);` The method of a struct is wrapped in a lambda, because the JIT compiler can inline a lambda and then the struct does not have to be copied.
+And in `Run`: `bonFacade.AddWriter(typeof(Person), new Action<BonWriter, Person>(WriteNullable1));` The method of a struct is wrapped in a lambda, because the JIT compiler can inline a lambda and then the struct does not have to be copied.
 
 How it fits together:
 

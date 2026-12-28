@@ -22,6 +22,11 @@ internal sealed class MemberAccessChecker(Assembly contextAssembly)
     private readonly string? _contextAssemblyName = contextAssembly.GetName().Name;
 
     /// <summary>
+    /// Contains for each assembly whether it uses Bon. Finding this out is slow, and most types have the same few assemblies.
+    /// </summary>
+    private readonly Dictionary<Assembly, bool> _usesBon = [];
+
+    /// <summary>
     /// Throws if the type has or inherits a member with a <see cref="BonMemberAttribute"/> that is hidden from the source generator.
     /// </summary>
     public void ForbidHiddenMembers(Type type)
@@ -58,13 +63,18 @@ internal sealed class MemberAccessChecker(Assembly contextAssembly)
         }
     }
 
-    private static bool UsesBon(Assembly assembly)
+    private bool UsesBon(Assembly assembly)
     {
+        if (_usesBon.TryGetValue(assembly, out var usesBon))
+        {
+            return usesBon;
+        }
+
         // GetReferencedAssemblies always throws under NativeAOT, so no serializer with a class or struct can be created there.
         // This is accepted because Bon does not support NativeAOT: it creates generic methods at run time.
         var bonName = typeof(BonMemberAttribute).Assembly.GetName().Name;
 
-        return assembly.GetReferencedAssemblies().Any(reference => reference.Name == bonName);
+        return _usesBon[assembly] = assembly.GetReferencedAssemblies().Any(reference => reference.Name == bonName);
     }
 
     /// <summary>
