@@ -103,7 +103,7 @@ internal sealed class SchemaLoader(
 
             if (!layoutIdOfGroup.TryGetValue(layoutGroup, out var layoutId))
             {
-                var layout = layoutStore.CreateLayout(schema.Members);
+                var layout = new Layout(layoutStore.Count + _layoutsToSave.Count + 1, schema.Members);
                 layoutId = layout.Id;
                 layoutIdOfGroup.Add(layoutGroup, layoutId);
                 _layoutsToSave.Add(layout);
@@ -111,6 +111,8 @@ internal sealed class SchemaLoader(
 
             schema.LayoutId = layoutId;
         }
+
+        layoutStore.AddLayouts(_layoutsToSave);
     }
 
     /// <summary>

@@ -1,6 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-
-namespace Bon.Serializer.Schemas;
+﻿namespace Bon.Serializer.Schemas;
 
 internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
 {
@@ -12,60 +10,55 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
     public const int MaxSchemaDepth = 100;
 
     /// <summary>
-    /// While reading the layouts from the storage, a schema can refer to a layout that is not yet known.
-    /// Here we keep track of those schemas.
-    /// Each time a new layout has been read, this list is traversed and the schemas are updated.
-    /// </summary>
-    private List<Schema>? _partialSchemas = null;
-
-    /// <summary>
-    /// The layouts that have been read by <see cref="ReadManyLayouts"/> but are not yet added to the layout store.
-    /// They are only added once all layouts have been read successfully, so that a failure leaves the store untouched
-    /// and other threads never see layouts that are later discarded.
+    /// The custom schemas that have been read by <see cref="ReadManyLayouts"/>.
+    /// A schema can refer to a layout that comes later, so these schemas receive their members when all layouts have been read.
     /// Null while reading the schema of a message. A message can only refer to layouts that are in the layout store.
     /// </summary>
-    private List<Layout>? _stagedLayouts = null;
-
-    /// <summary>
-    /// The number of layouts in the layout store when reading started.
-    /// </summary>
-    private int _storeCount;
+    private List<Schema>? _customSchemas;
 
     /// <summary>
     /// Reads all layouts from the reader. The layouts are added to the layout store only if all of them could be read.
-    /// If reading fails, the layout store is not modified.
+    /// So a failure leaves the store untouched and other threads never see layouts that are later discarded.
     /// </summary>
     public void ReadManyLayouts()
     {
-        _partialSchemas = [];
-        _stagedLayouts = [];
-        _storeCount = layoutStore.Count;
+        _customSchemas = [];
+        var newLayouts = new List<Layout>();
 
         while (reader.RemainingCount > 0)
         {
-            ReadSingleLayout();
+            newLayouts.Add(ReadSingleLayout(layoutStore.Count + newLayouts.Count + 1));
         }
 
-        layoutStore.AddLayouts(_stagedLayouts);
-        _stagedLayouts = null;
+        FillCustomSchemas([.. layoutStore.Layouts, .. newLayouts]);
+        layoutStore.AddLayouts(newLayouts);
     }
 
-    private void ReadSingleLayout()
+    private Layout ReadSingleLayout(int expectedId)
     {
         WholeNumberSerializer.Read(reader);
         var id = ReadLayoutId();
-
-        var expectedId = _storeCount + _stagedLayouts!.Count + 1;
 
         if (id != expectedId)
         {
             throw new DeserializationFailedException($"Unexpected layout ID {id}, expected {expectedId}.");
         }
 
-        var members = ReadMembers();
-        var layout = new Layout(id, members);
-        _stagedLayouts.Add(layout);
-        FillPartialSchemas(layout);
+        return new Layout(id, ReadMembers());
+    }
+
+    private void FillCustomSchemas(Layout[] layouts)
+    {
+        foreach (var schema in _customSchemas!)
+        {
+            // This only happens if the storage is corrupt.
+            if (schema.LayoutId > layouts.Length)
+            {
+                throw new DeserializationFailedException($"Unknown layout ID {schema.LayoutId}.");
+            }
+
+            schema.Members = layouts[schema.LayoutId - 1].Members;
+        }
     }
 
     public Schema ReadSingleSchema() => ReadSingleSchema(1);
@@ -84,15 +77,22 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
             return Schema.GetNativeSchema(schemaType);
         }
 
-        var schemaArguments = ReadSchemaArguments(schemaType, depth);
-        var layoutId = ReadLayoutId(schemaType);
-        var members = ReadMembers(schemaType, layoutId);
-        var schema = Schema.Create(schemaType, schemaArguments, layoutId, members!);
+        return schemaType.IsCustomSchema() ?
+            ReadCustomSchema(schemaType) :
+            Schema.Create(schemaType, ReadSchemaArguments(schemaType, depth));
+    }
 
-        if (members is null)
+    private Schema ReadCustomSchema(SchemaType schemaType)
+    {
+        var layoutId = ReadLayoutId();
+
+        if (_customSchemas is null)
         {
-            _partialSchemas!.Add(schema);
+            return Schema.Create(schemaType, null, layoutId, layoutStore.GetLayout(layoutId).Members);
         }
+
+        var schema = Schema.Create(schemaType, null, layoutId);
+        _customSchemas.Add(schema);
 
         return schema;
     }
@@ -119,74 +119,14 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
 
     private IReadOnlyList<Schema> ReadSchemaArguments(SchemaType schemaType, int depth)
     {
-        var count = GetSchemaArgumentsCount(schemaType);
+        var schemaArguments = new Schema[GetSchemaArgumentsCount(schemaType)];
 
-        if (count == 0)
-        {
-            return [];
-        }
-
-        var schemaArguments = new Schema[count];
-
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < schemaArguments.Length; i++)
         {
             schemaArguments[i] = ReadSingleSchema(depth + 1);
         }
 
         return schemaArguments;
-    }
-
-    private int ReadLayoutId(SchemaType schemaType) => schemaType.IsCustomSchema() ? ReadLayoutId() : 0;
-
-    private IReadOnlyList<SchemaMember>? ReadMembers(SchemaType schemaType, int layoutId)
-    {
-        if (!schemaType.IsCustomSchema())
-        {
-            return [];
-        }
-
-        if (_stagedLayouts is null)
-        {
-            return layoutStore.GetLayout(layoutId).Members;
-        }
-
-        return TryGetLayout(layoutId, out var layout) ? layout.Members : null;
-    }
-
-    /// <summary>
-    /// Looks up a layout in the layout store, and then in the layouts that were read but not yet added to the store.
-    /// </summary>
-    private bool TryGetLayout(int layoutId, [MaybeNullWhen(false)] out Layout layout)
-    {
-        if (layoutStore.TryGetLayout(layoutId, out layout))
-        {
-            return true;
-        }
-
-        var index = layoutId - _storeCount - 1;
-
-        if (index >= 0 && index < _stagedLayouts!.Count)
-        {
-            layout = _stagedLayouts[index];
-            return true;
-        }
-
-        layout = default;
-        return false;
-    }
-
-    private void FillPartialSchemas(Layout layout)
-    {
-        for (int i = 0; i < _partialSchemas!.Count; i++)
-        {
-            if (_partialSchemas[i].LayoutId == layout.Id)
-            {
-                _partialSchemas[i].Members = layout.Members;
-                _partialSchemas[i] = _partialSchemas[^1];
-                _partialSchemas.RemoveAt(_partialSchemas.Count - 1);
-                i--;
-            }
-        }
     }
 
     private int ReadLayoutId() => ReadInt("Layout ID out of range", min: 1);

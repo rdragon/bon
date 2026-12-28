@@ -79,7 +79,7 @@ After this, `CreateAsync` registers the native writers and readers and the gener
 
 `LayoutReader` reads layouts from the layout file, but also the schema in a message header. A layout lists its members, and each member has a schema that can refer to other layouts by ID. Layouts can refer to each other, and a layout can refer to itself. A layout can also refer to a layout that comes later in the layout file. Therefore:
 
-- A schema that refers to a layout that has not been read yet is created without members and remembered. Every time a layout has been read, the remembered schemas that refer to it receive their members. When the whole layout file has been read, none are left. (Reading a message header is different: all layouts that it refers to must already be known, otherwise `No layout with ID n found.` is thrown.)
+- A schema that refers to a layout is created without members and remembered. When the whole layout file has been read, all remembered schemas receive the members of their layouts. If a layout does not exist, `Unknown layout ID n.` is thrown. (Reading a message header is different: all layouts that it refers to must already be known, otherwise `No layout with ID n found.` is thrown.)
 - The layouts that are read are not added to the `LayoutStore` until all of them have been read. A layout file that turns out to be corrupt leaves the store untouched, and other threads never see layouts that are later discarded.
 - The IDs must be 1, 2, 3, ... in order. The timestamp of a batch is read and ignored.
 
