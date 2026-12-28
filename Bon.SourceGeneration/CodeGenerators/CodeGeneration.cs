@@ -31,7 +31,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             return new CodeGeneratorOutput(
                 Helper.Indent(codeGenerator.Build()),
-                contextClass.ClassName,
+                contextClass.FileName,
                 contextClass.DebugOutputDirectory);
         }
 

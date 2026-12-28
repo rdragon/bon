@@ -23,11 +23,11 @@ public sealed class IncrementalTest : DiagnosticTestBase
     {
         var (oldCode, newCode) = (GetCode(before, kind), GetCode(after, kind));
 
-        var expected = GeneratorRunner.Run(newCode).GeneratedSources["Context.g.cs"];
+        var expected = GeneratorRunner.Run(newCode).GeneratedSources["TestNamespace.Context.g.cs"];
         var actual = GeneratorRunner.RunAfterEdit(oldCode, newCode);
 
         Assert.Equal(expected, actual);
-        Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["Context.g.cs"]);
+        Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     /// <summary>
@@ -39,10 +39,10 @@ public sealed class IncrementalTest : DiagnosticTestBase
         var oldCode = "public enum E { X }" + GetCode("[BonMember(2)] public E? Y { get; set; }", "sealed class");
         var newCode = oldCode.Replace("enum E", "enum E : long");
 
-        var expected = GeneratorRunner.Run(newCode).GeneratedSources["Context.g.cs"];
+        var expected = GeneratorRunner.Run(newCode).GeneratedSources["TestNamespace.Context.g.cs"];
 
         Assert.Equal(expected, GeneratorRunner.RunAfterEdit(oldCode, newCode));
-        Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["Context.g.cs"]);
+        Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ public sealed class IncrementalTest : DiagnosticTestBase
         var codes = Enumerable.Range(2, 100).Select(id => GetCode($"[BonMember({id})] public B? Y; ", "sealed class") +
             "[BonObject] public sealed class B { [BonMember(1)] public A? Z { get; set; } }").ToArray();
 
-        var expected = codes.Select(code => GeneratorRunner.Run(code).GeneratedSources["Context.g.cs"]);
+        var expected = codes.Select(code => GeneratorRunner.Run(code).GeneratedSources["TestNamespace.Context.g.cs"]);
 
         Assert.Equal(expected, GeneratorRunner.RunInParallel(codes));
     }

@@ -106,7 +106,7 @@ public sealed class IncludeTypeTest
         string.Concat(types.Select(type => $"[BonIncludeType(typeof({type}))] ")) +
         "public partial class Context : IBonSerializerContext { }";
 
-    private static string GetCode(GeneratorResult result) => result.GeneratedSources["Context.g.cs"];
+    private static string GetCode(GeneratorResult result) => result.GeneratedSources["TestNamespace.Context.g.cs"];
 
     private static GeneratorResult RequireSuccess(string code, string? libraryCode = null)
     {

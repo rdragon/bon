@@ -165,9 +165,8 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private static void WriteFile(SourceProductionContext context, CodeGeneratorOutput output)
         {
-            var fileName = $"{output.ClassName}.g.cs";
-            DebugOutput.WriteCode(output.Code, fileName, output.DebugOutputDirectory);
-            context.AddSource(fileName, output.Code);
+            DebugOutput.WriteCode(output.Code, output.FileName, output.DebugOutputDirectory);
+            context.AddSource(output.FileName, output.Code);
         }
 
         private static Maybe<T> TryExecute<T>(Func<T> func)

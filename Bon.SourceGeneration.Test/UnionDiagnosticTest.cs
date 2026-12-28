@@ -18,7 +18,7 @@ public sealed class UnionDiagnosticTest : DiagnosticTestBase
             public interface IAnimal { }
             """ + Animals);
 
-        Assert.Contains("Dog", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("Dog", result.GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     [Fact]

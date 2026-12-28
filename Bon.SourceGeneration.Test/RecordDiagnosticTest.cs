@@ -11,7 +11,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             [BonObject] public sealed record class Person([property: BonMember(1)] string Name, [property: BonMember(2)] int Age);
             """);
 
-        Assert.Contains("Person", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("Person", result.GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     // BON6358
@@ -239,7 +239,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             }
             """);
 
-        var code = result.GeneratedSources["Context.g.cs"];
+        var code = result.GeneratedSources["TestNamespace.Context.g.cs"];
         Assert.Contains("Outer<int>.Color", code);
         Assert.Contains("Outer<int>.Inner", code);
         Assert.DoesNotContain("Outer<T>", code);
@@ -473,7 +473,7 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
             }
             """);
 
-        var code = result.GeneratedSources["Context.g.cs"];
+        var code = result.GeneratedSources["TestNamespace.Context.g.cs"];
         Assert.DoesNotContain("NotSerializedProperty", code);
         Assert.DoesNotContain("NotSerializedField", code);
     }

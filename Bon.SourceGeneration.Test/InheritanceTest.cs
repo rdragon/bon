@@ -91,7 +91,7 @@ public sealed class InheritanceTest : DiagnosticTestBase
             [BonObject] public sealed class A : Base { [BonMember(1)] public int X { get; set; } }
             """);
 
-        Assert.DoesNotContain("OnDeserialized", result.GeneratedSources["Context.g.cs"]);
+        Assert.DoesNotContain("OnDeserialized", result.GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     [Fact]
@@ -144,8 +144,8 @@ public sealed class InheritanceTest : DiagnosticTestBase
             "[BonObject] public sealed class A : Base { [BonMember(2)] public int Y { get; set; } }",
             "public abstract class Base { [BonMember(1)] public int X { get; set; } public void OnDeserialized() { } }");
 
-        Assert.Contains("value.X", result.GeneratedSources["Context.g.cs"]);
-        Assert.Contains("result.OnDeserialized()", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("value.X", result.GeneratedSources["TestNamespace.Context.g.cs"]);
+        Assert.Contains("result.OnDeserialized()", result.GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     [Fact]
@@ -173,9 +173,9 @@ public sealed class InheritanceTest : DiagnosticTestBase
             }
             """);
 
-        Assert.Contains("value.X", result.GeneratedSources["Context.g.cs"]);
-        Assert.Contains("value.Y", result.GeneratedSources["Context.g.cs"]);
-        Assert.Contains("result.OnDeserialized()", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("value.X", result.GeneratedSources["TestNamespace.Context.g.cs"]);
+        Assert.Contains("value.Y", result.GeneratedSources["TestNamespace.Context.g.cs"]);
+        Assert.Contains("result.OnDeserialized()", result.GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     [Fact]

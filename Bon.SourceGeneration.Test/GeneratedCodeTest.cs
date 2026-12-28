@@ -163,7 +163,7 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
             }
             """);
 
-        Assert.Contains("(arg0, arg1) { X = arg1 };", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("(arg0, arg1) { X = arg1 };", result.GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
             public sealed class A(int x) { [BonMember(1)] public required int X { get; init; } = x; }
             """);
 
-        Assert.Contains("(arg0);", result.GeneratedSources["Context.g.cs"]);
+        Assert.Contains("(arg0);", result.GeneratedSources["TestNamespace.Context.g.cs"]);
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
             {{(type == "I" ? "[BonObject] [BonDerivedType(1, typeof(A))] public interface I { }" : "")}}
             """.Replace("class A {", type == "I" ? "class A : I {" : "class A {"));
 
-        Assert.Equal(expected, result.GeneratedSources["Context.g.cs"].Contains("EnsureSufficientStack"));
+        Assert.Equal(expected, result.GeneratedSources["TestNamespace.Context.g.cs"].Contains("EnsureSufficientStack"));
     }
 
     [Fact]

@@ -34,7 +34,7 @@ public abstract class DiagnosticTestBase
 
         Assert.Empty(result.Diagnostics);
         Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Context.g.cs", result.GeneratedSources.Keys);
+        Assert.Contains("TestNamespace.Context.g.cs", result.GeneratedSources.Keys);
 
         return result;
     }

@@ -55,6 +55,21 @@ public sealed class ContextDiagnosticTest : DiagnosticTestBase
     }
 
     [Fact]
+    public void ContextsInDifferentNamespacesCanHaveTheSameName()
+    {
+        var result = GeneratorRunner.Run("""
+            [BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } }
+
+            namespace First { [BonSerializerContext] public partial class Context : IBonSerializerContext { } }
+            namespace Second.@event { [BonSerializerContext] public partial class Context : IBonSerializerContext { } }
+            """, inGlobalNamespace: true);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Empty(result.CompilationErrors);
+        Assert.Equal(["First.Context.g.cs", "Second.event.Context.g.cs"], result.GeneratedSources.Keys.Order());
+    }
+
+    [Fact]
     public void ContextCanBeInGlobalNamespace()
     {
         var result = GeneratorRunner.Run("""

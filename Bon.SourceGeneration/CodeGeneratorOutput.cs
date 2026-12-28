@@ -4,14 +4,14 @@
     {
         public string Code { get; }
 
-        public string ClassName { get; }
+        public string FileName { get; }
 
         public string DebugOutputDirectory { get; }
 
-        public CodeGeneratorOutput(string code, string className, string debugOutputDirectory)
+        public CodeGeneratorOutput(string code, string fileName, string debugOutputDirectory)
         {
             Code = code;
-            ClassName = className;
+            FileName = fileName;
             DebugOutputDirectory = debugOutputDirectory;
         }
     }
