@@ -53,6 +53,66 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         Assert.Equal("Value", diagnostic.Location.SourceTree!.ToString().Substring(diagnostic.Location.SourceSpan.Start, 5));
     }
 
+    /// <summary>
+    /// The member of the generic type is correct, so the error is reported where the type argument is chosen.
+    /// </summary>
+    [Theory]
+    [InlineData("T?")]
+    [InlineData("List<(int, T)>?")]
+    [InlineData("Node<T>.Inner?")]
+    public void ErrorInTypeArgumentIsReportedWhereItIsUsed(string type) => RequireErrorsAt(1761, $$"""
+        [BonObject] public class Node<T>
+        {
+            [BonMember(1)] public {{type}} X { get; set; }
+            [BonObject] public sealed class Inner { [BonMember(1)] public T? Y { get; set; } }
+        }
+        [BonObject] public sealed class Middle<T> { [BonMember(1)] public Node<T>? Z { get; set; } }
+        [BonObject] public sealed class A { [BonMember(1)] public Node<Uri>? MemberOfA { get; set; } }
+        [BonObject] public sealed class B { [BonMember(1)] public Middle<List<Uri>>? MemberOfB { get; set; } }
+        [BonObject] public sealed class Derived : Node<Uri> { }
+        [BonObject] public sealed class C { [BonMember(1)] public Derived? MemberOfC { get; set; } }
+        [BonDerivedType(1, typeof(Cat<Uri>))] public interface IAnimal { }
+        [BonObject] public sealed class Cat<T> : IAnimal { [BonMember(1)] public T? X { get; set; } }
+        [BonObject] public sealed class D { [BonMember(1)] public IAnimal? MemberOfD { get; set; } }
+        """, null, "IAnimal", "MemberOfA", "MemberOfB", "Derived");
+
+    /// <summary>
+    /// The type arguments are correct, so the error is reported at the member of the generic type.
+    /// </summary>
+    [Theory]
+    [InlineData(1761, "Uri")]
+    [InlineData(1761, "SortedSet<T>")]
+    [InlineData(8468, "T[,]")]
+    public void ErrorInMemberOfGenericTypeIsReportedAtTheMember(int number, string type) => RequireErrorsAt(number, $$"""
+        [BonObject] public sealed class Node<T> { [BonMember(1)] public {{type}}? MemberOfNode { get; set; } }
+        [BonObject] public sealed class A { [BonMember(1)] public Node<int>? X { get; set; } }
+        [BonObject] public sealed class B { [BonMember(1)] public Node<int>? X { get; set; } }
+        """, null, "MemberOfNode");
+
+    [Theory]
+    [InlineData(1761, "[BonMember(1)] public Uri? X { get; set; }")]
+    [InlineData(3348, "[BonMember(1)] protected internal int X { get; set; }")]
+    [InlineData(8791, "public required int X { get; set; }")]
+    public void ErrorInBaseClassOfOtherProjectIsReportedAtTheDerivedType(int number, string member) => RequireErrorsAt(number, """
+        [BonObject] public sealed class Derived<T> : Base { [BonMember(2)] public T? Y { get; set; } }
+        [BonObject] public sealed class A { [BonMember(1)] public Derived<int>? X { get; set; } }
+        [BonObject] public sealed class B { [BonMember(1)] public Derived<int>? X { get; set; } }
+        """, $"public abstract class Base {{ {member} }}", "Derived");
+
+    /// <summary>
+    /// Requires that the generator reports one error at each of the provided names, and no other errors.
+    /// </summary>
+    private static void RequireErrorsAt(int number, string code, string? libraryCode, params string[] names)
+    {
+        var diagnostics = GeneratorRunner.Run(code + "\n" + Context, libraryCode).Diagnostics;
+
+        Assert.All(diagnostics, diagnostic => Assert.Equal($"BON{number:0000}", diagnostic.Id));
+        Assert.Equal(names.Order(), diagnostics.Select(GetCodeAtLocation).Order());
+    }
+
+    private static string? GetCodeAtLocation(Diagnostic diagnostic) =>
+        diagnostic.Location.SourceTree?.ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length);
+
     [Fact]
     public void ErrorIsReportedOnceIfOtherTypesReferToTheType()
     {

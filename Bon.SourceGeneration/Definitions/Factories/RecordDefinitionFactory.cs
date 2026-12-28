@@ -212,19 +212,15 @@ namespace Bon.SourceGeneration.Definitions.Factories
             }
         }
 
-        /// <summary>
-        /// An error in a type that has no source code, such as Uri, is reported at the member. Otherwise the error would have no location.
-        /// </summary>
         private IDefinition GetDefinitionOfMember(ITypeSymbol type, ISymbol member)
         {
             try
             {
                 return _definitionFactory.GetDefinition(type);
             }
-            catch (SourceGenerationException ex) when (!ex.Diagnostic.Location.IsInSource)
+            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(member.ContainingType))
             {
-                throw new SourceGenerationException(
-                    Diagnostic.Create(ex.Diagnostic.Descriptor, member.TryGetLocation()));
+                throw new SourceGenerationException(ex, member);
             }
         }
 

@@ -9,6 +9,11 @@ namespace Bon.SourceGeneration
     {
         public Diagnostic Diagnostic { get; }
 
+        /// <summary>
+        /// The type or member that has the error. The error can be reported at another location, see <see cref="ShouldMoveTo"/>.
+        /// </summary>
+        private readonly ISymbol _symbol;
+
         public SourceGenerationException(string message) : base(message) { }
 
         public SourceGenerationException(Diagnostic diagnostic) : base(diagnostic.GetMessage())
@@ -18,7 +23,25 @@ namespace Bon.SourceGeneration
 
         public SourceGenerationException(string message, int number, ISymbol symbol) :
             this(DiagnosticHelper.GetError(number, message, symbol))
-        { }
+        {
+            _symbol = symbol;
+        }
+
+        /// <summary>
+        /// Reports the error at the location of the provided type or member.
+        /// </summary>
+        public SourceGenerationException(SourceGenerationException exception, ISymbol newLocation) :
+            this(Diagnostic.Create(exception.Diagnostic.Descriptor, newLocation.TryGetLocation()))
+        {
+            _symbol = exception._symbol;
+        }
+
+        /// <summary>
+        /// Whether to report the error at the provided type, or at a member that it declares.
+        /// This is done if the error has no location in the source code, for example because it is an error in the class Uri.
+        /// However, if that class is a type argument, as in Node&lt;Uri&gt;, then the code that uses Node&lt;Uri&gt; is wrong and not Node.
+        /// </summary>
+        public bool ShouldMoveTo(ITypeSymbol type) => !Diagnostic.Location.IsInSource && !type.Contains(_symbol);
 
         private SourceGenerationException(SerializationInfo info, StreamingContext context) : base(info, context) { }
     }

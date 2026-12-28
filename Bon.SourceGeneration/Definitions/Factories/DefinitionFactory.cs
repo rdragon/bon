@@ -121,14 +121,22 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 return definition;
             }
 
-            return
-                TryGetArrayDefinition(symbolInfo) ??
-                NativeDefinition.TryGetNativeDefinition(symbolInfo.Type) ??
-                TryGetEnumDefinition(symbolInfo) ??
-                TryGetDictionaryDefinition(symbolInfo) ??
-                TryGetTupleDefinition(symbolInfo) ??
-                _unionDefinitionFactory.TryGetUnionDefinition(symbolInfo) ??
-                GetRecordDefinition(symbolInfo);
+            try
+            {
+                return
+                    TryGetArrayDefinition(symbolInfo) ??
+                    NativeDefinition.TryGetNativeDefinition(symbolInfo.Type) ??
+                    TryGetEnumDefinition(symbolInfo) ??
+                    TryGetDictionaryDefinition(symbolInfo) ??
+                    TryGetTupleDefinition(symbolInfo) ??
+                    _unionDefinitionFactory.TryGetUnionDefinition(symbolInfo) ??
+                    GetRecordDefinition(symbolInfo);
+            }
+            catch (SourceGenerationException ex) when (ex.ShouldMoveTo(symbol))
+            {
+                // For example an error in a member that is inherited from a class in another project.
+                throw new SourceGenerationException(ex, symbol);
+            }
         }
 
         private RecordDefinition GetRecordDefinition(SymbolInfo symbolInfo)

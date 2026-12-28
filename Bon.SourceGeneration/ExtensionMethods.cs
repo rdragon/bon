@@ -217,6 +217,33 @@ namespace Bon.SourceGeneration
         }
 
         /// <summary>
+        /// Whether the type is the other type or uses it as a type argument or array element, for example List&lt;int[]&gt; and int.
+        /// </summary>
+        public static bool Contains(this ITypeSymbol symbol, ISymbol other)
+        {
+            if (SymbolEqualityComparer.Default.Equals(symbol, other))
+            {
+                return true;
+            }
+
+            if (symbol is IArrayTypeSymbol array)
+            {
+                return array.ElementType.Contains(other);
+            }
+
+            // A type inside a generic type also uses the type arguments of that type.
+            for (var type = symbol as INamedTypeSymbol; type != null; type = type.ContainingType)
+            {
+                if (type.TypeArguments.Any(argument => argument.Contains(other)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Whether the type and all the types it is nested in are accessible.
         /// </summary>
         public static bool IsAccessibleType(this ITypeSymbol symbol)

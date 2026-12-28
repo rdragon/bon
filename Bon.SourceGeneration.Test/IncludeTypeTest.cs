@@ -76,12 +76,17 @@ public sealed class IncludeTypeTest
         Assert.NotNull(diagnostic.Location.SourceTree);
     }
 
-    [Fact]
-    public void TypeWithoutBonObjectIsRejected()
+    [Theory]
+    [InlineData("NoBonObject")]
+    [InlineData("LocalNode<NoBonObject>")]
+    public void TypeWithoutBonObjectIsRejected(string type)
     {
-        var diagnostic = Assert.Single(GeneratorRunner.Run(GetContext("NoBonObject"), Library).Diagnostics);
+        const string Node = "[BonObject] public sealed class LocalNode<T> { [BonMember(1)] public T? Value { get; set; } } ";
+
+        var diagnostic = Assert.Single(GeneratorRunner.Run(Node + GetContext(type), Library).Diagnostics);
 
         Assert.Equal("BON1761", diagnostic.Id);
+        Assert.Equal("Context", diagnostic.Location.SourceTree?.ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
     }
 
     [Fact]

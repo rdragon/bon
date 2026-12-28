@@ -112,7 +112,14 @@ namespace Bon.SourceGeneration.CodeGenerators
                         contextSymbol);
                 }
 
-                return DefinitionFactory.GetDefinition(type, compilation);
+                try
+                {
+                    return DefinitionFactory.GetDefinition(type, compilation);
+                }
+                catch (SourceGenerationException ex) when (ex.ShouldMoveTo((ITypeSymbol)contextSymbol))
+                {
+                    throw new SourceGenerationException(ex, contextSymbol);
+                }
             });
         }
 
