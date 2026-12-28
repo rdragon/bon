@@ -1,6 +1,9 @@
 ﻿namespace Bon.Serializer.Schemas;
 
-internal sealed class LayoutWriter(BonWriter writer)
+/// <summary>
+/// This is a struct, so that nothing has to be allocated for the schema of a message.
+/// </summary>
+internal readonly struct LayoutWriter(BonWriter writer)
 {
     public void Write(Layout layout)
     {

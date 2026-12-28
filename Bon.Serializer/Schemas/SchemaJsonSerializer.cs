@@ -26,14 +26,18 @@ internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
 
     private Schema Convert(SerializableSchema serializableSchema)
     {
-        if (serializableSchema.SchemaType.IsNativeSchema())
+        var schemaType = serializableSchema.SchemaType;
+
+        if (schemaType.IsNativeSchema())
         {
-            return Schema.GetNativeSchema(serializableSchema.SchemaType);
+            return Schema.GetNativeSchema(schemaType);
         }
 
         var schemaArguments = GetSchemaArguments(serializableSchema);
-        var members = GetMembers(serializableSchema);
-        return Schema.Create(serializableSchema.SchemaType, schemaArguments, serializableSchema.LayoutId ?? 0, members);
+
+        return schemaType.IsCustomSchema() ?
+            layoutStore.GetSchema(schemaType, serializableSchema.LayoutId ?? 0) :
+            Schema.Create(schemaType, schemaArguments);
     }
 
     private Schema[] GetSchemaArguments(SerializableSchema serializableSchema)
@@ -48,16 +52,6 @@ internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
         }
 
         return schemaArguments.Select(Convert).ToArray();
-    }
-
-    private IReadOnlyList<SchemaMember> GetMembers(SerializableSchema serializableSchema)
-    {
-        if (!serializableSchema.SchemaType.IsCustomSchema())
-        {
-            return [];
-        }
-
-        return layoutStore.GetLayout(serializableSchema.LayoutId ?? 0).Members;
     }
 
     private static SerializableSchema Convert(Schema schema)

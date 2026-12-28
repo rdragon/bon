@@ -5,6 +5,8 @@
 /// </summary>
 internal sealed class LayoutStore
 {
+    private static readonly SchemaType[] CustomSchemaTypes = [SchemaType.Record, SchemaType.NullableRecord, SchemaType.Union];
+
     /// <summary>
     /// The layouts that are known.
     /// At index <c>i</c> the layout with ID <c>i + 1</c> is stored.
@@ -13,15 +15,32 @@ internal sealed class LayoutStore
     private Layout[] _layouts = [];
 
     /// <summary>
+    /// Contains for each layout a schema for each of the <see cref="CustomSchemaTypes"/>, so that no schema has to be created for every
+    /// message. This array is also replaced as a whole.
+    /// </summary>
+    private Schema[][] _schemas = [];
+
+    /// <summary>
     /// Adds the provided layouts to the store. Their IDs must follow the IDs of the layouts that are already in the store.
     /// </summary>
-    public void AddLayouts(IEnumerable<Layout> layouts) => _layouts = [.. _layouts, .. layouts];
-
-    public Layout GetLayout(int layoutId)
+    public void AddLayouts(IReadOnlyList<Layout> layouts)
     {
-        var layouts = _layouts;
+        _layouts = [.. _layouts, .. layouts];
+        _schemas = [.. _schemas, .. layouts.Select(CreateSchemas)];
+    }
 
-        return layoutId >= 1 && layoutId <= layouts.Length ? layouts[layoutId - 1] :
+    private static Schema[] CreateSchemas(Layout layout) =>
+        CustomSchemaTypes.Select(schemaType => Schema.Create(schemaType, null, layout.Id, layout.Members)).ToArray();
+
+    /// <summary>
+    /// Returns the schema with the members of the provided layout.
+    /// </summary>
+    /// <param name="schemaType">One of the <see cref="CustomSchemaTypes"/>.</param>
+    public Schema GetSchema(SchemaType schemaType, int layoutId)
+    {
+        var schemas = _schemas;
+
+        return layoutId >= 1 && layoutId <= schemas.Length ? schemas[layoutId - 1][schemaType - CustomSchemaTypes[0]] :
             throw new InvalidOperationException($"No layout with ID {layoutId} found.");
     }
 
@@ -32,5 +51,9 @@ internal sealed class LayoutStore
     /// <summary>
     /// Removes all layouts from the store.
     /// </summary>
-    public void Clear() => _layouts = [];
+    public void Clear()
+    {
+        _layouts = [];
+        _schemas = [];
+    }
 }

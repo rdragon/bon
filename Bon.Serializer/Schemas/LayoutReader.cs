@@ -1,6 +1,9 @@
 ﻿namespace Bon.Serializer.Schemas;
 
-internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
+/// <summary>
+/// This is a struct, so that nothing has to be allocated for the schema of a message.
+/// </summary>
+internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
 {
     /// <summary>
     /// The maximum depth of arrays and tuples inside each other. No real type comes close to this.
@@ -88,7 +91,7 @@ internal sealed class LayoutReader(LayoutStore layoutStore, BonReader reader)
 
         if (_customSchemas is null)
         {
-            return Schema.Create(schemaType, null, layoutId, layoutStore.GetLayout(layoutId).Members);
+            return layoutStore.GetSchema(schemaType, layoutId);
         }
 
         var schema = Schema.Create(schemaType, null, layoutId);
