@@ -30,6 +30,14 @@ namespace Bon.SourceGeneration.Definitions.Factories
         private const int MaxTypeCount = 100;
 
         /// <summary>
+        /// The maximum number of generic records that are being built at the same time, because each of them is needed by the previous one.
+        /// Without this limit there could be a stack overflow before <see cref="MaxTypeCount"/> is reached. For example, if the type arguments
+        /// only become larger after a cycle of many classes.
+        /// Types that are not generic are not counted, because they cannot lead to an infinite number of types.
+        /// </summary>
+        private const int MaxGenericDepth = 200;
+
+        /// <summary>
         /// Contains the definitions of all records and unions that were encountered,
         /// including the ones that are still being built.
         /// This is what makes recursive types possible. It also prevents that a definition is built again for every path that
@@ -41,6 +49,11 @@ namespace Bon.SourceGeneration.Definitions.Factories
         /// The compilation that will contain the generated code.
         /// </summary>
         public Compilation Compilation { get; }
+
+        /// <summary>
+        /// See <see cref="MaxGenericDepth"/>.
+        /// </summary>
+        private int _genericDepth;
 
         private readonly RecordDefinitionFactory _recordDefinitionFactory;
         private readonly UnionDefinitionFactory _unionDefinitionFactory;
@@ -67,6 +80,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                 {
                     // Some definitions are only partly built, so they cannot be used for the next type.
                     factory._definitions.Clear();
+                    factory._genericDepth = 0;
 
                     throw;
                 }
@@ -153,23 +167,29 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
         private RecordDefinition GetRecordDefinition(SymbolInfo symbolInfo)
         {
-            if (symbolInfo.Symbol.GetTypeCount() > MaxTypeCount)
+            var symbol = symbolInfo.GetNamedTypeSymbol();
+            // This is also true for a non-generic type inside a generic type.
+            var isGeneric = symbol.IsGenericType;
+
+            if (symbol.GetTypeCount() > MaxTypeCount || isGeneric && _genericDepth == MaxGenericDepth)
             {
                 throw new SourceGenerationException(
-                    $"The type arguments of '{symbolInfo.Symbol.OriginalDefinition}' contain too many types. " +
+                    $"The generic type '{symbol.OriginalDefinition}' leads to too many types. " +
                     "Perhaps it has a member of the same generic type with type arguments that become larger each time?",
                     6358,
-                    symbolInfo.Symbol);
+                    symbol);
             }
 
             var recordDefinition = _recordDefinitionFactory.GetRecordDefinitionWithoutMembers(symbolInfo);
 
             Add(recordDefinition);
+            _genericDepth += isGeneric ? 1 : 0;
             // The depth of this recursion can be as large as the longest chain of types that refer to each other. A chain of roughly 700 types
             // causes a stack overflow, which terminates the compiler or IDE. The recursion in the code generators and in the comparison of
             // definitions has the same limitation. This is accepted, because such a chain is very rare, no data can be lost, and avoiding
             // the recursion would make all of that code more complex.
-            _recordDefinitionFactory.AddMembers(recordDefinition, symbolInfo.GetNamedTypeSymbol());
+            _recordDefinitionFactory.AddMembers(recordDefinition, symbol);
+            _genericDepth -= isGeneric ? 1 : 0;
 
             return recordDefinition;
         }

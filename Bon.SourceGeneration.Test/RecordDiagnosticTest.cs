@@ -50,15 +50,50 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         $$"""[BonObject] public sealed class Node<T> { [BonMember(1)] public {{type}}? X { get; set; } }""");
 
     /// <summary>
-    /// The number of type arguments only grows once per cycle.
+    /// The number of type arguments only grows once per cycle, so the types stay small for a long time.
+    /// Without a limit on the depth the generator would end with a stack overflow.
+    /// </summary>
+    [Theory]
+    [InlineData(3)]
+    [InlineData(50)]
+    [InlineData(250)]
+    public void InfiniteNumberOfTypesViaCycleIsRejected(int count)
+    {
+        var classes = Enumerable.Range(1, count).Select(i =>
+            $"[BonObject] public sealed class C{i}<T> {{ [BonMember(1)] public {(i < count ? $"C{i + 1}<T>" : "C1<T[]>")}? X {{ get; set; }} }}");
+
+        RequireError(6358, $$"""
+            {{string.Join("\n", classes)}}
+            [BonObject] public sealed class A { [BonMember(1)] public C1<int>? X { get; set; } }
+            """, "leads to too many types");
+    }
+
+    /// <summary>
+    /// The first member resets one of the type arguments, so the types grow much slower than the depth.
     /// </summary>
     [Fact]
-    public void InfiniteNumberOfTypesViaCycleIsRejected() => RequireError(6358, """
-        [BonObject] public sealed class A<T> { [BonMember(1)] public B<T>? X { get; set; } }
-        [BonObject] public sealed class B<T> { [BonMember(1)] public C<T>? X { get; set; } }
-        [BonObject] public sealed class C<T> { [BonMember(1)] public A<T[]>? X { get; set; } }
-        [BonObject] public sealed class D { [BonMember(1)] public A<int>? X { get; set; } }
-        """, "contain too many types");
+    public void InfiniteNumberOfTypesThatGrowSlowlyIsRejected() => RequireError(6358, """
+        [BonObject] public sealed class Node<T, U>
+        {
+            [BonMember(1)] public Node<int, T>? X { get; set; }
+            [BonMember(2)] public Node<T[], U>? Y { get; set; }
+        }
+        [BonObject] public sealed class A { [BonMember(1)] public Node<int, int>? X { get; set; } }
+        """, "Node<T, U>");
+
+    /// <summary>
+    /// The depth is only limited for types that refer to each other, not for the total number of types.
+    /// </summary>
+    [Fact]
+    public void ManyGenericTypesAreAccepted() => RequireSuccess($$"""
+        [BonObject] public sealed class Node<T> { [BonMember(1)] public T? X { get; set; } }
+        {{string.Join("\n", Enumerable.Range(1, 300).Select(i =>
+            $"[BonObject] public sealed class C{i} {{ [BonMember(1)] public int X {{ get; set; }} }}"))}}
+        [BonObject] public sealed class A
+        {
+            {{string.Join("\n", Enumerable.Range(1, 300).Select(i => $"[BonMember({i})] public Node<C{i}>? X{i} {{ get; set; }}"))}}
+        }
+        """);
 
     [Fact]
     public void GenericTypeWithMemberWithOtherTypeArguments() => RequireSuccess("""
