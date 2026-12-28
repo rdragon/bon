@@ -353,6 +353,36 @@ public sealed class BytesTest : BonSerializerTestBase
     [Fact] public void ULongAsUShort() => RequireSameSerialization(UShort, (ulong)UShort);
     [Fact] public void ULongAsUInt() => RequireSameSerialization(UInt, (ulong)UInt);
 
+    [Fact]
+    public void LargestNumberOfEachSizeUsesThatSize()
+    {
+        RequireSize(1, byte.MaxValue);
+        RequireSize(2, byte.MaxValue + 1);
+        RequireSize(2, ushort.MaxValue);
+        RequireSize(4, ushort.MaxValue + 1);
+        RequireSize(4, uint.MaxValue);
+        RequireSize(8, uint.MaxValue + 1UL);
+
+        // The first byte is the header.
+        void RequireSize(int expected, ulong value) => Assert.Equal(1 + expected, BonSerializer.Serialize(value).Length);
+    }
+
+    [Theory]
+    [InlineData(1, sbyte.MinValue)]
+    [InlineData(2, sbyte.MinValue - 1)]
+    [InlineData(1, byte.MaxValue)]
+    [InlineData(2, byte.MaxValue + 1)]
+    [InlineData(2, short.MinValue)]
+    [InlineData(4, short.MinValue - 1)]
+    [InlineData(2, short.MaxValue)]
+    [InlineData(4, short.MaxValue + 1)]
+    [InlineData(4, int.MinValue)]
+    [InlineData(8, int.MinValue - 1L)]
+    [InlineData(4, int.MaxValue)]
+    [InlineData(8, int.MaxValue + 1L)]
+    public void SignedNumberUsesTheSmallestSize(int expected, long value) =>
+        Assert.Equal(1 + expected, BonSerializer.Serialize(value).Length);
+
     [Theory]
     [InlineData(sbyte.MaxValue)]
     [InlineData(sbyte.MinValue)]

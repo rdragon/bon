@@ -41,6 +41,19 @@ public sealed class OutOfRangeTest : BonSerializerTestBase
         DeserializeSlow(long.MinValue, TimeSpan.MinValue);
     }
 
+    /// <summary>
+    /// Zero is the default value, but it is also valid. So it does not result in null.
+    /// </summary>
+    [Fact]
+    public void ZeroIsNotNull()
+    {
+        DeserializeSlow(0L, (DateTime?)DateTime.MinValue);
+        DeserializeSlow(0L, (DateTimeOffset?)DateTimeOffset.MinValue);
+        DeserializeSlow(0L, (TimeOnly?)TimeOnly.MinValue);
+        DeserializeSlow(0L, (DateOnly?)DateOnly.MinValue);
+        DeserializeSlow(0L, (TimeSpan?)TimeSpan.Zero);
+    }
+
     [Theory]
     [InlineData(256)]
     [InlineData(512)]
@@ -68,6 +81,12 @@ public sealed class OutOfRangeTest : BonSerializerTestBase
         DeserializeSlow((decimal)value, (bool?)expected);
         DeserializeSlow(value, expected);
         DeserializeSlow(value, (bool?)expected);
+        DeserializeSlow((double?)value, expected);
+        DeserializeSlow((double?)value, (bool?)expected);
+
+        // A float? has the same schema as a double?, so the same deserializers are used.
+        DeserializeFast((float?)value, expected);
+        DeserializeFast((float?)value, (bool?)expected);
     }
 
     [Fact]
