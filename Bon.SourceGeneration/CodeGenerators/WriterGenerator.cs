@@ -54,12 +54,13 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             // A delegate of a static method is slower than a lambda, and the JIT compiler cannot inline it.
             // For a struct this makes a big difference, because it has to be copied.
-            var writer = definition.IsValueType
-                ? $"(global::System.Action<global::Bon.Serializer.Serialization.BonWriter, {definition.TypeForWriter}>)" +
-                    $"(static (writer, value) => {methodName}(writer, value))"
-                : methodName;
+            var writer = definition.IsValueType ? $"static (writer, value) => {methodName}(writer, value)" : methodName;
 
-            _codeGenerator.AddStatement($"bonFacade.AddWriter(typeof({definition.TypeForWriter}), {writer});");
+            // Without "new" the C# compiler generates more code, which stores the delegate of a static method for the next time.
+            // The JIT compiler would have to compile that code as well, although it only runs once.
+            _codeGenerator.AddStatement(
+                $"bonFacade.AddWriter(typeof({definition.TypeForWriter}), " +
+                $"new global::System.Action<global::Bon.Serializer.Serialization.BonWriter, {definition.TypeForWriter}>({writer}));");
         }
 
         private void AddWriteMethod(IDefinition definition, int id)

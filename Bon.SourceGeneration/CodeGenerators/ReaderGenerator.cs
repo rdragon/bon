@@ -36,11 +36,12 @@ namespace Bon.SourceGeneration.CodeGenerators
                 _codeGenerator.AddStatement(
                     $"bonFacade.AddDeserializer(" +
                     $"typeof({definition.TypeForWriter}), " +
-                    $"(global::Bon.Serializer.Deserialization.Read<{definition.Type}>){GetMethodName(definition.IsNullable, id)});");
+                    $"new global::Bon.Serializer.Deserialization.Read<{definition.Type}>({GetMethodName(definition.IsNullable, id)}));");
 
                 if (IsNonNullableStruct(definition))
                 {
-                    _codeGenerator.AddStatement($"bonFacade.AddElementsReader<{definition.Type}>(ReadElements{id});");
+                    _codeGenerator.AddStatement(
+                        $"bonFacade.AddElementsReader(new global::Bon.Serializer.Deserialization.ReadElements<{definition.Type}>(ReadElements{id}));");
                 }
             }
         }
