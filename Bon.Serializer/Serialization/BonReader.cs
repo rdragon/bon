@@ -53,7 +53,7 @@ public sealed class BonReader
         _canSeek = stream.CanSeek;
 
         // A derived class could have other contents than its buffer.
-        if (_canSeek && stream.Position < stream.Length && stream.GetType() == typeof(MemoryStream) && ((MemoryStream)stream).TryGetBuffer(out var segment))
+        if (stream.GetType() == typeof(MemoryStream) && stream.Position < stream.Length && ((MemoryStream)stream).TryGetBuffer(out var segment))
         {
             _buffer = segment.Array!;
             _position = segment.Offset + (int)stream.Position;
