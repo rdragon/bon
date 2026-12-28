@@ -48,10 +48,10 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
     public async Task<EntityTag> LoadToAsync(Stream stream)
     {
         using var fileStream = GetFileStream(forAppending: false);
-        await fileStream.CopyToAsync(stream).ConfigureAwait(false);
-        fileStream.Position = 0;
+        var bytes = await ReadAllBytes(fileStream).ConfigureAwait(false);
+        await stream.WriteAsync(bytes).ConfigureAwait(false);
 
-        return await GetEntityTag(fileStream).ConfigureAwait(false);
+        return GetEntityTag(bytes);
     }
 
     public async Task<EntityTag> GetEntityTagAsync()
@@ -61,12 +61,17 @@ public class FileSystemLayoutFile(string path = "layouts", bool readOnly = false
         return await GetEntityTag(fileStream).ConfigureAwait(false);
     }
 
-    private static async Task<EntityTag> GetEntityTag(Stream stream)
-    {
-        using var sha256 = SHA256.Create();
-        var hash = await sha256.ComputeHashAsync(stream).ConfigureAwait(false);
+    private static async Task<EntityTag> GetEntityTag(Stream stream) => GetEntityTag(await ReadAllBytes(stream).ConfigureAwait(false));
 
-        return new(Convert.ToBase64String(hash));
+    // The hash of a stream would take a few milliseconds longer the first time, because .NET does more work to prepare it.
+    private static EntityTag GetEntityTag(byte[] bytes) => new(Convert.ToBase64String(SHA256.HashData(bytes)));
+
+    private static async Task<byte[]> ReadAllBytes(Stream stream)
+    {
+        var memoryStream = new MemoryStream();
+        await stream.CopyToAsync(memoryStream).ConfigureAwait(false);
+
+        return memoryStream.ToArray();
     }
 
     /// <summary>
