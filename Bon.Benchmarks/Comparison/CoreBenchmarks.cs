@@ -19,6 +19,8 @@ public class CoreBenchmarks
     private Product[] _products = null!;
 
     private MemoryStream _personData = null!;
+    private byte[] _personBytes = null!;
+    private NotSeekableStream _notSeekablePersonData = null!;
     private MemoryStream _intsData = null!;
     private MemoryStream _stringsData = null!;
     private MemoryStream _structsData = null!;
@@ -35,6 +37,8 @@ public class CoreBenchmarks
         _products = N.CreateValues(CreateProduct);
 
         _personData = Serialize(new Person(CreateString(), CreateString(), DateTime.UnixEpoch, DateTime.UnixEpoch, _random.Next(), _random.Next()));
+        _personBytes = _personData.ToArray();
+        _notSeekablePersonData = new NotSeekableStream(_personData);
         _intsData = Serialize(N.CreateValues(_random.Next));
         _stringsData = Serialize(N.CreateValues(CreateString));
         _structsData = Serialize(N.CreateValues(CreateStruct));
@@ -45,11 +49,23 @@ public class CoreBenchmarks
         _oldItemsData = Serialize(N.CreateValues(() => new OldItem { A = _random.Next(), B = _random.Next() }));
     }
 
-    /// <summary>
-    /// The only benchmark in which the fixed costs of a message, such as finding the deserializer, are visible.
-    /// </summary>
+    // The fixed costs of a message, such as finding the deserializer, are only visible in the benchmarks that read a single object.
+
     [Benchmark]
     public Person ReadSingleObject() => Deserialize<Person>(_personData);
+
+    [Benchmark]
+    public Person ReadFromBytes() => _serializer.Deserialize<Person>(_personBytes)!;
+
+    /// <summary>
+    /// Such a stream needs its own code, because never more bytes can be read from it than needed.
+    /// </summary>
+    [Benchmark]
+    public Person ReadNotSeekable()
+    {
+        _personData.Position = 0;
+        return _serializer.Deserialize<Person>(_notSeekablePersonData)!;
+    }
 
     [Benchmark]
     public int[] ReadInts() => Deserialize<int[]>(_intsData);
