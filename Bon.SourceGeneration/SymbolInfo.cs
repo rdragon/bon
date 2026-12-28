@@ -16,7 +16,7 @@ namespace Bon.SourceGeneration
         public const string ArrayFullName = "[]";
 
         /// <summary>
-        /// For value types the non-nullable version of the type.
+        /// The non-nullable version of the type.
         /// </summary>
         public ITypeSymbol Symbol { get; set; }
 

@@ -167,6 +167,21 @@ public sealed class UnionDiagnosticTest : DiagnosticTestBase
             """,
             "The type 'TestNamespace.Stone' must be a non-abstract class or struct implementing 'TestNamespace.IAnimal'.");
 
+    [Theory]
+    [InlineData("Uri")]
+    [InlineData("Stone")]
+    public void ErrorInIncludedTypeIsReportedOnceAtTheInterface(string type)
+    {
+        var diagnostic = RequireError(3974, $$"""
+            [BonObject, BonDerivedType(1, typeof({{type}}))] public interface IAnimal { }
+            public sealed class Stone { }
+            [BonObject] public sealed class A { [BonMember(1)] public IAnimal? X { get; set; } }
+            [BonObject] public sealed class B { [BonMember(1)] public required IAnimal Y { get; set; } }
+            """, "implementing 'TestNamespace.IAnimal'.");
+
+        Assert.Equal("IAnimal", diagnostic.Location.SourceTree!.ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
+    }
+
     [Fact]
     public void IncludedTypeThatDoesNotInheritTheAbstractClassIsRejected() =>
         RequireError(3974, """

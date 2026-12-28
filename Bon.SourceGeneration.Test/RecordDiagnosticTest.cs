@@ -42,13 +42,13 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         """);
 
     [Theory]
-    [InlineData("Uri?", "'System.Uri?'")]
-    [InlineData("List<(int, Uri)>?", "'System.Uri'")]
-    public void ErrorInTypeWithoutSourceCodeIsReportedAtTheMember(string type, string expected)
+    [InlineData("Uri?")]
+    [InlineData("List<(int, Uri)>?")]
+    public void ErrorInTypeWithoutSourceCodeIsReportedAtTheMember(string type)
     {
         var code = $"[BonObject] public sealed class A {{ [BonMember(1)] public {type} Value {{ get; set; }} }}";
 
-        var diagnostic = RequireError(1761, code, $"Type {expected} must have a BonObjectAttribute.");
+        var diagnostic = RequireError(1761, code, "Type 'System.Uri' must have a BonObjectAttribute.");
 
         Assert.Equal("Value", diagnostic.Location.SourceTree!.ToString().Substring(diagnostic.Location.SourceSpan.Start, 5));
     }
@@ -64,6 +64,13 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
 
         Assert.Single(result.Diagnostics);
     }
+
+    [Fact]
+    public void ErrorIsReportedOnceIfNullableMembersReferToTheType() => RequireError(6948, """
+        [BonObject] public sealed class A { [BonMember(1)] public int X { get; set; } [BonMember(1)] public int Y { get; set; } }
+        [BonObject] public sealed class B { [BonMember(1)] public A? X { get; set; } }
+        [BonObject] public sealed class C { [BonMember(1)] public required A X { get; set; } }
+        """, "Multiple members with ID 1 found in type 'TestNamespace.A'.");
 
     // BON1124
 

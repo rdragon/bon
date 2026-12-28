@@ -42,7 +42,9 @@ namespace Bon.SourceGeneration
 
             return new SymbolInfo
             {
-                Symbol = symbol,
+                // Without this an error message would contain "A" or "A?" depending on the member that refers to the type,
+                // and the same error would be reported twice.
+                Symbol = symbol.WithNullableAnnotation(NullableAnnotation.None),
                 IsNullable = isNullable,
                 Type = type,
                 FullName = fullName,

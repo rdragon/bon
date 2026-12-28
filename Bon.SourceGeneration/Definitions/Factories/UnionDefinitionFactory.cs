@@ -127,7 +127,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
                         throw new SourceGenerationException(
                             $"The type '{type}' must be a non-abstract class or struct implementing '{symbol}'.",
                             3974,
-                            type);
+                            symbol);
                     }
 
                     yield return new BonDerivedTypeAttribute(memberId, type);
