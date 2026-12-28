@@ -107,10 +107,11 @@ namespace Bon.SourceGeneration.CodeGenerators
         {
             var id = GetId(definition);
 
-            var arguments = string.Join(", ", definition.Members.Select(GetMemberArgument));
+            var memberIds = string.Join(", ", definition.Members.Select(member => member.Id));
+            var schemas = string.Join(", ", definition.Members.Select(member => GetSchemaArgument(member.Definition)));
 
             _codeGenerator.AppendClassBody(
-                $"schema{id}.Members = [{arguments}];");
+                $"schema{id}.SetMembers([{memberIds}], [{schemas}]);");
         }
 
         private string GetSchemaArgument(IDefinition definition)
@@ -123,11 +124,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             var id = GetId(definition);
 
             return $"schema{id}";
-        }
-
-        private string GetMemberArgument(IMember member)
-        {
-            return $"new global::Bon.Serializer.Schemas.SchemaMember({member.Id}, {GetSchemaArgument(member.Definition)})";
         }
 
         private void PushSchema(IDefinition definition)

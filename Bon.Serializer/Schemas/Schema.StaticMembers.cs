@@ -18,6 +18,22 @@ partial class Schema
         };
     }
 
+    /// <summary>
+    /// Sets the members of the schema. The IDs and schemas are separate lists, because creating every <see cref="SchemaMember"/> in the
+    /// generated code would make the creation of the first serializer much slower. That code is compiled at that moment and it can be large.
+    /// </summary>
+    public void SetMembers(ReadOnlySpan<int> memberIds, Schema[] schemas)
+    {
+        var members = new SchemaMember[schemas.Length];
+
+        for (int i = 0; i < members.Length; i++)
+        {
+            members[i] = new SchemaMember(memberIds[i], schemas[i]);
+        }
+
+        Members = members;
+    }
+
     public static Schema String { get; } = Create(SchemaType.String);
     public static Schema Byte { get; } = Create(SchemaType.Byte);
     public static Schema SByte { get; } = Create(SchemaType.SByte);
