@@ -41,14 +41,14 @@ namespace Bon.SourceGeneration.Definitions
         // Equality is important for incremental source generators.
         public override bool Equals(object obj)
         {
-            return Equals(obj, new AncestorCollection(0));
+            return Equals(obj, new AncestorCollection());
         }
 
         public override int GetHashCode()
         {
             var hashCode = 0;
 
-            AppendHashCode(new AncestorCollection(0), ref hashCode);
+            AppendHashCode(new AncestorCollection(), ref hashCode);
 
             return hashCode;
         }

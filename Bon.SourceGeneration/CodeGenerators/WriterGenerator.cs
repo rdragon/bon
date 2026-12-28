@@ -176,12 +176,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var method = StartWriteMethod(id, definition, "value");
 
-            method.Add("if (value is null)");
-            method.Add("{");
-            method.Add($"global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
-            method.Add("return;");
-            method.Add("}");
-            method.AddEmptyLine();
+            AddNullCheck(method, "value");
 
             method.Add("switch (value)");
             method.Add("{");
@@ -222,16 +217,11 @@ namespace Bon.SourceGeneration.CodeGenerators
                 return;
             }
 
-            method.Add("if (values is null)");
-            method.Add("{");
-            method.Add("global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
-            method.Add("return;");
-            method.Add("}");
-            method.AddEmptyLine();
+            AddNullCheck(method, "values");
 
             if (definition.CollectionType == CollectionType.Set)
             {
-                WriteSetElements(method, definition);
+                WriteElements(method, "Set", "values", "value", () => Write(method, definition.ElementDefinition, "value"));
                 AddMethod(method);
 
                 return;
@@ -258,24 +248,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             AddMethod(method);
         }
 
-        private void WriteSetElements(List<string> method, ArrayDefinition definition)
-        {
-            method.Add("var count = values.Count;");
-            method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
-            method.Add("var actualCount = 0;");
-            method.AddEmptyLine();
-            method.Add("foreach (var value in values)");
-            method.Add("{");
-            Write(method, definition.ElementDefinition, "value");
-            method.Add("actualCount++;");
-            method.Add("}");
-            method.AddEmptyLine();
-            method.Add("if (actualCount != count)");
-            method.Add("{");
-            method.Add("throw new global::System.InvalidOperationException(\"Set was modified.\");");
-            method.Add("}");
-        }
-
         private void AddWriteMethod(DictionaryDefinition definition, int id)
         {
             // See bookmark 662741575 for all places where a dictionary is serialized/deserialized.
@@ -283,28 +255,13 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             var method = StartWriteMethod(id, definition, "dictionary");
 
-            method.Add("if (dictionary is null)");
-            method.Add("{");
-            method.Add("global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
-            method.Add("return;");
-            method.Add("}");
-            method.AddEmptyLine();
+            AddNullCheck(method, "dictionary");
 
-            method.Add("var count = dictionary.Count;");
-            method.Add($"global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
-            method.Add("var actualCount = 0;");
-            method.AddEmptyLine();
-            method.Add("foreach (var (key, value) in dictionary)");
-            method.Add("{");
-            Write(method, definition.KeyDefinition, "key");
-            Write(method, definition.ValueDefinition, "value");
-            method.Add("actualCount++;");
-            method.Add("}");
-            method.AddEmptyLine();
-            method.Add("if (actualCount != count)");
-            method.Add("{");
-            method.Add("throw new global::System.InvalidOperationException(\"Dictionary was modified.\");");
-            method.Add("}");
+            WriteElements(method, "Dictionary", "dictionary", "(key, value)", () =>
+            {
+                Write(method, definition.KeyDefinition, "key");
+                Write(method, definition.ValueDefinition, "value");
+            });
 
             AddMethod(method);
         }
@@ -334,6 +291,40 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             AddMethod(method);
+        }
+
+        /// <summary>
+        /// Writes null and returns if the collection or union is null.
+        /// </summary>
+        private static void AddNullCheck(List<string> method, string variable)
+        {
+            method.Add($"if ({variable} is null)");
+            method.Add("{");
+            method.Add("global::Bon.Serializer.Serialization.IntSerializer.WriteNull(writer);");
+            method.Add("return;");
+            method.Add("}");
+            method.AddEmptyLine();
+        }
+
+        /// <summary>
+        /// Writes the count and the elements of a collection that does not support an indexer.
+        /// </summary>
+        private static void WriteElements(List<string> method, string kind, string collection, string element, Action writeElement)
+        {
+            method.Add($"var count = {collection}.Count;");
+            method.Add("global::Bon.Serializer.Serialization.IntSerializer.Write(writer, count);");
+            method.Add("var actualCount = 0;");
+            method.AddEmptyLine();
+            method.Add($"foreach (var {element} in {collection})");
+            method.Add("{");
+            writeElement();
+            method.Add("actualCount++;");
+            method.Add("}");
+            method.AddEmptyLine();
+            method.Add("if (actualCount != count)");
+            method.Add("{");
+            method.Add($"throw new global::System.InvalidOperationException(\"{kind} was modified.\");");
+            method.Add("}");
         }
 
         private static string GetCountMemberName(CollectionType collectionType)

@@ -5,14 +5,14 @@ namespace Bon.SourceGeneration
     /// <summary>
     /// Keeps track of two chains of objects that have been compared for equality or are in the process of being compared.
     /// </summary>
-    public readonly struct AncestorCollection
+    internal sealed class AncestorCollection
     {
-        private readonly Dictionary<Ancestor, int> _ancestors;
+        /// <summary>
+        /// The index of each object in the left chain. The objects are compared by reference.
+        /// </summary>
+        private readonly Dictionary<object, int> _left = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
 
-        public AncestorCollection(int capacity)
-        {
-            _ancestors = new Dictionary<Ancestor, int>(capacity, AncestorEqualityComparer.Instance);
-        }
+        private readonly Dictionary<object, int> _right = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
 
         /// <summary>
         /// Checks if <paramref name="x"/> can be found in the left chain (by comparing by reference), and if so, returns
@@ -21,9 +21,9 @@ namespace Bon.SourceGeneration
         /// </summary>
         public bool? FirstCheck(object x, object y)
         {
-            if (_ancestors.TryGetValue(new Ancestor(x, true), out var leftIndex))
+            if (_left.TryGetValue(x, out var leftIndex))
             {
-                return _ancestors.TryGetValue(new Ancestor(y, false), out var rightIndex) && leftIndex == rightIndex;
+                return _right.TryGetValue(y, out var rightIndex) && leftIndex == rightIndex;
             }
 
             return null;
@@ -34,9 +34,8 @@ namespace Bon.SourceGeneration
         /// </summary>
         public void Add(object x, object y)
         {
-            var index = _ancestors.Count;
-            _ancestors[new Ancestor(x, true)] = index;
-            _ancestors[new Ancestor(y, false)] = index;
+            _right[y] = _left.Count;
+            Add(x);
         }
 
         /// <summary>
@@ -44,7 +43,7 @@ namespace Bon.SourceGeneration
         /// </summary>
         public void Add(object x)
         {
-            _ancestors[new Ancestor(x, true)] = _ancestors.Count;
+            _left.Add(x, _left.Count);
         }
 
         /// <summary>
@@ -54,7 +53,7 @@ namespace Bon.SourceGeneration
         /// </summary>
         public bool TryAppendHashCode(object x, ref int hashCode)
         {
-            if (_ancestors.TryGetValue(new Ancestor(x, true), out var index))
+            if (_left.TryGetValue(x, out var index))
             {
                 hashCode = hashCode.AddHashOf(index);
 
@@ -63,26 +62,5 @@ namespace Bon.SourceGeneration
 
             return false;
         }
-    }
-
-    public readonly struct Ancestor
-    {
-        public object Object { get; }
-        public bool LeftChain { get; }
-
-        public Ancestor(object obj, bool leftChain)
-        {
-            Object = obj;
-            LeftChain = leftChain;
-        }
-    }
-
-    public sealed class AncestorEqualityComparer : IEqualityComparer<Ancestor>
-    {
-        public static AncestorEqualityComparer Instance { get; } = new AncestorEqualityComparer();
-
-        public bool Equals(Ancestor x, Ancestor y) => ReferenceEquals(x.Object, y.Object) && x.LeftChain == y.LeftChain;
-
-        public int GetHashCode(Ancestor obj) => ReferenceEqualityComparer.Instance.GetHashCode(obj.Object) ^ (obj.LeftChain ? 1 : 0);
     }
 }
