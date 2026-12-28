@@ -150,7 +150,10 @@ public sealed class BonReader
     {
         var length = Read7BitEncodedInt();
 
-        return Encoding.UTF8.GetString(length <= _buffer.Length ? Take(length) : ReadNumberArray<byte>(length));
+        var bytes = length <= _buffer.Length ? Take(length) : ReadNumberArray<byte>(length);
+
+        // Most strings are ASCII. Latin1 gives the same result for these strings and is faster.
+        return (Ascii.IsValid(bytes) ? Encoding.Latin1 : Encoding.UTF8).GetString(bytes);
     }
 
     /// <summary>
