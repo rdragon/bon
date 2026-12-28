@@ -44,8 +44,16 @@ namespace Bon.SourceGeneration.CodeGenerators
             IncrementalGeneratorInitializationContext context,
             IncrementalValuesProvider<Maybe<T>> maybes)
         {
-            var diagnostics = maybes.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic);
-            context.RegisterImplementationSourceOutput(diagnostics, (output, diagnostic) => output.ReportDiagnostic(diagnostic));
+            var diagnostics = maybes.Where(maybe => !maybe.HasData).Select((maybe, _) => maybe.Diagnostic).Collect();
+
+            context.RegisterImplementationSourceOutput(diagnostics, (output, items) =>
+            {
+                // An error in a type is also found via every type that refers to it.
+                foreach (var diagnostic in items.Distinct())
+                {
+                    output.ReportDiagnostic(diagnostic);
+                }
+            });
 
             return maybes.Where(maybe => maybe.HasData).Select((maybe, _) => maybe.Data);
         }

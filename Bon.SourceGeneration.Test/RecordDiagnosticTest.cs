@@ -41,6 +41,18 @@ public sealed class RecordDiagnosticTest : DiagnosticTestBase
         [BonObject] public sealed class A { [BonMember(1)] public Node<List<int[]>, (string, long)>? X { get; set; } }
         """);
 
+    [Fact]
+    public void ErrorIsReportedOnceIfOtherTypesReferToTheType()
+    {
+        var result = GeneratorRunner.Run("""
+            [BonObject] public sealed class A { [BonMember(1)] public Uri? X { get; set; } [BonMember(2)] private int Y { get; set; } }
+            [BonObject] public sealed class B { [BonMember(1)] public A? X { get; set; } }
+            [BonObject] public sealed class C { [BonMember(1)] public B? X { get; set; } [BonMember(2)] public A? Y { get; set; } }
+            """ + Context);
+
+        Assert.Single(result.Diagnostics);
+    }
+
     // BON1124
 
     [Fact]
