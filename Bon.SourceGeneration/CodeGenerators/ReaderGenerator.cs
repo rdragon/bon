@@ -214,7 +214,9 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (FixedWidth.IsNumber(definition.ElementDefinition) && definition.ReadCollectionType != ReadCollectionType.HashSet)
             {
-                method.Add($"return input.Reader.ReadNumber{definition.ReadCollectionType}<{definition.ElementDefinition.Type}>(count);");
+                var methodName = definition.ReadCollectionType == ReadCollectionType.List ? "ReadNumberList" : "ReadNumberArray";
+
+                method.Add($"return input.Reader.{methodName}<{definition.ElementDefinition.Type}>(count);");
                 AddMethod(method);
 
                 return;
