@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Bon.Serializer.Test.BonSerialization;
 
 /// <summary>
@@ -73,6 +75,30 @@ public sealed class ReuseTest : BonSerializerTestBase
             Assert.Equal(bytes, BonSerializer.Deserialize<byte[]>(BonSerializer.Serialize(bytes)));
             Assert.Equal(expected, BonSerializer.Serialize(WithInt70));
         }
+    }
+
+    /// <summary>
+    /// The thread keeps the writer, but it should not keep the stream.
+    /// </summary>
+    [Theory]
+    [InlineData(100)]
+    [InlineData(1_000_000)] // The buffer is too large to keep.
+    public void StreamIsReleased(int length)
+    {
+        var stream = SerializeToNewStream(new string('a', length));
+        GC.Collect();
+
+        Assert.False(stream.IsAlive);
+    }
+
+    // This is a separate method, because otherwise a local variable could keep the stream alive.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private WeakReference SerializeToNewStream(string value)
+    {
+        var stream = new MemoryStream();
+        BonSerializer.Serialize(stream, value);
+
+        return new WeakReference(stream);
     }
 
     /// <summary>

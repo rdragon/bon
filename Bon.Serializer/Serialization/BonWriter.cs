@@ -75,6 +75,11 @@ public sealed class BonWriter : IDisposable
     /// Makes the writer available for the next message. The writer cannot be used anymore by the caller.
     /// This does not have to be called after an exception. The next message then gets a new writer.
     /// </summary>
+    /// <remarks>
+    /// After an exception the thread keeps the stream and the buffer, however large, until it writes its next message.
+    /// Accepted, because this is rare and only costs memory. Calling this method in a finally block would prevent it, but makes
+    /// writing an array of 1000 integers about 10% slower. That would be better if writing large messages often fails.
+    /// </remarks>
     internal static void Return(BonWriter writer)
     {
         // Otherwise the stream could not be garbage collected.
