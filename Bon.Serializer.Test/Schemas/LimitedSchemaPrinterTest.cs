@@ -57,14 +57,14 @@ public sealed class LimitedSchemaPrinterTest
     // Arrays and tuples
 
     [Fact]
-    public void PrintsArray() => Assert.Equal("int[]", Print(Create(SchemaType.Array, Schema.Int)));
+    public void PrintsArray() => Assert.Equal("int[]?", Print(Create(SchemaType.Array, Schema.Int)));
 
     [Fact]
     public void PrintsNestedArray() =>
-        Assert.Equal("string?[][]", Print(Create(SchemaType.Array, Create(SchemaType.Array, Schema.String))));
+        Assert.Equal("string?[]?[]?", Print(Create(SchemaType.Array, Create(SchemaType.Array, Schema.String))));
 
     [Fact]
-    public void PrintsArrayOfRecords() => Assert.Equal("Record_5?[]", Print(Create(SchemaType.Array, NullableRecord(5))));
+    public void PrintsArrayOfRecords() => Assert.Equal("Record_5?[]?", Print(Create(SchemaType.Array, NullableRecord(5))));
 
     [Fact]
     public void PrintsTuple2() => Assert.Equal("(int, string?)", Print(Create(SchemaType.Tuple2, Schema.Int, Schema.String)));
@@ -84,7 +84,7 @@ public sealed class LimitedSchemaPrinterTest
     [Fact]
     public void PrintsNestedTuples() =>
         Assert.Equal(
-            "((int, long), (byte, short, double)?)[]",
+            "((int, long), (byte, short, double)?)[]?",
             Print(Create(
                 SchemaType.Array,
                 Create(

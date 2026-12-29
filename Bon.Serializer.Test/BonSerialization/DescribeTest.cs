@@ -49,16 +49,16 @@ public sealed class DescribeTest : BonSerializerTestBase
     public void DescribesLimitedSchemaOfCollectionsAndTuples()
     {
         Assert.Equal("(int, string?, Record_" + DogLayoutId + "?)?", BonSerializer.DescribeSchema<(int, string, Dog?)?>(false));
-        Assert.Equal($"(int, Record_{DogLayoutId}?)[]", BonSerializer.DescribeSchema<(int, Dog)[]>(false));
+        Assert.Equal($"(int, Record_{DogLayoutId}?)[]?", BonSerializer.DescribeSchema<(int, Dog)[]>(false));
         Assert.Equal("(int, long, string?)", BonSerializer.DescribeSchema<(int, long, string)>(false));
-        Assert.Equal("string?[]", BonSerializer.DescribeSchema<List<string>>(false));
+        Assert.Equal("string?[]?", BonSerializer.DescribeSchema<List<string>>(false));
     }
 
     [Fact]
     public void DescribesSchemaOfNativeTypes()
     {
         Assert.Equal("string?", BonSerializer.DescribeSchema(Serialize<string?>(null).Bytes, false));
-        Assert.Equal("SignedWholeNumber?[]", BonSerializer.DescribeSchema<int?[]>(false));
+        Assert.Equal("SignedWholeNumber?[]?", BonSerializer.DescribeSchema<int?[]>(false));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class DescribeTest : BonSerializerTestBase
 
         Assert.Contains("Length       2\n", text);
         Assert.Contains($"Hexadecimal  {ToHex([(byte)SchemaType.Array, (byte)SchemaType.Int])}\n", text);
-        Assert.Contains("Formatted    int[]\n", text);
+        Assert.Contains("Formatted    int[]?\n", text);
     }
 
     // DescribeBody

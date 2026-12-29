@@ -19,7 +19,7 @@ internal static class LimitedSchemaPrinter
         return schema switch
         {
             { IsNative: true } => PrintSchemaType(schema.SchemaType),
-            { IsArray: true } => $"{PrintSingleLine(schema.SchemaArguments[0])}[]",
+            { IsArray: true } => $"{PrintSingleLine(schema.SchemaArguments[0])}[]{suffix}",
             { IsTuple: true } => $"({string.Join(", ", schema.SchemaArguments.Select(PrintSingleLine))}){suffix}",
             { IsCustom: true } => GetNameOfCustomSchema(schema) + suffix,
         };

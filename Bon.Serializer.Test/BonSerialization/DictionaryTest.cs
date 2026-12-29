@@ -59,7 +59,7 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact]
     public void DescribesSchemaAsArrayOfTuples()
     {
-        var expected = $"(int, Record_{GetLayoutId<Dog>()}?)[]";
+        var expected = $"(int, Record_{GetLayoutId<Dog>()}?)[]?";
 
         Assert.Equal(expected, BonSerializer.DescribeSchema<Dictionary<int, Dog>>(fullSchema: false));
         Assert.Equal(expected, BonSerializer.DescribeSchema<IDictionary<int, Dog>>(fullSchema: false));
