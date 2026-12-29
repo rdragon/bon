@@ -76,6 +76,9 @@ internal sealed class CollectionDeserializer(
 
             var array = new TElement[count];
 
+            // Storing via a reference (foreach over a span) avoids the type check of an array store, but is slower
+            // for most element types: it needs a more expensive write barrier, and the reference has to be kept
+            // during the call to readElement. Only arrays of a base type with objects of derived types would be faster.
             for (var i = 0; i < array.Length; i++)
             {
                 array[i] = readElement(input);
