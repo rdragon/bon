@@ -11,12 +11,10 @@
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
     <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
-    <WarningsNotAsErrors>NU5128</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
     <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
-    <WarningsNotAsErrors>NU5128</WarningsNotAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,6 +32,8 @@
   
   <PropertyGroup>
     <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- The package has no lib folder, so a dependency group for the target framework would give warning NU5128. -->
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
 
 </Project>
