@@ -232,6 +232,8 @@ public sealed class BonReader
             ThrowInvalidDecimal(scale);
         }
 
+        // The other bits of the flags are ignored, so a corrupt decimal can be read without an error. Checking them adds little,
+        // because damage to the rest of the decimal usually gives another valid decimal, which cannot be detected either.
         return new decimal(
             BinaryPrimitives.ReadInt32LittleEndian(bytes),
             BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]),
