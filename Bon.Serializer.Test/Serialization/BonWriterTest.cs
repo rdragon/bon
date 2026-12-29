@@ -26,6 +26,11 @@ public sealed class BonWriterTest : BonSerializerTestBase
             Check(offset, writer => writer.Write(-1.1), writer => writer.Write(-1.1));
             Check(offset, writer => writer.Write(-123456789012345678901.2345m), writer => writer.Write(-123456789012345678901.2345m));
             Check(offset, writer => writer.Write("abcé"), writer => writer.Write("abcé"));
+
+            // Variable-width integers of two, three and five bytes.
+            Check(offset, writer => WholeNumberSerializer.Write(writer, 0x03E8), writer => writer.Write([0x83, 0xE8]));
+            Check(offset, writer => WholeNumberSerializer.Write(writer, 0x0186A0), writer => writer.Write([0xC1, 0xA0, 0x86]));
+            Check(offset, writer => WholeNumberSerializer.Write(writer, 0x0212345678), writer => writer.Write([0xE2, 0x78, 0x56, 0x34, 0x12]));
         }
     }
 
