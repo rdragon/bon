@@ -23,7 +23,7 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     {
         RequireSameSerialization<IAnimal[], IAnimal[]>(new Cat[] { Cat, OtherCat }, [Cat, OtherCat]);
         RequireSameSerialization<IEnumerable<IAnimal>, IAnimal[]>(new Cat[] { Cat, OtherCat }, [Cat, OtherCat]);
-        RequireSameSerialization<IAnimal[], IAnimal[]>(new Cat[0], []);
+        RequireSameSerialization<IAnimal[], IAnimal[]>((Cat[])[], []);
     }
 
     // Dictionaries
@@ -122,7 +122,7 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     [Fact]
     public void NullableTuple3StartsWithANullMarker()
     {
-        Assert.Equal(new[] { NOT_NULL, (byte)1, (byte)2, (byte)3 }, Serialize<(byte, byte, byte)?>((1, 2, 3)).Bytes[^4..]);
+        Assert.Equal([NOT_NULL, (byte)1, (byte)2, (byte)3], Serialize<(byte, byte, byte)?>((1, 2, 3)).Bytes[^4..]);
         Assert.Equal(NULL, Serialize<(byte, byte, byte)?>(null).Bytes[^1]);
     }
 
@@ -245,8 +245,8 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     // Collections
 
     [Fact] public void ListRoundTrip() => RoundTripSlow(new List<Guid> { GuidA, GuidB });
-    [Fact] public void IListRoundTrip() => RoundTripSlow<IList<Guid>>(new List<Guid> { GuidA, GuidB });
-    [Fact] public void ICollectionRoundTrip() => RoundTripSlow<ICollection<Guid>>(new List<Guid> { GuidA, GuidB });
+    [Fact] public void IListRoundTrip() => RoundTripSlow<IList<Guid>>([GuidA, GuidB]);
+    [Fact] public void ICollectionRoundTrip() => RoundTripSlow<ICollection<Guid>>([GuidA, GuidB]);
     [Fact] public void IEnumerableRoundTrip() => RoundTripSlow<IEnumerable<Guid>>(new List<Guid> { GuidA, GuidB });
     [Fact] public void IReadOnlyListRoundTrip() => RoundTripSlow<IReadOnlyList<Guid>>(new List<Guid> { GuidA, GuidB });
     [Fact] public void IReadOnlyCollectionRoundTrip() => RoundTripSlow<IReadOnlyCollection<Guid>>(new List<Guid> { GuidA, GuidB });
@@ -256,7 +256,7 @@ public sealed class ReflectionWriterTest : BonSerializerTestBase
     [Fact]
     public void LazyEnumerableIsSerialized() =>
         Assert.Equal(
-            new[] { GuidA, GuidB },
+            (Guid[])[GuidA, GuidB],
             Serialize<IEnumerable<Guid>>(new[] { GuidA, GuidB }.Select(guid => guid)).DeserializeSlow<Guid[]>());
 
     /// <summary>

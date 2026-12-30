@@ -78,9 +78,9 @@ public sealed class SkipperTest : BonSerializerTestBase
 
         var value = new WithSkippedMembers
         {
-            Bytes = numbers.Select(x => (byte)x).ToArray(),
-            Shorts = numbers.Select(x => (short)x).ToList(),
-            Longs = numbers.Select(x => (long)x).ToHashSet(),
+            Bytes = [.. numbers.Select(x => (byte)x)],
+            Shorts = [.. numbers.Select(x => (short)x)],
+            Longs = [.. numbers.Select(x => (long)x)],
             NullDoubles = null,
             Text = new string('é', count),
             NullText = null,

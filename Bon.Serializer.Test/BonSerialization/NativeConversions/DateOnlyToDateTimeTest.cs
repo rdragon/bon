@@ -5,12 +5,12 @@ namespace Bon.Serializer.Test.BonSerialization.NativeConversions;
 /// </summary>
 public sealed class DateOnlyToDateTimeTest : BonSerializerTestBase
 {
-    public static TheoryData<DateOnly> Dates => new() { DateOnly.MinValue, new(1, 1, 2), new(2024, 2, 29), DateOnly.MaxValue };
+    public static TheoryData<DateOnly> Dates => [DateOnly.MinValue, new(1, 1, 2), new(2024, 2, 29), DateOnly.MaxValue];
 
     /// <summary>
     /// These numbers of ticks are also valid day numbers, except the last one.
     /// </summary>
-    public static TheoryData<long> SmallTicks => new() { 0, 1, 10_000, DateOnly.MaxValue.DayNumber, DateOnly.MaxValue.DayNumber + 1 };
+    public static TheoryData<long> SmallTicks => [0, 1, 10_000, DateOnly.MaxValue.DayNumber, DateOnly.MaxValue.DayNumber + 1];
 
     [Theory]
     [MemberData(nameof(Dates))]

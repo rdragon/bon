@@ -32,14 +32,14 @@ public sealed class WithNullableByteArray(byte[]? values) : WithArrayBase<byte>(
 public sealed class WithList(List<Dog> values) : WithArrayBase<Dog>(values, values)
 {
     [BonMember(1)]
-    public List<Dog> Values => _values!.ToList();
+    public List<Dog> Values => [.. _values!];
 }
 
 [BonObject]
 public sealed class WithIList(IList<Dog> values) : WithArrayBase<Dog>(values.AsReadOnly(), values)
 {
     [BonMember(1)]
-    public IList<Dog> Values => _values!.ToList();
+    public IList<Dog> Values => [.. _values!];
 }
 
 
@@ -54,7 +54,7 @@ public sealed class WithIReadOnlyList(IReadOnlyList<Dog> values) : WithArrayBase
 public sealed class WithICollection(ICollection<Dog> values) : WithArrayBase<Dog>(values.ToArray(), values)
 {
     [BonMember(1)]
-    public ICollection<Dog> Values => _values!.ToList();
+    public ICollection<Dog> Values => [.. _values!];
 }
 
 [BonObject]
@@ -89,7 +89,7 @@ public sealed class WithArrayOfEmptyClass(EmptyClass[] values) : WithArrayBase<E
 public sealed class WithListOfEmptyClass(List<EmptyClass> values) : WithArrayBase<EmptyClass>(values, values)
 {
     [BonMember(1)]
-    public List<EmptyClass> Values => _values!.ToList();
+    public List<EmptyClass> Values => [.. _values!];
 }
 
 [BonObject]

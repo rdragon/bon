@@ -70,7 +70,7 @@ public sealed class BonWriterTest : BonSerializerTestBase
         var expected = BonSerializer.Serialize(numbers);
 
         Assert.Equal(expected, BonSerializer.Serialize(numbers.ToList()));
-        Assert.Equal(expected, BonSerializer.Serialize<IList<int>>(numbers.ToList()));
+        Assert.Equal(expected, BonSerializer.Serialize<IList<int>>([.. numbers]));
         Assert.Equal(expected, BonSerializer.Serialize<IReadOnlyList<int>>(numbers));
         Assert.Equal(expected, BonSerializer.Serialize<ICollection<int>>(new LinkedList<int>(numbers)));
         Assert.Equal(expected, BonSerializer.Serialize(numbers.Select(x => x)));

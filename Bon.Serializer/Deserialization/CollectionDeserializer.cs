@@ -41,7 +41,7 @@ internal sealed class CollectionDeserializer(
         {
             var isNumber = typeof(TElement).IsNumberOrEnum();
 
-            return (BonInput input) =>
+            return input =>
             {
                 if (IntSerializer.ReadCount(input.Reader) is not int count)
                 {
@@ -62,7 +62,7 @@ internal sealed class CollectionDeserializer(
 
         var readElement = deserializerStore.GetDeserializer<TElement>(sourceSchema.SchemaArguments[0]);
 
-        return (BonInput input) =>
+        return input =>
         {
             if (IntSerializer.ReadCount(input.Reader) is not int count)
             {
@@ -94,7 +94,7 @@ internal sealed class CollectionDeserializer(
         {
             var isNumber = typeof(T).IsNumberOrEnum();
 
-            return (BonInput input) =>
+            return input =>
             {
                 if (IntSerializer.ReadCount(input.Reader) is not int count)
                 {
@@ -116,7 +116,7 @@ internal sealed class CollectionDeserializer(
 
         var readElement = deserializerStore.GetDeserializer<T>(sourceSchema.SchemaArguments[0]);
 
-        return (BonInput input) =>
+        return input =>
         {
             if (IntSerializer.ReadCount(input.Reader) is not int count)
             {
@@ -138,7 +138,7 @@ internal sealed class CollectionDeserializer(
     {
         var readElement = deserializerStore.GetDeserializer<T>(sourceSchema.SchemaArguments[0]);
 
-        return (BonInput input) =>
+        return input =>
         {
             if (IntSerializer.ReadCount(input.Reader) is not int count)
             {

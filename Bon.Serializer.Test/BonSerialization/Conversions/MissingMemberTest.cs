@@ -231,13 +231,13 @@ public sealed class WithValidatingSetter
     private readonly string _required = null!;
 
     [BonMember(1)] public int Int { get; set; }
-    [BonMember(2)] public required string Required { get => _required; init => _required = value ?? throw new ArgumentNullException(); }
+    [BonMember(2)] public required string Required { get => _required; init => _required = value ?? throw new ArgumentNullException(nameof(value)); }
 }
 
 [BonObject]
 public sealed class CountingConstructor
 {
-    public static int Count;
+    public static int Count { get; set; }
 
     public CountingConstructor() => Count++;
 
@@ -257,7 +257,7 @@ public sealed class DerivedWithInit : BaseWithInit
 }
 
 [BonObject]
-public struct StructWithInit
+public readonly struct StructWithInit
 {
     [BonMember(1)] public int Int { get; init; }
     [BonMember(2)] public int Other { get; init; }
@@ -271,7 +271,7 @@ public struct RequiredStruct
 }
 
 [BonObject]
-public struct RequiredStructWithConstructor
+public readonly struct RequiredStructWithConstructor
 {
     public RequiredStructWithConstructor() { }
 
@@ -336,11 +336,14 @@ public sealed class DerivedFromGeneric : GenericBase<int>
 [BonObject]
 public sealed class RequiredWithConstructor
 {
+    // The unused parameter is what is tested: it has the name of a required member.
+#pragma warning disable IDE0060, IDE0290
     public RequiredWithConstructor(int @int, string required = "parameter")
     {
         Int = @int;
         Required = "from constructor";
     }
+#pragma warning restore IDE0060, IDE0290
 
     [BonMember(1)] public int Int { get; set; }
     [BonMember(2)] public required string Required { get; set; }

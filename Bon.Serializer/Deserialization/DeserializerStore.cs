@@ -1,4 +1,6 @@
-﻿namespace Bon.Serializer.Deserialization;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace Bon.Serializer.Deserialization;
 
 internal sealed partial class DeserializerStore : IUseReflection
 {
@@ -83,13 +85,13 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// <summary>
     /// Numbers have the same bytes in the message as in memory, so a collection of them can be read all at once.
     /// </summary>
-    private ReadElements<T> CreateNumbersReader<T>() where T : unmanaged =>
+    private static ReadElements<T> CreateNumbersReader<T>() where T : unmanaged =>
         static (input, elements) => input.Reader.ReadNumbers(elements);
 
     /// <summary>
     /// Returns null if the source schema is not one of the schemas that nullable numbers have.
     /// </summary>
-    private ReadElements<T?>? TryCreateNullableNumbersReader<T>(Schema sourceSchema) where T : struct, INumber<T> => sourceSchema.SchemaType switch
+    private static ReadElements<T?>? TryCreateNullableNumbersReader<T>(Schema sourceSchema) where T : struct, INumber<T> => sourceSchema.SchemaType switch
     {
         SchemaType.WholeNumber => ReadNullableNumbers<NumberSource<WholeNumberReader, ulong>, T>,
         SchemaType.SignedWholeNumber => ReadNullableNumbers<NumberSource<SignedWholeNumberReader, long>, T>,
@@ -101,6 +103,7 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// This is about three times as fast as calling a <see cref="Read{T}"/> method for each number. Returning a nullable number from such a
     /// method is slow, because the processor has to wait until both parts of it (the number and whether there is one) have been stored.
     /// </summary>
+    [SuppressMessage("Performance", "CA1517", Justification = "The elements are written to, so the span cannot be read-only.")]
     private static void ReadNullableNumbers<TSource, T>(BonInput input, Span<T?> elements)
         where TSource : INativeSource
         where T : struct, INumber<T>

@@ -121,7 +121,7 @@ internal static class ReportCommand
         ProcessRunner.Run("dotnet", [typeof(ReportCommand).Assembly.Location, .. args], ("DOTNET_gcConcurrent", "0"));
 
     private static ScenarioResult[] Combine(ScenarioRound[][] rounds) =>
-        rounds[0].Select((scenario, i) => Combine(rounds.Select(round => round[i]).ToArray())).ToArray();
+        [.. rounds[0].Select((scenario, i) => Combine(rounds.Select(round => round[i]).ToArray()))];
 
     private static ScenarioResult Combine(ScenarioRound[] rounds)
     {

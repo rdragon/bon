@@ -7,7 +7,7 @@ namespace Bon.Serializer.Test.BonSerialization;
 /// </summary>
 public sealed class NumberCollectionTest : BonSerializerTestBase
 {
-    private static readonly int[] Ints = Enumerable.Range(-5_000, 10_000).ToArray();
+    private static readonly int[] Ints = [.. Enumerable.Range(-5_000, 10_000)];
     private static readonly double[] Doubles = [0, -0.0, 1.5, double.NaN, double.PositiveInfinity, double.MinValue];
 
     private static readonly WithNumberLists Value = new()

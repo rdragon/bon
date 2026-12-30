@@ -32,8 +32,10 @@ public interface IShapeV2;
 [BonObject]
 public sealed class WithKeywordMembers
 {
+#pragma warning disable IDE1006 // Members named after keywords are what is tested.
     [BonMember(1)] public int @class { get; set; }
     [BonMember(2)] public string? @event { get; set; }
+#pragma warning restore IDE1006
 }
 
 public static class Outer

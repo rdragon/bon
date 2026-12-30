@@ -119,7 +119,7 @@ internal sealed class WriterStore : IUseReflection
         return this.CallPrivateMethod(methodName, [elementType]);
     }
 
-    private Delegate CreateNumbersWriterFor<T>() where T : unmanaged =>
+    private static Delegate CreateNumbersWriterFor<T>() where T : unmanaged =>
         (Action<BonWriter, IEnumerable<T>?>)NativeSerializer.WriteNumbers;
 
     private Delegate CreateArrayWriterFor<TElement>()

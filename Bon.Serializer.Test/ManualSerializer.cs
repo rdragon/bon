@@ -1,15 +1,10 @@
 ﻿
 namespace Bon.Serializer.Test;
 
-public sealed class ManualSerializer : IEnumerable<byte>
+public sealed class ManualSerializer(BonSerializerTestBase bonSerializerTestBase) : IEnumerable<byte>
 {
     private readonly BonWriter _writer = new();
-    private readonly BonSerializerTestBase _bonSerializerTestBase;
-
-    public ManualSerializer(BonSerializerTestBase bonSerializerTestBase)
-    {
-        _bonSerializerTestBase = bonSerializerTestBase;
-    }
+    private readonly BonSerializerTestBase _bonSerializerTestBase = bonSerializerTestBase;
 
     private int GetLayoutId<T>() => _bonSerializerTestBase.GetLayoutId<T>();
 

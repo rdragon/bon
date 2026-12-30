@@ -11,7 +11,7 @@ public sealed class FixedWidthTest : BonSerializerTestBase
         -5_000_000_000 * i, i % 5 == 0 ? null : i, ulong.MaxValue - (ulong)i, i / 7f, i / 7.0, (SmallEnum)(i % 3), new DateTime(2020, 1, 1).AddMinutes(i),
         new DateTimeOffset(2021, 1, 1, 0, 0, 0, TimeSpan.Zero).AddMinutes(i), TimeSpan.FromSeconds(-i), new TimeOnly(i), (i, -i));
 
-    private static readonly WithFixedWidths[] Values = Enumerable.Range(0, 100).Select(CreateValue).ToArray();
+    private static readonly WithFixedWidths[] Values = [.. Enumerable.Range(0, 100).Select(CreateValue)];
 
     [Fact] public void Single() => RoundTripFast(Values[4]);
     [Fact] public void ArrayRoundTrip() => RoundTripSlow(Values);

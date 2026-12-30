@@ -25,7 +25,7 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact] public void DictionaryToList() => DeserializeSlow(Dictionary, Tuples.ToList());
     [Fact] public void DictionaryToDictionaryOfCats() => DeserializeSlow(Dictionary, DictionaryOfCats);
     [Fact] public void DictionaryToStringKeys() => DeserializeSlow(Dictionary, new Dictionary<string, Dog> { [Int.ToString()] = Dog });
-    [Fact] public void EmptyDictionaryToDictionary() => DeserializeSlow(new (int, Dog)[0], DefaultDictionary);
+    [Fact] public void EmptyDictionaryToDictionary() => DeserializeSlow(((int, Dog)[])[], DefaultDictionary);
 
     [Fact]
     public void LastEntryWinsIfKeysBecomeTheSame() =>
@@ -37,7 +37,7 @@ public sealed class DictionaryTest : BonSerializerTestBase
 
     [Fact]
     public void DictionaryOfDictionariesRoundTrip() =>
-        RoundTripSlow(new Dictionary<int, Dictionary<string, int[]>> { [1] = new() { ["a"] = [1, 2] }, [2] = new() });
+        RoundTripSlow(new Dictionary<int, Dictionary<string, int[]>> { [1] = new() { ["a"] = [1, 2] }, [2] = [] });
 
     [Fact] public void DictionaryOfNullableValuesRoundTrip() => RoundTripSlow(new Dictionary<int, int?> { [1] = null, [2] = 3 });
     [Fact] public void DictionaryOfTuplesRoundTrip() => RoundTripSlow(new Dictionary<string, (int, string)> { ["a"] = (1, "x") });

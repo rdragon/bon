@@ -59,12 +59,12 @@ internal sealed class SkipperStore
 
         if (TryGetNumberSize(elementSchema.SchemaType) is int size)
         {
-            return (BonInput input) => input.Reader.Skip((long)size * (IntSerializer.ReadCount(input.Reader) ?? 0));
+            return input => input.Reader.Skip((long)size * (IntSerializer.ReadCount(input.Reader) ?? 0));
         }
 
         var skipElement = GetSkipper(elementSchema);
 
-        return (BonInput input) =>
+        return input =>
         {
             if (IntSerializer.ReadCount(input.Reader) is not int count)
             {
@@ -84,7 +84,7 @@ internal sealed class SkipperStore
         // Created on first use, because a record can be recursive.
         Action<BonInput>[]? skippers = null;
 
-        return (BonInput input) =>
+        return input =>
         {
             if (schema.IsNullable && input.Reader.ReadByte() == NULL)
             {
@@ -92,7 +92,7 @@ internal sealed class SkipperStore
             }
 
             BonReader.EnsureSufficientStack();
-            skippers ??= schema.GetValueSchemas().Select(GetSkipper).ToArray();
+            skippers ??= [.. schema.GetValueSchemas().Select(GetSkipper)];
 
             foreach (var skipper in skippers)
             {
@@ -105,7 +105,7 @@ internal sealed class SkipperStore
     {
         var skippers = schema.Members.ToDictionary(member => member.Id, member => GetSkipper(member.Schema));
 
-        return (BonInput input) =>
+        return input =>
         {
             if (IntSerializer.Read(input.Reader) is not int id)
             {

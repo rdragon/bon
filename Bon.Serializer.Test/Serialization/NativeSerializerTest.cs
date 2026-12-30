@@ -14,8 +14,8 @@ public class NativeSerializerTest
     public void NullableSerializationLength(int? value, int expectedLength) => RoundTrip(value, NativeSerializer.WriteNullableInt, NativeSerializer.ReadNullableInt, expectedLength);
 
     private static long[] NumbersArray => [-1, 0, 253, 254, 0x7fffffff7fff7f7f];
-    public static TheoryData<long> Numbers => new(NumbersArray);
-    public static TheoryData<long?> NumbersNullable => new([null, .. NumbersArray]);
+    public static TheoryData<long> Numbers => [.. NumbersArray];
+    public static TheoryData<long?> NumbersNullable => [null, .. NumbersArray];
 
     [Theory]
     [InlineData(null)]

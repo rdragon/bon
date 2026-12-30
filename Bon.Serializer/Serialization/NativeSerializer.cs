@@ -256,7 +256,7 @@ public static class NativeSerializer
 
         // This cannot be combined with the code above, because then the array would first be converted to a Span,
         // which throws if it is an array of a derived type.
-        return collection as T[] ?? collection.ToArray();
+        return collection as T[] ?? [.. collection];
     }
 
     /// <summary>

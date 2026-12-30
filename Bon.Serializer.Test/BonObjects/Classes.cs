@@ -81,7 +81,9 @@
 [BonObject] public sealed record class Tortoise([property: BonMember(1)] string Age, [property: BonMember(2)] Tortoise? Parent);
 
 // Members whose names differ only by case.
+#pragma warning disable IDE1006 // The names only differ in case on purpose.
 [BonObject] public sealed record class WithCaseClashingNames([property: BonMember(1)] int Id, [property: BonMember(2)] int id);
+#pragma warning restore IDE1006
 
 // Both parameters of the second constructor match the member X, so the parameterless constructor needs to be selected.
 [BonObject]

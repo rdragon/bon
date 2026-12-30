@@ -37,7 +37,7 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         layoutStore.AddLayouts(newLayouts);
     }
 
-    private Layout ReadSingleLayout(int expectedId)
+    private readonly Layout ReadSingleLayout(int expectedId)
     {
         WholeNumberSerializer.Read(reader);
         var id = ReadLayoutId();
@@ -50,7 +50,7 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         return new Layout(id, ReadMembers());
     }
 
-    private void FillCustomSchemas(Layout[] layouts)
+    private readonly void FillCustomSchemas(Layout[] layouts)
     {
         foreach (var schema in _customSchemas!)
         {
@@ -64,9 +64,9 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         }
     }
 
-    public Schema ReadSingleSchema() => ReadSingleSchema(1);
+    public readonly Schema ReadSingleSchema() => ReadSingleSchema(1);
 
-    private Schema ReadSingleSchema(int depth)
+    private readonly Schema ReadSingleSchema(int depth)
     {
         if (depth > MaxSchemaDepth)
         {
@@ -85,7 +85,7 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
             Schema.Create(schemaType, ReadSchemaArguments(schemaType, depth));
     }
 
-    private Schema ReadCustomSchema(SchemaType schemaType)
+    private readonly Schema ReadCustomSchema(SchemaType schemaType)
     {
         var layoutId = ReadLayoutId();
 
@@ -100,7 +100,7 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         return schema;
     }
 
-    private IReadOnlyList<SchemaMember> ReadMembers()
+    private readonly IReadOnlyList<SchemaMember> ReadMembers()
     {
         var count = ReadInt("Member count out of range", 0, 10_000);
         var members = new SchemaMember[count];
@@ -113,14 +113,14 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         return members;
     }
 
-    private SchemaMember ReadMember()
+    private readonly SchemaMember ReadMember()
     {
         var id = ReadInt("Member ID out of range", min: 0);
         var schema = ReadSingleSchema();
         return new SchemaMember(id, schema);
     }
 
-    private IReadOnlyList<Schema> ReadSchemaArguments(SchemaType schemaType, int depth)
+    private readonly IReadOnlyList<Schema> ReadSchemaArguments(SchemaType schemaType, int depth)
     {
         var schemaArguments = new Schema[schemaType.GetSchemaArgumentsCount()];
 
@@ -132,9 +132,9 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         return schemaArguments;
     }
 
-    private int ReadLayoutId() => ReadInt("Layout ID out of range", min: 1);
+    private readonly int ReadLayoutId() => ReadInt("Layout ID out of range", min: 1);
 
-    private int ReadInt(string message, int min = int.MinValue, int max = int.MaxValue)
+    private readonly int ReadInt(string message, int min = int.MinValue, int max = int.MaxValue)
     {
         var value = IntSerializer.Read(reader) ?? 0;
         if (value < min || value > max)
@@ -145,7 +145,7 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         return value;
     }
 
-    private SchemaType ReadSchemaType()
+    private readonly SchemaType ReadSchemaType()
     {
         var schemaType = (SchemaType)reader.ReadByte();
 

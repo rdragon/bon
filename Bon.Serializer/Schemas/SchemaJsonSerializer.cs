@@ -51,7 +51,7 @@ internal sealed class SchemaJsonSerializer(LayoutStore layoutStore)
             throw new InvalidOperationException($"Expected {expectedCount} schema arguments for {schemaType} but found {schemaArguments.Count}.");
         }
 
-        return schemaArguments.Select(Convert).ToArray();
+        return [.. schemaArguments.Select(Convert)];
     }
 
     private static SerializableSchema Convert(Schema schema)

@@ -11,9 +11,9 @@ public sealed class StreamTest : BonSerializerTestBase
     private static readonly byte[] Padding = [1, 2, 3];
 
     // The strings and arrays are both smaller and larger than the buffer of the reader.
-    private static readonly string[] Strings = Enumerable.Range(0, 200).Select(i => new string('é', i * i / 4)).ToArray();
-    private static readonly long[] Longs = Enumerable.Range(0, 5000).Select(i => i * 123456789012345L).ToArray();
-    private static readonly byte[] Bytes = Enumerable.Range(0, 10_000).Select(i => (byte)i).ToArray();
+    private static readonly string[] Strings = [.. Enumerable.Range(0, 200).Select(i => new string('é', i * i / 4))];
+    private static readonly long[] Longs = [.. Enumerable.Range(0, 5000).Select(i => i * 123456789012345L)];
+    private static readonly byte[] Bytes = [.. Enumerable.Range(0, 10_000).Select(i => (byte)i)];
 
     public static TheoryData<string> StreamKinds => ["MemoryStream", "HiddenBuffer", "PartOfBuffer", "Seekable", "NotSeekable"];
 

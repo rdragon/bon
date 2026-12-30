@@ -70,7 +70,10 @@ internal static class BonToJsonDeserializer
 
         var valueSchemas = schema.GetValueSchemas();
 
+        // The suggestion is to write this constructor call as [with(...)], which is harder to read.
+#pragma warning disable IDE0028, IDE0305
         return new JsonArray(valueSchemas.Select(valueSchema => Deserialize(reader, valueSchema)).ToArray());
+#pragma warning restore IDE0028, IDE0305
     }
 
     private static JsonArray? DeserializeUnion(BonReader reader, Schema schema)

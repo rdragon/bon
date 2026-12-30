@@ -29,7 +29,7 @@ internal sealed class UnionDeserializer(
             }
         }
 
-        return (BonInput input) =>
+        return input =>
         {
             if (IntSerializer.Read(input.Reader) is not int id)
             {

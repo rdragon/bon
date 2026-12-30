@@ -31,7 +31,7 @@ internal sealed class LayoutStore
     }
 
     private static Schema[] CreateSchemas(Layout layout) =>
-        CustomSchemaTypes.Select(schemaType => Schema.Create(schemaType, null, layout.Id, layout.Members)).ToArray();
+        [.. CustomSchemaTypes.Select(schemaType => Schema.Create(schemaType, null, layout.Id, layout.Members))];
 
     /// <summary>
     /// Returns the schema with the members of the provided layout.

@@ -7,7 +7,7 @@ namespace Bon.Benchmarks.Comparison;
 /// Some processors have both fast and slow cores. A benchmark can take twice as long on a slow core, so all benchmarks that are
 /// compared should run on the same kind of core.
 /// </summary>
-internal static class PerformanceCores
+internal static partial class PerformanceCores
 {
     /// <summary>
     /// Makes the current process and the processes that it starts only use the fastest cores.
@@ -44,7 +44,8 @@ internal static class PerformanceCores
             .Aggregate((nint)0, (mask, core) => mask | (nint)1 << core.LogicalProcessorIndex);
     }
 
-    [DllImport("kernel32.dll")]
-    private static extern bool GetSystemCpuSetInformation(
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetSystemCpuSetInformation(
         [Out] byte[]? information, int bufferLength, out int returnedLength, nint process, int flags);
 }

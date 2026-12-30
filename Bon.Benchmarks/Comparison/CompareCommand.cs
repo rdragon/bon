@@ -94,7 +94,7 @@ internal static class CompareCommand
     }
 
     private static async Task<Measurement[]> Measure(string program) =>
-        (await ProcessRunner.Run("dotnet", [program, "measure"])).Split('\n').Select(Measurement.Parse).ToArray();
+        [.. (await ProcessRunner.Run("dotnet", [program, "measure"])).Split('\n').Select(Measurement.Parse)];
 
     private static void WriteTable(List<Measurement[]> baseline, List<Measurement[]> workingCopy)
     {

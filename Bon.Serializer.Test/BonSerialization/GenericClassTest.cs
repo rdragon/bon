@@ -15,7 +15,7 @@ public sealed class GenericClassTest : BonSerializerTestBase
     public void AnnotatedMembersWithDefaultValues()
     {
         var value = new WithAnnotatedMembers(
-            new(0), new(null), new(null), new(default), new(default(DayOfWeek)), new(default(House)), new(null));
+            new(0), new(null), new(null), new(default), new(default), new(default), new(null));
 
         Assert.Equal(value, Serialize(value).DeserializeFast<WithAnnotatedMembers>());
     }

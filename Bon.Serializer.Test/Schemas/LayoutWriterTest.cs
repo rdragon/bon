@@ -33,7 +33,7 @@ public sealed class LayoutWriterTest
     }
 
     private static SchemaMember[] CreateMembers(int count) =>
-        Enumerable.Range(0, count).Select(id => new SchemaMember(id, Schema.Int)).ToArray();
+        [.. Enumerable.Range(0, count).Select(id => new SchemaMember(id, Schema.Int))];
 
     private static void RequireFailure(Layout layout, string message)
     {

@@ -83,9 +83,9 @@ public class BonSerializerTestBase
     public static Dog[] Array => [Dog, OtherDog];
     public static Dog[] DefaultArray => [];
     public static Dog[] OtherArray => [Dog];
-    public static List<Dog> List => new(Array);
-    public static List<Dog> DefaultList => new();
-    public static List<Dog> OtherList => new(OtherArray);
+    public static List<Dog> List => [.. Array];
+    public static List<Dog> DefaultList => [];
+    public static List<Dog> OtherList => [.. OtherArray];
     public static IList<Dog> IList => Array;
     public static IList<Dog> DefaultIList => DefaultArray;
     public static IList<Dog> OtherIList => OtherArray;
@@ -102,7 +102,7 @@ public class BonSerializerTestBase
     public static IEnumerable<Dog> DefaultIEnumerable => DefaultArray;
     public static IEnumerable<Dog> OtherIEnumerable => OtherArray;
     public static Dictionary<int, Dog> Dictionary => new() { [Int] = Dog };
-    public static Dictionary<int, Dog> DefaultDictionary => new();
+    public static Dictionary<int, Dog> DefaultDictionary => [];
     public static Dictionary<int, Dog> RealDefaultDictionary => null!;
     public static IDictionary<int, Dog> IDictionary => Dictionary;
     public static IDictionary<int, Dog> DefaultIDictionary => DefaultDictionary;
@@ -510,5 +510,5 @@ public class BonSerializerTestBase
     /// </summary>
     public static BonSerializerOptions ForbidSchemaTypeOptimization => new() { AllowSchemaTypeOptimization = false };
 
-    public byte[] GetCompactIntBytes(int value) => GetManualSerializer().WriteCompactInt(value).ToArray();
+    public byte[] GetCompactIntBytes(int value) => [.. GetManualSerializer().WriteCompactInt(value)];
 }

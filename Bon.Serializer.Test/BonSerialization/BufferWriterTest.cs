@@ -61,7 +61,7 @@ public sealed class BufferWriterTest : BonSerializerTestBase
         }
 
         Assert.Equal([.. message, .. message], bufferWriter.WrittenSpan.ToArray());
-        Assert.Equal([.. message, .. message], smallBlocksWriter.Bytes.ToArray());
+        Assert.Equal([.. message, .. message], [.. smallBlocksWriter.Bytes]);
     }
 
     private sealed class BufferWriterStream : MemoryStream, IBufferWriter<byte>

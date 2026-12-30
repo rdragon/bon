@@ -191,8 +191,8 @@ internal static partial class ExtensionMethods
         this IUseReflection instance, string methodName, Type[] typeArguments, params object?[] arguments)
     {
         var method =
-            instance.GetType().GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance) ??
-            throw new ArgumentException($"Method not found.", methodName);
+            instance.GetType().GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static) ??
+            throw new ArgumentException($"Method '{methodName}' not found.", nameof(methodName));
 
         return (Delegate)method.MakeGenericMethod(typeArguments).InvokeUnwrapped(instance, arguments)!;
     }
@@ -207,7 +207,7 @@ internal static partial class ExtensionMethods
     {
         var method =
             type.GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static) ??
-            throw new ArgumentException($"Method not found.", methodName);
+            throw new ArgumentException($"Method '{methodName}' not found.", nameof(methodName));
 
         return (T)method.MakeGenericMethod(typeArguments).InvokeUnwrapped(null, null)!;
     }

@@ -21,7 +21,7 @@ internal sealed class RecordDeserializer(
 
         if (sourceSchema.IsNullable)
         {
-            return (BonInput input) =>
+            return input =>
             {
                 return input.Reader.ReadByte() == NULL ? default : deserializer(input);
             };
@@ -51,7 +51,7 @@ internal sealed class RecordDeserializer(
 
     private Action<BonInput>? GetSkipper(MemberCollection sourceMembers, int maxId)
     {
-        return CombineSkippers(sourceMembers.PopAllUpTo(maxId).Select(GetSkipper).ToArray());
+        return CombineSkippers([.. sourceMembers.PopAllUpTo(maxId).Select(GetSkipper)]);
     }
 
     private Action<BonInput> GetSkipper(SchemaMember sourceMember) => skipperStore.GetSkipper(sourceMember.Schema);
@@ -63,7 +63,7 @@ internal sealed class RecordDeserializer(
         {
             0 => null,
             1 => skippers[0],
-            _ => (BonInput input) =>
+            _ => input =>
             {
                 foreach (var skipper in skippers)
                 {

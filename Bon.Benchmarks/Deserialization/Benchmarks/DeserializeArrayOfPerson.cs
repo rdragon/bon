@@ -3,8 +3,8 @@
 public class DeserializeArrayOfPerson : ArrayBenchmarkBase<Person>
 {
     protected override Person CreateElement(Random random) => new(
-        new string(Enumerable.Range(0, random.Next(20) + 1).Select(_ => (char)random.Next(32, 127)).ToArray()),
-        new string(Enumerable.Range(0, random.Next(20) + 1).Select(_ => (char)random.Next(32, 127)).ToArray()),
+        new string([.. Enumerable.Range(0, random.Next(20) + 1).Select(_ => (char)random.Next(32, 127))]),
+        new string([.. Enumerable.Range(0, random.Next(20) + 1).Select(_ => (char)random.Next(32, 127))]),
         new DateTime(random.NextInt64(DateTime.MinValue.Ticks, DateTime.MaxValue.Ticks), DateTimeKind.Utc),
         new DateTime(random.NextInt64(DateTime.MinValue.Ticks, DateTime.MaxValue.Ticks), DateTimeKind.Utc),
         random.Next(),

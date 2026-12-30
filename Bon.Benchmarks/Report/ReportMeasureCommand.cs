@@ -34,7 +34,7 @@ internal static class ReportMeasureCommand
             }
         }
 
-        var round = new Round(all.Select(Measure).ToArray(), scaling.Select(Measure).ToArray());
+        var round = new Round([.. all.Select(Measure)], [.. scaling.Select(Measure)]);
         Console.WriteLine(JsonSerializer.Serialize(round));
     }
 
@@ -49,20 +49,20 @@ internal static class ReportMeasureCommand
 
     private static OperationRound Measure(Operation operation)
     {
-        var bon = Prepare(operation.Bon);
-        var messagePack = Prepare(operation.MessagePack);
+        var (bonCount, bonBytes) = Prepare(operation.Bon);
+        var (messagePackCount, messagePackBytes) = Prepare(operation.MessagePack);
         var bonTimes = new double[BatchCount];
         var messagePackTimes = new double[BatchCount];
 
         // The two alternate, so that a change in the speed of the machine affects both.
         for (var i = 0; i < BatchCount; i++)
         {
-            bonTimes[i] = MeasureCommand.RunBatch(operation.Bon, bon.Count).TotalNanoseconds / bon.Count;
-            messagePackTimes[i] = MeasureCommand.RunBatch(operation.MessagePack, messagePack.Count).TotalNanoseconds / messagePack.Count;
+            bonTimes[i] = MeasureCommand.RunBatch(operation.Bon, bonCount).TotalNanoseconds / bonCount;
+            messagePackTimes[i] = MeasureCommand.RunBatch(operation.MessagePack, messagePackCount).TotalNanoseconds / messagePackCount;
         }
 
         // The median ignores batches that were interrupted by something else on the machine.
-        return new(bonTimes.Median(), messagePackTimes.Median(), bon.Bytes, messagePack.Bytes);
+        return new(bonTimes.Median(), messagePackTimes.Median(), bonBytes, messagePackBytes);
     }
 
     /// <summary>

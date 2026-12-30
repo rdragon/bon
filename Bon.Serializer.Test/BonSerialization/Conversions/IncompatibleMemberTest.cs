@@ -243,7 +243,7 @@ public sealed class IncompatibleWithValidatingSetter
     private readonly StoredObject _required = null!;
 
     [BonMember(1)] public int Int { get; set; }
-    [BonMember(2)] public required StoredObject Required { get => _required; init => _required = value ?? throw new ArgumentNullException(); }
+    [BonMember(2)] public required StoredObject Required { get => _required; init => _required = value ?? throw new ArgumentNullException(nameof(value)); }
 }
 
 [BonObject]

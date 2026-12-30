@@ -175,7 +175,7 @@ public sealed class StringConverterTest : BonSerializerTestBase
 
     private void RoundTrip<T>(T value, Func<T, string?>? toString = null)
     {
-        toString ??= (T x) => x?.ToString();
+        toString ??= x => x?.ToString();
         DeserializeSlow(value, toString(value));
         DeserializeSlow(toString(value), value);
     }

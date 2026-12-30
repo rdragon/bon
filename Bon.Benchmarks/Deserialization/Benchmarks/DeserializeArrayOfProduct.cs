@@ -4,8 +4,8 @@ public class DeserializeArrayOfProduct : ArrayBenchmarkBase<Product>
 {
     protected override Product CreateElement(Random random) => new(
         random.Next(),
-        Enumerable.Range(0, random.Next(10) + 1).Select(_ => random.Next()).ToArray(),
-        Enumerable.Range(0, random.Next(10) + 1).Select(_ => new Feature(random.Next(), random.NextSingle())).ToArray());
+        [.. Enumerable.Range(0, random.Next(10) + 1).Select(_ => random.Next())],
+        [.. Enumerable.Range(0, random.Next(10) + 1).Select(_ => new Feature(random.Next(), random.NextSingle()))]);
 }
 
 [BonObject, MessagePackObject, ProtoContract(SkipConstructor = true)]
