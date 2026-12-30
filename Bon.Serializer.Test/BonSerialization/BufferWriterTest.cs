@@ -18,11 +18,18 @@ public sealed class BufferWriterTest : BonSerializerTestBase
     [InlineData(1_000_000)]
     public void WriteBytes(int length) => Check(Enumerable.Range(0, length).Select(i => (byte)i).ToArray());
 
+    /// <summary>
+    /// The bytes before the exception do not fit in the initial buffer of the <see cref="BonWriter"/>.
+    /// </summary>
     [Fact]
     public void NothingIsWrittenAfterException()
     {
         var bufferWriter = new ArrayBufferWriter<byte>();
-        var value = new WithCallback { Before = 1, GetBytes = () => throw new NotSupportedException() };
+        WithCallback[] value =
+        [
+            new() { GetBytes = () => new byte[10_000] },
+            new() { GetBytes = () => throw new NotSupportedException() },
+        ];
 
         Assert.Throws<NotSupportedException>(() => BonSerializer.Serialize(bufferWriter, value));
         Assert.Equal(0, bufferWriter.WrittenCount);

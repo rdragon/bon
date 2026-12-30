@@ -32,7 +32,7 @@ partial class BonSerializer
     }
 
     /// <summary>
-    /// Serializes a value to a buffer writer, for example a <see cref="ArrayBufferWriter{T}"/> or a PipeWriter.
+    /// Serializes a value to a buffer writer, for example an <see cref="ArrayBufferWriter{T}"/> or a PipeWriter.
     /// The message is written after the value has been serialized, so nothing is written if serializing the value fails.
     /// This does not flush the buffer writer. For a PipeWriter, call FlushAsync afterwards, otherwise the message is not sent.
     /// </summary>
