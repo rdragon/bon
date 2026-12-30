@@ -6,7 +6,7 @@ namespace Bon.Serializer;
 /// Contains for every type that has been serialized or deserialized an instance of <see cref="MessageFormat{T}"/>.
 /// This is used for every message. An array is used because that is faster than a dictionary.
 /// </summary>
-internal sealed class MessageFormatStore(SchemaStore schemaStore)
+internal sealed class MessageFormatStore(SchemaStore schemaStore, bool selfContained)
 {
     private static int _typeCount;
 
@@ -28,7 +28,7 @@ internal sealed class MessageFormatStore(SchemaStore schemaStore)
 
     private MessageFormat<T> Add<T>(int index)
     {
-        var newFormat = new MessageFormat<T>(schemaStore.GetOrAddSchema(typeof(T)));
+        var newFormat = new MessageFormat<T>(schemaStore.GetOrAddSchema(typeof(T)), selfContained);
 
         lock (_lock)
         {

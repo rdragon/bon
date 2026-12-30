@@ -18,6 +18,11 @@ public sealed partial class BonSerializer
     private readonly MessageFormatStore _messageFormatStore;
 
     /// <summary>
+    /// See <see cref="SelfContainedSchema.GetSchemaWithUniqueLayoutIds"/>.
+    /// </summary>
+    private long _usedLayoutIdCount;
+
+    /// <summary>
     /// Whether during the creation of the serializer new layouts were found and saved to the layout file.
     /// </summary>
     public bool FoundNewLayouts { get; }
@@ -28,15 +33,31 @@ public sealed partial class BonSerializer
         LayoutFileConnection layoutFileConnection,
         DeserializerStore deserializerStore,
         SchemaStore schemaStore,
-        bool foundNewLayouts)
+        bool foundNewLayouts,
+        bool selfContained)
     {
         _layoutStore = layoutStore;
         _writerStore = writerStore;
         _layoutFileConnection = layoutFileConnection;
         _deserializerStore = deserializerStore;
         _schemaStore = schemaStore;
-        _messageFormatStore = new(schemaStore);
+        _messageFormatStore = new(schemaStore, selfContained);
         FoundNewLayouts = foundNewLayouts;
+    }
+
+    /// <summary>
+    /// Creates a new <see cref="BonSerializer"/> instance that does not use a layout file.
+    /// The messages that it writes are self-contained: they start with the layouts that are needed to read them.
+    /// Every serializer can read these messages, but this serializer cannot read messages that need a layout file.
+    /// </summary>
+    /// <param name="bonSerializerContext">
+    /// The context that contains information about the types that can be serialized and deserialized.
+    /// </param>
+    public static BonSerializer Create(IBonSerializerContext bonSerializerContext)
+    {
+        // This does not block, because all methods of the in-memory layout file return a completed task.
+        return CreateAsync(bonSerializerContext, new InMemoryLayoutFile(), writeGuidAsByteArray: false, selfContained: true)
+            .GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -56,10 +77,17 @@ public sealed partial class BonSerializer
     /// does not know the schema type <see cref="SchemaType.Guid"/>.
     /// Both formats can always be read, but a byte array cannot be read as a string.
     /// </param>
-    public static async Task<BonSerializer> CreateAsync(
+    public static Task<BonSerializer> CreateAsync(
         IBonSerializerContext bonSerializerContext,
         ILayoutFile layoutFile,
-        bool writeGuidAsByteArray = false)
+        bool writeGuidAsByteArray = false) =>
+        CreateAsync(bonSerializerContext, layoutFile, writeGuidAsByteArray, selfContained: false);
+
+    private static async Task<BonSerializer> CreateAsync(
+        IBonSerializerContext bonSerializerContext,
+        ILayoutFile layoutFile,
+        bool writeGuidAsByteArray,
+        bool selfContained)
     {
         LayoutStore layoutStore = new();
         LayoutFileConnection layoutFileConnection = new(layoutFile, layoutStore);
@@ -79,13 +107,22 @@ public sealed partial class BonSerializer
         deserializerStore.AddNativeReaders();
         bonSerializerContext.SourceGenerationContext.Run(bonFacade);
 
+        if (selfContained)
+        {
+            // The layout IDs have no meaning outside of this serializer. Without this, a message that needs a layout file would be
+            // read with the wrong layouts. The schemas of the types keep their members.
+            layoutStore.Clear();
+            foundNewLayouts = false;
+        }
+
         return new BonSerializer(
             layoutStore,
             writerStore,
             layoutFileConnection,
             deserializerStore,
             schemaStore,
-            foundNewLayouts);
+            foundNewLayouts,
+            selfContained);
     }
 
     /// <summary>

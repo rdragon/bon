@@ -7,7 +7,7 @@ The principles:
 - Members are matched by **ID**, not by name.
 - Types are matched by their **structure**, not by their name. A message written as `Person` can be read as `Customer` if the member IDs and types line up.
 - Reading does not fail because of a difference between the message and your type. Whatever cannot be mapped is dropped, and a member without usable data [keeps your default](#added-members-keep-your-default). The one exception: if the key type of a dictionary changes into an incompatible type, the keys become `null` and reading throws a `DeserializationFailedException`. The same happens for a `null` in a `(K, V)?[]` that is read as a dictionary, if `default(K)` is `null`.
-- This relies on the [layout file](layout-file.md), which remembers the old structures. Never lose it.
+- This relies on the [layout file](layout-file.md), which remembers the old structures. Never lose it. [Self-contained messages](self-contained-messages.md) contain their own structure and do not need it.
 
 ## Changes to classes and structs
 

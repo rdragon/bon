@@ -24,7 +24,7 @@ public sealed class BonReader
     private const int MaxBufferSize = 4096;
 
     /// <summary>
-    /// The largest number of bytes that can be taken at once, see <see cref="Take"/>.
+    /// The number of bytes that can always be taken at once, see <see cref="Take"/>.
     /// </summary>
     private const int MaxTakeCount = 256;
 
@@ -285,7 +285,7 @@ public sealed class BonReader
             return ShortAscii.TryRead(shortBytes) ?? ConvertShortText(shortBytes);
         }
 
-        var bytes = length <= _buffer.Length ? Take(length) : ReadNumberArray<byte>(length);
+        var bytes = ReadSpan(length);
 
         // Most strings are ASCII. Latin1 gives the same result for these strings and is faster.
         return (Ascii.IsValid(bytes) ? Encoding.Latin1 : Encoding.UTF8).GetString(bytes);
@@ -415,7 +415,7 @@ public sealed class BonReader
 
     /// <summary>
     /// Returns the next bytes. They are only valid until the next read.
-    /// The count cannot be larger than <see cref="MaxTakeCount"/>.
+    /// The count cannot be larger than both <see cref="MaxTakeCount"/> and the size of the buffer.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ReadOnlySpan<byte> Take(int count)
@@ -430,6 +430,14 @@ public sealed class BonReader
 
         return bytes;
     }
+
+    /// <summary>
+    /// Returns the next bytes. They are only valid until the next read.
+    /// Unlike <see cref="Take"/> this allows any count. Nothing is allocated if the bytes fit in the buffer.
+    /// </summary>
+    // The buffer of a stream is small, so a large header or a long string from a stream is first copied to a new array. Renting that array
+    // from a pool would avoid the allocation, but is not done because the caller would then have to return it.
+    internal ReadOnlySpan<byte> ReadSpan(int count) => count <= _buffer.Length ? Take(count) : ReadNumberArray<byte>(count);
 
     /// <summary>
     /// Skips the next bytes.

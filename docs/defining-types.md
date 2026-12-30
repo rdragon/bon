@@ -28,7 +28,7 @@ partial class BonSerializerContext : IBonSerializerContext { }
 - The class must be `partial`.
 - The class cannot be nested in another type or have type parameters.
 - Use **one context per project**. It contains every type with `[BonObject]` in the project, and the types that those refer to.
-- You pass an instance to `BonSerializer.CreateAsync`, see [the layout file](layout-file.md).
+- You pass an instance to `BonSerializer.CreateAsync` or `BonSerializer.Create`, see [the layout file](layout-file.md).
 - `[BonIncludeType(typeof(X))]` on the context class adds a type that the generator does not find by itself, see [below](#including-other-types-bonincludetype).
 - `[BonDebugOutput("some/directory")]` on the context class writes a copy of the generated code to that directory. Useful when the IDE shows stale generated code.
 
@@ -69,7 +69,7 @@ class Customer
 
 The `id` is the identity of the member, the way the name is in JSON.
 
-- IDs must be unique within the type and from 0 up to, but not including, `int.MaxValue`. You can choose any numbers in this range; small numbers are not cheaper in the message body (IDs are only stored in the [layout file](layout-file.md)), but they are slightly cheaper in the layout file.
+- IDs must be unique within the type and from 0 up to, but not including, `int.MaxValue`. You can choose any numbers in this range. The IDs are stored in the [layout file](layout-file.md) and not in the messages, so large numbers do not make a message larger. Only a [self-contained message](self-contained-messages.md) contains the IDs of all members in its header, where an ID below 128 takes 1 byte and a larger one up to 5 bytes.
 - The ID is what links data to members. **Renaming a member is free, but changing its ID is the same as deleting the member and adding a new one**, which loses the data. See [Evolving your types](evolving-types.md).
 - A member that uses the `required` keyword is allowed, but data that does not contain the member can still be deserialized. Such a [missing member](evolving-types.md#added-members-keep-your-default) is not set. On a member without `[BonMember]` it is a compile error.
 
@@ -95,7 +95,7 @@ class Product : Entity { [BonMember(2)] public string? Name { get; set; } }   //
 
 ### Members without access
 
-If Bon has no access to a member with `[BonMember]`, you always get an error, so its value is never lost silently. If the member is in the same project as the context, this is a compile error. If it is in another project, the compiler usually hides the member from Bon. In that case `BonSerializer.CreateAsync` throws an `InvalidOperationException`, before anything is written to the layout file. A test that creates the serializer finds these errors before your application runs.
+If Bon has no access to a member with `[BonMember]`, you always get an error, so its value is never lost silently. If the member is in the same project as the context, this is a compile error. If it is in another project, the compiler usually hides the member from Bon. In that case creating the serializer throws an `InvalidOperationException`, before anything is written to the layout file. A test that creates the serializer finds these errors before your application runs.
 
 ## Creating instances: setters and constructors
 

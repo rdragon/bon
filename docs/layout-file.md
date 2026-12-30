@@ -2,7 +2,7 @@
 
 Bon messages do not contain member names or type information. Instead, the header of a message refers to a **layout** by number. A layout is the list of members of a type: for each member its ID and its type. All layouts are kept in one persistent store that Bon calls the *layout file*.
 
-This page explains how the layout file works, how to store it, and what to keep in mind when you run several applications or versions against it.
+This page explains how the layout file works, how to store it, and what to keep in mind when you run several applications or versions against it. You can also work [without a layout file](#without-a-layout-file).
 
 ## How it works
 
@@ -57,7 +57,7 @@ var layoutFile = new AzureLayoutFile(connectionString, container: "bon", folder:
 
 ### `InMemoryLayoutFile`
 
-Keeps the layouts in memory. Meant for unit tests. Nothing is persisted, so messages cannot be read after the process ends.
+Keeps the layouts in memory. Meant for unit tests. Nothing is persisted, so messages cannot be read after the process ends. If you do not want to store a layout file, write [self-contained messages](self-contained-messages.md) instead.
 
 ### Your own storage
 
@@ -92,6 +92,10 @@ Practical advice:
 - **Old and new versions can exchange messages in both directions.** An old application can read messages written by a new version, as soon as it has loaded the new layouts. It ignores the members it does not know. See [Evolving your types](evolving-types.md).
 - **Do not keep the layout file in source control** if multiple branches can add layouts. Layout IDs are assigned one after the other, so two branches would assign the same ID to different layouts. Use one shared storage instead, or generate the file at build time and deploy it read-only.
 - Use `serializer.LayoutCount` and `serializer.DescribeKnownLayouts()` to see what the serializer knows.
+
+## Without a layout file
+
+`BonSerializer.Create(new BonSerializerContext())` returns a serializer that does not need a layout file. Every message that it writes starts with the layouts that are needed to read it, so the messages are larger. See [Self-contained messages](self-contained-messages.md).
 
 ## Looking inside the file
 

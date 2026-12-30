@@ -8,7 +8,7 @@ dotnet run -c Release -- compare
 
 This compares the working copy, including uncommitted changes, with `HEAD`. Add a commit to compare with that commit instead, for example `compare HEAD~1`. It takes almost two minutes. Do not use the computer for something heavy in the meantime.
 
-- The time only differs if 1.00 is outside the 95% range. There are eighteen benchmarks, so now and then one of them is outside its range by accident. Run the command again before you believe a difference.
+- The time only differs if 1.00 is outside the 95% range. There are more than twenty benchmarks, so now and then one of them is outside its range by accident. Run the command again before you believe a difference.
 - The allocated bytes hardly vary, so there even a small difference is almost always real.
 - Both versions run the benchmarks of the working copy ([CoreBenchmarks.cs](Comparison/CoreBenchmarks.cs)). So the benchmarks must compile with the baseline: you cannot compare with a commit from before a change of the public API that they use.
 

@@ -17,6 +17,7 @@ public class CoreBenchmarks
     private readonly MemoryStream[] _outputs = CreateOutputs();
     private int _outputIndex;
     private BonSerializer _serializer = null!;
+    private BonSerializer _selfContainedSerializer = null!;
     private Person _person = null!;
     private int[] _ints = null!;
     private string[] _strings = null!;
@@ -25,6 +26,7 @@ public class CoreBenchmarks
 
     private MemoryStream _personData = null!;
     private byte[] _personBytes = null!;
+    private byte[] _selfContainedPersonBytes = null!;
     private NotSeekableStream _notSeekablePersonData = null!;
     private FileStream _personsFile = null!;
     private int _personsFileIndex;
@@ -47,6 +49,7 @@ public class CoreBenchmarks
     public async Task Setup()
     {
         _serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new InMemoryLayoutFile());
+        _selfContainedSerializer = BonSerializer.Create(new BonSerializerContext());
         _person = new Person(CreateString(), CreateString(), DateTime.UnixEpoch, DateTime.UnixEpoch, _random.Next(), _random.Next());
         _ints = N.CreateValues(_random.Next);
         _strings = N.CreateValues(CreateString);
@@ -58,6 +61,7 @@ public class CoreBenchmarks
 
         _personData = Serialize(_person);
         _personBytes = _personData.ToArray();
+        _selfContainedPersonBytes = _selfContainedSerializer.Serialize(_person);
         _notSeekablePersonData = new NotSeekableStream(_personData);
         _personsFile = CreatePersonsFile();
         _intsData = Serialize(_ints);
@@ -80,6 +84,15 @@ public class CoreBenchmarks
 
     [Benchmark]
     public Person ReadFromBytes() => _serializer.Deserialize<Person>(_personBytes)!;
+
+    [Benchmark]
+    public Person ReadSelfContained() => _selfContainedSerializer.Deserialize<Person>(_selfContainedPersonBytes)!;
+
+    /// <summary>
+    /// The message does not start with the header that this serializer writes, so the deserializer has to be looked up by the header.
+    /// </summary>
+    [Benchmark]
+    public Person ReadSelfContainedByOther() => _serializer.Deserialize<Person>(_selfContainedPersonBytes)!;
 
     /// <summary>
     /// Such a stream needs its own code, because never more bytes can be read from it than needed.
@@ -148,6 +161,9 @@ public class CoreBenchmarks
 
     [Benchmark]
     public byte[] WriteToBytes() => _serializer.Serialize(_person);
+
+    [Benchmark]
+    public byte[] WriteSelfContained() => _selfContainedSerializer.Serialize(_person);
 
     [Benchmark]
     public Stream WriteInts() => Write(_ints);

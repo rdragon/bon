@@ -50,8 +50,43 @@ partial class BonSerializer
             return read(new BonInput(reader));
         }
 
-        return DeserializeBody<T>(reader, ReadSchema(reader));
+        var firstByte = reader.ReadByte();
+
+        return firstByte == LayoutReader.SelfContainedMarker ?
+            DeserializeSelfContained(reader, format) :
+            DeserializeBody<T>(reader, new LayoutReader(_layoutStore, reader).ReadSingleSchema(firstByte));
     }
+
+    private T DeserializeSelfContained<T>(BonReader reader, MessageFormat<T> format)
+    {
+        var header = LayoutReader.ReadSelfContainedHeader(reader);
+        var readers = format.SelfContainedReaders;
+
+        if (!readers.GetAlternateLookup<ReadOnlySpan<byte>>().TryGetValue(header, out var read))
+        {
+            var key = header.ToArray();
+            read = readers.GetOrAdd(key, _deserializerStore.GetDeserializer<T>(GetSchema(key, format.Schema)));
+        }
+
+        return read(new BonInput(reader));
+    }
+
+    /// <summary>
+    /// Returns the schema of a message that contains the layouts itself.
+    /// </summary>
+    /// <param name="currentSchema">
+    /// The schema that the requested type currently has. This is returned if it is the schema of the message, because the generated code
+    /// can only be used for the current schemas.
+    /// </param>
+    // Only the header as a whole is compared. If only a part of the types has changed, then the generated code could still be used for the
+    // other types, by using LayoutGrouper to match every layout in the message to a layout of the current types. That would make
+    // reading an array of unchanged structs inside a changed class about five times as fast, and an array of objects about 20% faster.
+    // It is not done because it needs more code, and because the time that LayoutGrouper needs can grow with the square of the number
+    // of layouts, which the sender of a message can choose.
+    private Schema GetSchema(byte[] header, Schema currentSchema) =>
+        LayoutWriter.CreateSelfContainedHeader(currentSchema, out _) is { } currentHeader && header.AsSpan().SequenceEqual(currentHeader) ?
+            currentSchema :
+            new LayoutReader(_layoutStore, new BonReader(header)).ReadSelfContainedSchema().GetSchemaWithUniqueLayoutIds(ref _usedLayoutIdCount);
 
     private T DeserializeBody<T>(BonReader reader, Schema schema)
     {
@@ -71,8 +106,21 @@ partial class BonSerializer
         }
     }
 
-    private Schema ReadSchema(BonReader reader)
+    /// <param name="layouts">The layouts if the message contains them, otherwise null.</param>
+    private Schema ReadSchema(BonReader reader, out IReadOnlyList<Layout>? layouts)
     {
-        return new LayoutReader(_layoutStore, reader).ReadSingleSchema();
+        var firstByte = reader.ReadByte();
+
+        if (firstByte != LayoutReader.SelfContainedMarker)
+        {
+            layouts = null;
+            return new LayoutReader(_layoutStore, reader).ReadSingleSchema(firstByte);
+        }
+
+        var header = LayoutReader.ReadSelfContainedHeader(reader).ToArray();
+        var result = new LayoutReader(_layoutStore, new BonReader(header)).ReadSelfContainedSchema();
+        layouts = result.Layouts;
+
+        return result.Schema;
     }
 }

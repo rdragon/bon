@@ -93,7 +93,39 @@ public sealed partial class Schema
     /// <summary>
     /// Returns the schemas of the values that a tuple or record consists of, in the order in which the values are written.
     /// </summary>
-    internal IReadOnlyList<Schema> GetValueSchemas() => IsTuple ? SchemaArguments : Members.Select(member => member.Schema).ToArray();
+    internal IEnumerable<Schema> GetValueSchemas() => IsTuple ? SchemaArguments : Members.Select(member => member.Schema);
+
+    /// <summary>
+    /// Returns the schema of the member of a union with the provided ID, or null if there is no such member.
+    /// </summary>
+    // A binary search, because the members are ordered by ID and the sender of a message can choose how many there are.
+    internal Schema? FindMemberSchema(int id)
+    {
+        var low = 0;
+        var high = Members.Count - 1;
+
+        while (low <= high)
+        {
+            var middle = (low + high) >>> 1;
+            var member = Members[middle];
+
+            if (member.Id == id)
+            {
+                return member.Schema;
+            }
+
+            if (member.Id < id)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        return null;
+    }
 
     public override bool Equals(object? obj) => obj is Schema schema && SchemaComparer.Equals(this, schema);
 

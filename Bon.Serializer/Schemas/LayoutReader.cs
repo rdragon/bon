@@ -13,9 +13,20 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
     public const int MaxSchemaDepth = 100;
 
     /// <summary>
-    /// The custom schemas that have been read by <see cref="ReadManyLayouts"/>.
+    /// The first byte of a header that contains the layouts itself. No schema type has this value.
+    /// </summary>
+    public const byte SelfContainedMarker = 0;
+
+    /// <summary>
+    /// The maximum length of the schema and the layouts in a header that contains the layouts itself. No real type comes close to this.
+    /// Without a limit a message of a few bytes could cause a huge allocation, if it comes from a stream that does not support seeking.
+    /// </summary>
+    public const int MaxSelfContainedLength = 1 << 20;
+
+    /// <summary>
+    /// The custom schemas that have been read by <see cref="ReadManyLayouts"/> or <see cref="ReadSelfContainedSchema"/>.
     /// A schema can refer to a layout that comes later, so these schemas receive their members when all layouts have been read.
-    /// Null while reading the schema of a message. A message can only refer to layouts that are in the layout store.
+    /// Null while reading a header that does not contain the layouts. Such a header can only refer to layouts in the layout store.
     /// </summary>
     private List<Schema>? _customSchemas;
 
@@ -33,7 +44,7 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
             newLayouts.Add(ReadSingleLayout(layoutStore.Count + newLayouts.Count + 1));
         }
 
-        FillCustomSchemas([.. layoutStore.Layouts, .. newLayouts]);
+        FillCustomSchemas(_customSchemas, [.. layoutStore.Layouts, .. newLayouts]);
         layoutStore.AddLayouts(newLayouts);
     }
 
@@ -50,12 +61,50 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         return new Layout(id, ReadMembers());
     }
 
-    private readonly void FillCustomSchemas(Layout[] layouts)
+    /// <summary>
+    /// Reads the part of a header that follows after <see cref="SelfContainedMarker"/>.
+    /// </summary>
+    /// <returns>The bytes, which are only valid until the next read.</returns>
+    public static ReadOnlySpan<byte> ReadSelfContainedHeader(BonReader reader)
     {
-        foreach (var schema in _customSchemas!)
+        var length = IntSerializer.Read(reader) ?? 0;
+
+        // A negative length is a number above int.MaxValue in the message, so it is too long as well.
+        if ((uint)length > MaxSelfContainedLength)
         {
-            // This only happens if the storage is corrupt.
-            if (schema.LayoutId > layouts.Length)
+            throw new DeserializationFailedException($"The header is too long. The maximum length is {MaxSelfContainedLength} bytes.");
+        }
+
+        return reader.ReadSpan(length);
+    }
+
+    /// <summary>
+    /// Reads the bytes returned by <see cref="ReadSelfContainedHeader"/>: a schema, followed by all layouts that it needs.
+    /// The layouts have the IDs 1, 2, 3, ... These are only unique within the message.
+    /// </summary>
+    public SelfContainedSchema ReadSelfContainedSchema()
+    {
+        _customSchemas = [];
+        var schema = ReadSingleSchema();
+        var layouts = new List<Layout>();
+
+        while (reader.RemainingCount > 0)
+        {
+            layouts.Add(new Layout(layouts.Count + 1, ReadMembers()));
+        }
+
+        return SelfContainedSchema.Create(schema, layouts, _customSchemas);
+    }
+
+    /// <summary>
+    /// Gives every schema the members of the layout that it refers to.
+    /// </summary>
+    public static void FillCustomSchemas(IEnumerable<Schema> customSchemas, IReadOnlyList<Layout> layouts)
+    {
+        foreach (var schema in customSchemas)
+        {
+            // This only happens if the storage or the message is corrupt.
+            if (schema.LayoutId < 1 || schema.LayoutId > layouts.Count)
             {
                 throw new DeserializationFailedException($"Unknown layout ID {schema.LayoutId}.");
             }
@@ -64,16 +113,19 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         }
     }
 
-    public readonly Schema ReadSingleSchema() => ReadSingleSchema(1);
+    public readonly Schema ReadSingleSchema() => ReadSingleSchema(reader.ReadByte());
 
-    private readonly Schema ReadSingleSchema(int depth)
+    /// <param name="firstByte">The first byte of the schema, which has already been read.</param>
+    public readonly Schema ReadSingleSchema(byte firstByte) => ReadSingleSchema(firstByte, 1);
+
+    private readonly Schema ReadSingleSchema(byte firstByte, int depth)
     {
         if (depth > MaxSchemaDepth)
         {
             throw new DeserializationFailedException($"The schema is nested too deeply. The maximum depth is {MaxSchemaDepth}.");
         }
 
-        var schemaType = ReadSchemaType();
+        var schemaType = GetSchemaType(firstByte);
 
         if (schemaType.IsNativeSchema())
         {
@@ -126,7 +178,7 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
 
         for (int i = 0; i < schemaArguments.Length; i++)
         {
-            schemaArguments[i] = ReadSingleSchema(depth + 1);
+            schemaArguments[i] = ReadSingleSchema(reader.ReadByte(), depth + 1);
         }
 
         return schemaArguments;
@@ -145,9 +197,9 @@ internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
         return value;
     }
 
-    private readonly SchemaType ReadSchemaType()
+    private static SchemaType GetSchemaType(byte value)
     {
-        var schemaType = (SchemaType)reader.ReadByte();
+        var schemaType = (SchemaType)value;
 
         if (!Enum.IsDefined(schemaType))
         {

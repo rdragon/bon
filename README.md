@@ -44,6 +44,8 @@ A fast and compact binary serializer for C#.
 
    Create the serializer once and reuse it. It is the only part that is asynchronous, because it loads the layout file.
 
+   If you do not want to keep a layout file, use `BonSerializer.Create(new BonSerializerContext())`. The messages are then larger, see [Self-contained messages](https://github.com/rdragon/bon/blob/main/docs/self-contained-messages.md).
+
 This example is available as the [Bon.Example](https://github.com/rdragon/bon/tree/main/Bon.Example) project. After running it you will find a small file named `layouts` in the working directory. That is the layout file, explained next.
 
 ## How it works
@@ -53,6 +55,8 @@ A message consists of a **header** and a **body**. The body contains the raw val
 To keep the header small, Bon does not store the structure of your types in the message. It stores it once, in the **layout file** (the `layouts` file above), and the header only refers to it by number. Every time you start a serializer, Bon compares your types to the contents of the file and appends the structures that are new. The file only grows. Types are identified by their member IDs and member types, never by their names.
 
 This has one major consequence: **the layout file is part of your data.** Without it, messages that contain your own types cannot be read. Keep it somewhere safe, and share it between all applications that exchange messages. `FileSystemLayoutFile` stores it in a file on disk, `AzureLayoutFile` (in the `Bon.Azure` package) in Azure Blob Storage, and you can implement `ILayoutFile` for something else. See [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md).
+
+If you do not want this, create the serializer without a layout file. Every message then starts with the layouts that it needs, so it can always be read, but it is larger. See [Self-contained messages](https://github.com/rdragon/bon/blob/main/docs/self-contained-messages.md).
 
 Typical sizes of values in the body (more in [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md)):
 
@@ -104,6 +108,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 | --- | --- |
 | [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/defining-types.md) | The attributes, how instances are created, interfaces, enums, supported types |
 | [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md) | What it is, where to store it, concurrency, running several applications or versions |
+| [Self-contained messages](https://github.com/rdragon/bon/blob/main/docs/self-contained-messages.md) | Working without a layout file: when to use it, and how such messages are read |
 | [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md) | Which changes are safe, conversion rules |
 | [Troubleshooting](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md) | Compiler errors, exceptions, inspecting messages, converting to JSON |
 | [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md) | The byte-level specification |
@@ -113,7 +118,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 
 ## Limitations
 
-- **A layout file is required** to read your own types, see above.
+- **Messages do not stand on their own.** You need the layout file to read your own types, unless you accept larger messages, see above.
 - **No custom serialization.** The only way to control serialization is with attributes. You cannot add support for types that you do not own, and there is no hook into the process.
 - **The serializer context only searches its own project for `[BonObject]` types**, and adds the types that those refer to, also from other projects. For a type in another project that none of them refers to, add `[BonIncludeType(typeof(X))]` to the context.
 - **Generic types** are supported, but only closed types that occur in a non-generic `[BonObject]` type or in a `[BonIncludeType]` attribute on the context. If a serializable type has a member `Node<int>`, then `Node<int>` can be serialized, but `Node<long>` cannot without `[BonIncludeType(typeof(Node<long>))]`.

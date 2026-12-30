@@ -66,9 +66,4 @@ partial class BonSerializer
 
         writeValue(writer, value);
     }
-
-    private static void WriteSchema(BonWriter writer, Schema schema)
-    {
-        new LayoutWriter(writer).WriteSchema(schema);
-    }
 }

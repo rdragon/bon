@@ -38,13 +38,20 @@ partial class BonSerializer
 
     private JsonObject BonToJson(BonReader reader)
     {
-        var schema = ReadSchema(reader);
+        var schema = ReadSchema(reader, out var layouts);
 
-        return new JsonObject
+        var result = new JsonObject
         {
             ["body"] = BonToJsonDeserializer.Deserialize(reader, schema),
             ["schema"] = SchemaJsonSerializer.Write(schema),
         };
+
+        if (layouts is not null)
+        {
+            result["layouts"] = SchemaJsonSerializer.WriteLayouts(layouts);
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -72,9 +79,12 @@ partial class BonSerializer
 
     private void JsonToBon(BonWriter writer, JsonObject jsonObject)
     {
-        var schema = new SchemaJsonSerializer(_layoutStore).Read(jsonObject.GetPropertyValue("schema"));
+        var schemaJson = jsonObject.GetPropertyValue("schema");
+        var layoutsJson = jsonObject["layouts"];
+        var serializer = new SchemaJsonSerializer(_layoutStore);
+        var schema = layoutsJson is null ? serializer.Read(schemaJson) : serializer.ReadSelfContained(schemaJson, layoutsJson);
         var body = jsonObject["body"];
-        WriteSchema(writer, schema);
+        writer.Write(LayoutWriter.CreateHeader(schema, selfContained: layoutsJson is not null));
         JsonToBonSerializer.Serialize(writer, body, schema);
     }
 }

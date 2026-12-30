@@ -6,14 +6,14 @@ A **message** consists of a **header** followed by a **body**. The header says h
 
 ```
 message = header + body
-header  = schema
+header  = schema | self_contained_header
 ```
 
 Multi-byte numbers are little-endian. All examples are real output of the serializer.
 
 ## Header
 
-The header is a single *schema*:
+The header is a single *schema*, unless the message is [self-contained](#self-contained-messages):
 
 ```
 schema = schema_type + [schema_arguments] + [layout_id]
@@ -40,7 +40,7 @@ Examples (a `Person` class with one `int` member `Age` has layout 1):
 
 | Code | Name | Used for | Body size |
 | --- | --- | --- | --- |
-| 1 | `Record` | Non-nullable struct | sum of the members |
+| 1 | `Record` | Non-nullable struct, implementation of an interface or abstract class | sum of the members |
 | 2 | `NullableRecord` | Class, nullable struct | 1 + sum of the members, or 1 if null |
 | 3 | `Union` | Interface, abstract class | ID + implementation, see [below](#interfaces-and-abstract-classes) |
 | 4 | `String` | `string` | 1 if null, otherwise 1 + length prefix + UTF-8 bytes |
@@ -70,6 +70,35 @@ On this page and the internals pages, a **record** is a value with schema type `
 Enums use the schema type of their underlying type. A nullable enum uses the nullable variant of that type.
 
 So a schema is not a C# type. It only says how the bytes of the body must be read. Many types share a schema, and the same type can be written with different schemas, for example when [top-level numbers are shrunk](#top-level-numbers-are-shrunk) or after a member [changed its type](evolving-types.md#changing-the-type-of-a-member). The deserializer converts from the schema in the message to the type you ask for.
+
+### Self-contained messages
+
+A serializer [without a layout file](self-contained-messages.md) includes the layouts in the header:
+
+```
+self_contained_header = 00 + length + schema + layout*
+layout                = member_count + member*
+member                = member_id + schema
+```
+
+- `00` is not a schema type, so the first byte tells both kinds of headers apart.
+- `length` is the number of bytes of the schema and the layouts together, at most 1,048,576. All numbers are [variable-width integers](#variable-width-integers).
+- The layouts have the IDs 1, 2, 3, ... in the order in which they are written. This is the order in which they are first referred to, starting at the schema. The IDs only have a meaning inside the message.
+- Members are written as in the [layout file](#the-layout-file).
+- A chain of records (`Record`) that each only contain the next one can have at most 10 records. The implementations of a union are also records of this type. Messages with longer chains are not written and are rejected when reading, because such records do not add any bytes to the body.
+- A schema that does not refer to any layout, such as that of an `int[]`, is written as a normal header.
+
+Example: `new Person { Age = 42 }` is
+
+```
+00 05                 self-contained, 5 bytes follow
+02 01                 NullableRecord, layout 1
+01                    layout 1 has 1 member
+01 09                 member ID 1, schema Int
+FE 2A 00 00 00        body
+```
+
+The body is the same as in any other message.
 
 ### Top-level numbers are shrunk
 
@@ -168,7 +197,7 @@ The nullable variants of the other types use the signed variable-width integer.
 
 ## The layout file
 
-The header only contains layout IDs. The *layouts* that these IDs refer to are stored in the layout file, see [the layout file](layout-file.md) for how it is used. Its format is an append-only sequence of entries:
+The header normally only contains layout IDs. The *layouts* that these IDs refer to are stored in the layout file, see [the layout file](layout-file.md) for how it is used. Its format is an append-only sequence of entries:
 
 ```
 entry  = timestamp + layout_id + member_count + member*

@@ -51,8 +51,6 @@ internal static class JsonToBonSerializer
 
         EnsureSufficientStack();
 
-        var valueSchemas = schema.GetValueSchemas();
-
         if (schema.IsNullable)
         {
             if (jsonNode is null)
@@ -65,7 +63,9 @@ internal static class JsonToBonSerializer
             writer.Write(NativeSerializer.NOT_NULL);
         }
 
-        foreach (var (value, valueSchema) in ExpectArray(jsonNode, valueSchemas.Count).Zip(valueSchemas))
+        var valueSchemas = schema.GetValueSchemas().ToArray();
+
+        foreach (var (value, valueSchema) in ExpectArray(jsonNode, valueSchemas.Length).Zip(valueSchemas))
         {
             Serialize(writer, value, valueSchema);
         }
@@ -87,7 +87,7 @@ internal static class JsonToBonSerializer
         var unionNode = parts[1];
         IntSerializer.Write(writer, unionId);
 
-        var recordSchema = schema.Members.FirstOrDefault(member => member.Id == unionId).Schema ??
+        var recordSchema = schema.FindMemberSchema(unionId) ??
             throw new InvalidOperationException($"Unknown union ID {unionId}.");
 
         Serialize(writer, unionNode, recordSchema);

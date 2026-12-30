@@ -54,9 +54,9 @@ The source generator reports problems with your types as compiler errors with an
 | `InvalidOperationException` | No schema for type `X` found. Perhaps this type is missing a `[BonObject]` attribute, or a `[BonIncludeType]` attribute on the serializer context? | You serialized or deserialized a type that Bon does not know. It lacks `[BonObject]`, it is in another project and no type of the context's project refers to it, it is `object`, it is a collection type that is not [supported](defining-types.md#supported-types), such as `SortedSet<T>`, or it is a generic type that does not occur in a `[BonObject]` type in a closed form. For a type in another project or a generic type, add [`[BonIncludeType(typeof(X))]`](defining-types.md#including-other-types-bonincludetype) to the context. |
 | `InvalidOperationException` | Cannot serialize `X` as `Y` because this type has not been registered via the `[BonDerivedType]` attribute. | Add `[BonDerivedType(id, typeof(X))]` to `Y`. This is also needed if a base class of `X` is already listed. |
 | `InvalidOperationException` | Cannot serialize `X` as `Y` because the members of the derived class would be lost. | The value is an instance of a class that derives from the declared, non-abstract class `Y`. Use an [interface or abstract class](defining-types.md#interfaces-and-abstract-classes-bonderivedtype) that lists both classes instead of `Y`. |
-| `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` does not have `[BonSerializerContext]`, or the generator did not run. |
-| `InvalidOperationException` | Cannot serialize `X` because the source generator has no access to the member `Y` of `Z`, which has a `[BonMember]` attribute. | `CreateAsync` found a serialized member in another project that the generated code [cannot access](defining-types.md#members-without-access). Make the member public, or make it internal and use `[InternalsVisibleTo]`. |
-| `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [layout file](layout-file.md). |
+| `InvalidOperationException` | The source generator did not find the class `X`. | The class passed to `CreateAsync` or `Create` does not have `[BonSerializerContext]`, or the generator did not run. |
+| `InvalidOperationException` | Cannot serialize `X` because the source generator has no access to the member `Y` of `Z`, which has a `[BonMember]` attribute. | While creating the serializer, Bon found a serialized member in another project that the generated code [cannot access](defining-types.md#members-without-access). Make the member public, or make it internal and use `[InternalsVisibleTo]`. |
+| `InvalidOperationException` | No layout with ID `n` found. | The message was written with a layout that this serializer does not know. Call `await serializer.LoadLatestLayoutsAsync()`, and check that you use the right [layout file](layout-file.md). A serializer [without a layout file](self-contained-messages.md) can only read messages that contain the layouts. |
 | `InvalidOperationException` | This layout file is read only. | A [`FileSystemLayoutFile`](layout-file.md#filesystemlayoutfile) with `readOnly: true` was asked to add layouts. The file does not contain all the types in your context. |
 | `InvalidOperationException` | The layout file has decreased in size. | The [layout file](layout-file.md) was replaced by a smaller one. Restore the latest version. |
 | `InvalidOperationException` | Dictionary was modified. / Set was modified. | The collection changed while it was being serialized, for example because of another thread. |
@@ -64,10 +64,15 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | n bytes were not read. | The `byte[]` or `ReadOnlyMemory<byte>` contains more than one message, or trailing data. If the message is only a part of an array, pass only that part: `bytes.AsMemory(start, length)` to `Deserialize`, or the copy `bytes[start..end]` to `BonToJson`. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
-| `DeserializationFailedException` | Unknown layout ID n. | The layout file is corrupt: a layout refers to a layout that is not in the file. |
+| `DeserializationFailedException` | Unknown layout ID n. | The layout file or a [self-contained message](self-contained-messages.md) is corrupt: it refers to a layout that it does not contain. |
+| `DeserializationFailedException` | Layout n has no members. / The members of layout n are not in ascending order. / The members of a union must be records. / Layout n starts a chain of more than 10 records that each only contain the next one. | A [self-contained message](self-contained-messages.md) is corrupt or malicious. |
 | `DeserializationFailedException` | Unknown union ID n. | The data is corrupt: the layout of the interface or abstract class does not contain this ID. |
 | `DeserializationFailedException` | Invalid element count. / Invalid string length. / Invalid decimal. | The data is corrupt. |
 | `DeserializationFailedException` | A dictionary key is null. | The key type of the dictionary was changed into an [incompatible type](evolving-types.md), a `(K, V)?[]` that contains `null` is read as a dictionary, or the data is corrupt. |
+| `DeserializationFailedException` | The header is too long. | The layouts in a [self-contained message](self-contained-messages.md) take up more than 1 MB. The data is corrupt or malicious. |
+| `InvalidOperationException` | The layouts are too long to include in the message. | The types that the message can contain have so many members that their layouts take up more than 1 MB. Use a [layout file](layout-file.md). |
+| `InvalidOperationException` | The message can contain a chain of more than 10 structs that each only contain the next one. A class that is written as an interface or abstract class counts too. | A [self-contained message](self-contained-messages.md) cannot contain such a chain. Remove some of the structs, or use a [layout file](layout-file.md). |
+| `DeserializationFailedException` | A member of a layout is null. | The `layouts` in the JSON passed to `JsonToBon` are invalid. |
 | `DeserializationFailedException` | The schema is nested too deeply. | The header contains more than 100 arrays or tuples inside each other. The data is corrupt or malicious. |
 | `DeserializationFailedException` | The data is nested too deeply. | A value of a recursive type, such as a linked list, is nested so deeply that reading it would overflow the stack. |
 | `InvalidOperationException` | The value is nested too deeply. Perhaps it refers to itself? | You serialized an object that contains itself (directly or via other objects), or a very deep structure. Bon does not support references, so store for example an ID instead. |
@@ -88,7 +93,7 @@ You still have to do the following yourself:
 - **Limit the size of a message** before you pass it to Bon.
 - **Be careful with sets and dictionaries.** A sender can choose elements or keys that all have the same hash code, for example numbers or `Guid`s. Reading them then takes time that grows with the square of their number, so a message of a few megabytes can keep a processor busy for minutes. Limiting the size of a message limits this. For messages from an untrusted source you can also use a `List<T>` or an array instead.
 - **Catch all exceptions**, not only `DeserializationFailedException`. Invalid data can also result in for example an `EndOfStreamException` or an `InvalidOperationException`.
-- **Be careful with messages that have many different headers.** For every new combination of header and target type Bon creates a deserializer and keeps it in memory for as long as the serializer lives. A sender that keeps inventing headers makes the memory usage grow, by around 3 kB for a header of 35 bytes. If anyone can send you messages, limit the number of messages per sender or recreate the serializer periodically.
+- **Be careful with messages that have many different headers.** For every new combination of header and target type Bon creates a deserializer and keeps it in memory for as long as the serializer lives. A sender that keeps inventing headers makes the memory usage grow, by around 3 kB for a header of 35 bytes. The layouts in a [self-contained message](self-contained-messages.md) are part of the header. If anyone can send you messages, limit the number of messages per sender or recreate the serializer periodically.
 - **Validate the result.** Data that does not fit your type becomes `default` without an exception, see [Evolving your types](evolving-types.md#changing-the-type-of-a-member).
 
 ## Inspecting messages
@@ -109,6 +114,12 @@ byte[] copy = serializer.JsonToBon(json);   // and back
 The copy contains the same values, but not always the same bytes: a `float?` is written back as a `double?`, because the JSON does not tell them apart. If you then read it as a `string`, you get `"3.700000047683716"` instead of `"3.7"`.
 
 A `char` is written as its character code: `'A'` is `65`. A JSON string cannot represent half of a surrogate pair, so a string would not keep every `char`. A date or time is written as its number of ticks, and a `DateOnly` as its day number. A `Guid` is written as text.
+
+The JSON of a [self-contained message](self-contained-messages.md) also contains the layouts, and `JsonToBon` then writes a self-contained message again. The first layout has ID 1:
+
+```cs
+// {"body":[42],"schema":{"SchemaType":"NullableRecord","LayoutId":1},"layouts":[[{"Id":1,"Schema":{"SchemaType":"Int"}}]]}
+```
 
 Layouts that the serializer does not know throw an exception. Call `LoadLatestLayoutsAsync` first if the message comes from another application.
 

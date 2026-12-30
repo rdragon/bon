@@ -4,7 +4,7 @@
     public enum SchemaType
     {
         /// <summary>
-        /// A non-nullable struct.
+        /// A non-nullable struct, or an implementation of an interface or abstract class.
         /// </summary>
         Record = 1,
 

@@ -6,6 +6,28 @@
 [BonObject] public readonly record struct HoldsNullableHouse([property: BonMember(1)] House? House);
 [BonObject] public readonly record struct HoldsInt([property: BonMember(1)] int Int);
 
+// The number is the length of the chain of structs that each only contain the next one.
+[BonObject] public readonly record struct Chain1([property: BonMember(1)] int Value);
+[BonObject] public readonly record struct Chain2([property: BonMember(1)] Chain1 Next);
+[BonObject] public readonly record struct Chain3([property: BonMember(1)] Chain2 Next);
+[BonObject] public readonly record struct Chain4([property: BonMember(1)] Chain3 Next);
+[BonObject] public readonly record struct Chain5([property: BonMember(1)] Chain4 Next);
+[BonObject] public readonly record struct Chain6([property: BonMember(1)] Chain5 Next);
+[BonObject] public readonly record struct Chain7([property: BonMember(1)] Chain6 Next);
+[BonObject] public readonly record struct Chain8([property: BonMember(1)] Chain7 Next);
+[BonObject] public readonly record struct Chain9([property: BonMember(1)] Chain8 Next);
+[BonObject] public readonly record struct Chain10([property: BonMember(1)] Chain9 Next) : IChain10;
+[BonObject] public readonly record struct Chain11([property: BonMember(1)] Chain10 Next);
+
+// These take up a byte themselves, so they do not belong to the chain.
+[BonObject] public sealed record class HoldsChain10([property: BonMember(1)] Chain10 Chain) : IHoldsChain10;
+[BonObject, BonDerivedType(1, typeof(Chain10))] public interface IChain10;
+
+// The class belongs to the chain if it is written as this interface.
+[BonObject, BonDerivedType(1, typeof(HoldsChain10))] public interface IHoldsChain10;
+
+[BonObject] public sealed record class HoldsChain11([property: BonMember(1)] Chain11 Chain);
+
 /// <summary>
 /// Has all types that always take up the same number of bytes, and a few other types in between.
 /// </summary>

@@ -73,13 +73,13 @@ While the serializer is created, three classes keep track of the schemas and lay
 4. **Link every generated custom schema to a layout.** Either an existing layout from the layout file, or a new one. See [groups of layouts](#groups-of-layouts). The schema receives the ID of that layout, see [temporary layout IDs](#temporary-layout-ids).
 5. **Save the new layouts.** If step 4 created any new layouts, `LayoutFileConnection.TrySaveAsync` appends them to the layout file, but only if the entity tag has not changed since step 2. `BonSerializer.FoundNewLayouts` is true if there was something to save.
 
-After this, `CreateAsync` registers the native writers and readers and the generated ones, see [how serialization works](serialization-internals.md#where-writers-come-from).
+After this, `CreateAsync` registers the native writers and readers and the generated ones, see [how serialization works](serialization-internals.md#where-writers-come-from). `BonSerializer.Create`, which does not need a layout file, [does almost the same](self-contained-messages.md#creating-the-serializer).
 
 ### Reading layouts
 
 `LayoutReader` reads layouts from the layout file, but also the schema in a message header. A layout lists its members, and each member has a schema that can refer to other layouts by ID. Layouts can refer to each other, and a layout can refer to itself. A layout can also refer to a layout that comes later in the layout file. Therefore:
 
-- A schema that refers to a layout is created without members and remembered. When the whole layout file has been read, all remembered schemas receive the members of their layouts. If a layout does not exist, `Unknown layout ID n.` is thrown. (Reading a message header is different: all layouts that it refers to must already be known, otherwise `No layout with ID n found.` is thrown.)
+- A schema that refers to a layout is created without members and remembered. When the whole layout file has been read, all remembered schemas receive the members of their layouts. If a layout does not exist, `Unknown layout ID n.` is thrown. The header of a [self-contained message](self-contained-messages.md) contains its own layouts and is read in the same way. (Any other message header is different: all layouts that it refers to must already be known, otherwise `No layout with ID n found.` is thrown.)
 - The layouts that are read are not added to the `LayoutStore` until all of them have been read. A layout file that turns out to be corrupt leaves the store untouched, and other threads never see layouts that are later discarded.
 - The IDs must be 1, 2, 3, ... in order. The timestamp of a batch is read and ignored.
 
@@ -120,7 +120,7 @@ The layouts from the layout file already have their real IDs, because the IDs ar
 - The real IDs are positive. `OnSchemaLoaded` throws if a generated schema does not have a negative ID.
 - Step 4 first divides all schemas and layouts into [groups](#groups-of-layouts), and only then writes the real IDs into the schemas. The groups are found by following the IDs, so the IDs must not change while that happens.
 
-After step 4 no negative IDs are left.
+After step 4 no generated schema has a negative ID anymore. Negative IDs are also used for the layouts of [self-contained messages](self-contained-messages.md#negative-layout-ids).
 
 ## Groups of layouts
 

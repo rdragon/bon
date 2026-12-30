@@ -46,7 +46,7 @@ partial class BonSerializer
     public string DescribeSchema(byte[] message, bool fullSchema = true)
     {
         var reader = new BonReader(message);
-        return DescribeSchema(ReadSchema(reader), fullSchema);
+        return DescribeSchema(ReadSchema(reader, out _), fullSchema);
     }
 
     private static string DescribeSchema(Schema schema, bool fullSchema)
@@ -73,7 +73,7 @@ partial class BonSerializer
     public string DescribeHeader(byte[] message, bool multiLineFormatting = false)
     {
         var reader = new BonReader(message);
-        var schema = ReadSchema(reader);
+        var schema = ReadSchema(reader, out _);
         var schemaBytes = message[..^(int)reader.RemainingCount!];
         var builder = new StringBuilder();
         builder.AppendLine("Header");
@@ -101,7 +101,7 @@ partial class BonSerializer
     public string DescribeBody(byte[] message)
     {
         var reader = new BonReader(message);
-        ReadSchema(reader);
+        ReadSchema(reader, out _);
         var body = message[^(int)reader.RemainingCount!..];
         var builder = new StringBuilder();
         builder.AppendLine("Body");

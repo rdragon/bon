@@ -22,6 +22,10 @@ The generated readers contain two optimizations:
 - If a type has multiple members in a row that always take up the same number of bytes (such as `int`, `bool`, `double` and `DateTime`, but not `string` or `int?`), then `BonReader.Take` returns the bytes of all of them at once.
 - For every struct there is also a method of type `ReadElements<T>`, which fills an array or list. It writes every struct directly to its place in the array. Returning a struct from a method is slow right after its members have been set, because the processor has to wait for all of them before it can copy the struct.
 
+## Self-contained messages
+
+A self-contained message contains the layouts itself. Its deserializer is cached by the bytes of the header, and the layouts get negative IDs. See [Self-contained messages](self-contained-messages.md#reading-a-message).
+
 ## Creating a deserializer
 
 `CreateDeserializer<T>` first gets the schema of the target type from the `SchemaStore`. This throws an `InvalidOperationException` if Bon does not support the target type, for example `SortedDictionary<,>`. Then it asks a series of specialized deserializers in a fixed order. The first one that can handle the pair wins:
@@ -63,7 +67,7 @@ At the end the reader calls `OnDeserialized`, if the type has one.
 
 The reader parameters are factories (`Func<Delegate>`) and not readers, because schemas can be recursive: a type can contain itself. The generated reader calls the factories the first time it runs, when the deserializer for the record itself is already in the store.
 
-`RecordDeserializer` walks the source members and target members side by side. Both are sorted by ID. When several source members must be skipped in a row, it combines their skippers into a single delegate.
+`RecordDeserializer` walks the source members and target members side by side. Both are sorted by ID. When several source members must be skipped in a row, it combines their skippers into a single delegate. `SkipperStore` keeps one skipper per record or union schema, so a schema that is referred to many times, or that refers to itself, does not get a new skipper each time.
 
 `RecordDeserializer.IsCompatible` decides whether a source member has a compatible type, by comparing the kinds of the two schemas: native, array, two-element tuple, three-element tuple, record or union. A dictionary also needs an array of two-element tuples. A `Guid` can only be read from a `Guid`, a `string` or an array of bytes, and only be read as a `Guid`, a `string` or a collection. The check does not create the deserializer of the member, because schemas can be recursive.
 

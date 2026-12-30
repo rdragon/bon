@@ -5,6 +5,13 @@ internal sealed class SkipperStore
     private const byte NULL = NativeSerializer.NULL;
 
     /// <summary>
+    /// The skippers of all records and unions that have been skipped.
+    /// Every reference to a layout uses the same skipper. Otherwise a small message that contains the layouts itself could take up
+    /// gigabytes, because it can refer thousands of times to a layout with thousands of members.
+    /// </summary>
+    private readonly ConcurrentDictionary<Schema, Action<BonInput>> _customSkippers = new();
+
+    /// <summary>
     /// Returns a method that reads binary data formatted according to the schema and throws away the result.
     /// </summary>
     public Action<BonInput> GetSkipper(Schema schema)
@@ -13,7 +20,8 @@ internal sealed class SkipperStore
         {
             { IsArray: true } => GetArraySkipper(schema),
             { IsNative: true } => GetNativeSkipper(schema.SchemaType),
-            { IsUnion: true } => GetUnionSkipper(schema),
+            { IsUnion: true } => _customSkippers.GetOrAdd(schema, GetUnionSkipper),
+            { IsRecord: true } => _customSkippers.GetOrAdd(schema, GetRecordLikeSkipper),
             _ => GetRecordLikeSkipper(schema),
         };
     }

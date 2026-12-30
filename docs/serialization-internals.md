@@ -8,7 +8,7 @@ Serialization is a lot simpler than deserialization. There is only one schema in
 
 `BonSerializer.Serialize<T>` uses a `BonWriter`, which collects the bytes in a buffer. It does three things:
 
-1. It gets the `MessageFormat<T>` from the `MessageFormatStore`. This contains the bytes of the header, and the writer of `T`: a delegate of type `Action<BonWriter, T>`. The first time that a `T` is serialized or deserialized, the header is created from the schema of `T`, which comes from the `SchemaStore`. The writer comes from the `WriterStore`.
+1. It gets the `MessageFormat<T>` from the `MessageFormatStore`. This contains the bytes of the header, and the writer of `T`: a delegate of type `Action<BonWriter, T>`. The first time that a `T` is serialized or deserialized, the header is created from the schema of `T`, which comes from the `SchemaStore`. A serializer [without a layout file](self-contained-messages.md) includes the layouts in the header. The writer comes from the `WriterStore`.
 2. It writes the **header**.
 3. It calls the writer, which writes the **body**.
 

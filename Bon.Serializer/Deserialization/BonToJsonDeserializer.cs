@@ -68,12 +68,16 @@ internal static class BonToJsonDeserializer
             }
         }
 
-        var valueSchemas = schema.GetValueSchemas();
+        // Nothing is allocated for members that have not been read yet. Otherwise a small message with a recursive record that has
+        // thousands of members could take up hundreds of megabytes.
+        var array = new JsonArray();
 
-        // The suggestion is to write this constructor call as [with(...)], which is harder to read.
-#pragma warning disable IDE0028, IDE0305
-        return new JsonArray(valueSchemas.Select(valueSchema => Deserialize(reader, valueSchema)).ToArray());
-#pragma warning restore IDE0028, IDE0305
+        foreach (var valueSchema in schema.GetValueSchemas())
+        {
+            array.Add(Deserialize(reader, valueSchema));
+        }
+
+        return array;
     }
 
     private static JsonArray? DeserializeUnion(BonReader reader, Schema schema)
@@ -85,7 +89,7 @@ internal static class BonToJsonDeserializer
             return null;
         }
 
-        var recordSchema = schema.Members.FirstOrDefault(member => member.Id == id).Schema ??
+        var recordSchema = schema.FindMemberSchema(id) ??
             throw new DeserializationFailedException($"Unknown union ID {id}.");
 
         var contents = DeserializeRecordLike(reader, recordSchema);
