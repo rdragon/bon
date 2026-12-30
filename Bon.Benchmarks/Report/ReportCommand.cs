@@ -14,6 +14,13 @@ internal static class ReportCommand
 {
     public const int DefaultRoundCount = 10;
 
+    /// <summary>
+    /// With few rounds the real median is too often outside the range of <see cref="Statistics.GetRange"/>. In a simulation the chance
+    /// of that is 25% for 3 rounds, 13% for 7 rounds, and 4% to 9% for 8 to 16 rounds. It does not decrease steadily: for 5 and 6 rounds
+    /// it is only 6%, but a lower limit would also allow 7 rounds.
+    /// </summary>
+    private const int MinRoundCountForRange = 8;
+
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public static async Task Run(int roundCount)
@@ -133,14 +140,16 @@ internal static class ReportCommand
     private static OperationResult Combine(OperationRound[] rounds)
     {
         var ratios = rounds.Select(round => round.MessagePackNanoseconds / round.BonNanoseconds).ToArray();
-        var (low, high) = Statistics.GetRange(random => random.GetItems(ratios, ratios.Length).Median());
+        (double Low, double High)? range = ratios.Length < MinRoundCountForRange
+            ? null
+            : Statistics.GetRange(random => random.GetItems(ratios, ratios.Length).Median());
 
         return new(
             rounds.Select(round => round.BonNanoseconds).Median(),
             rounds.Select(round => round.MessagePackNanoseconds).Median(),
             ratios.Median(),
-            low,
-            high,
+            range?.Low,
+            range?.High,
             (long)rounds.Select(round => (double)round.BonBytes).Median(),
             (long)rounds.Select(round => (double)round.MessagePackBytes).Median());
     }
@@ -182,9 +191,9 @@ internal sealed record ScenarioResult(
     string Group, string Name, string Description, int BonSize, int MessagePackSize, OperationResult? Write, OperationResult Read);
 
 /// <param name="Ratio">How many times as fast Bon is as MessagePack.</param>
-/// <param name="Low">The lower bound of the 95% confidence interval of the ratio.</param>
-/// <param name="High">The upper bound of the 95% confidence interval of the ratio.</param>
+/// <param name="Low">The lower bound of the 95% confidence interval of the ratio. Null if there are too few rounds.</param>
+/// <param name="High">The upper bound of the 95% confidence interval of the ratio. Null if there are too few rounds.</param>
 internal sealed record OperationResult(
-    double BonNanoseconds, double MessagePackNanoseconds, double Ratio, double Low, double High, long BonBytes, long MessagePackBytes);
+    double BonNanoseconds, double MessagePackNanoseconds, double Ratio, double? Low, double? High, long BonBytes, long MessagePackBytes);
 
 internal sealed record StartupResult(double BonMilliseconds, double MessagePackMilliseconds, long LayoutFileSize);

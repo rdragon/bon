@@ -84,8 +84,8 @@
   <p class="muted" id="tiles-note"></p>
 
   <h2>Time</h2>
-  <p>How many times as fast Bon is as MessagePack. A bar to the right means that Bon is faster, a bar to the left that MessagePack is
-    faster. The thin line is the 95% range of the measurement.</p>
+  <p>How many times as fast Bon is as MessagePack. A bar to the right means that Bon was faster in the measurements, a bar to
+    the left that MessagePack was faster. <span id="range-text"></span></p>
   <div class="card"><h3>Serialize</h3><p class="sub">From an object to a <code>byte[]</code>, unless the name says otherwise</p><div id="write"></div></div>
   <div class="card"><h3>Deserialize</h3><p class="sub">From a <code>byte[]</code> to an object, unless the name says otherwise</p><div id="read"></div></div>
 
@@ -112,7 +112,7 @@
   <div class="card"><h3>Time until the first <code>Order</code> has been serialized and deserialized</h3><p class="sub">Milliseconds, in a new process</p><div id="startup"></div></div>
 
   <h2>All results</h2>
-  <p>The faster or smaller one is bold. If the difference in time is smaller than the measurement can tell, neither is bold.</p>
+  <p id="table-text"></p>
   <div class="card scroll"><table id="table"></table></div>
 
   <h2>How this is measured</h2>
@@ -125,6 +125,9 @@ const report = {"environment":{"date":"2026-12-28 23:05","bonCommit":"e6cfc58","
 const { environment, scenarios, scaling, startup } = report;
 const optimizedGroup = "MessagePack with DotNetOptimized";
 const main = scenarios.filter(s => s.group !== optimizedGroup);
+const hasRange = scenarios[0].read.low !== null;
+const isBonFaster = operation => hasRange && operation.low > 1;
+const isMessagePackFaster = operation => hasRange && operation.high < 1;
 const svgNamespace = "http://www.w3.org/2000/svg";
 
 const byId = id => document.getElementById(id);
@@ -147,6 +150,8 @@ const formatRatio = ratio => `${ratio.toFixed(ratio < 9.95 ? 2 : 1)}×`;
 const speedWords = { wins: "is faster", times: ratio => `is ${ratio} as fast`, equal: "Equally fast" };
 const sizeWords = { wins: "is smaller", times: ratio => `is ${ratio} as small`, equal: "Equal" };
 const memoryWords = { wins: "allocates less", times: ratio => `allocates ${ratio} as little`, equal: "Equal" };
+
+const tooFewRounds = "Too few rounds to tell which one is better";
 
 /** Describes a ratio by the side that wins, so that the number is always at least one. */
 function describe(ratio, words) {
@@ -206,7 +211,7 @@ function barPath(from, to, y, height) {
 
 /**
  * Shows a ratio per scenario on a logarithmic scale, so that twice as fast and twice as slow are equally far from the center.
- * @param getItem Returns { ratio, low, high, bon, messagePack } or null.
+ * @param getItem Returns { ratio, low, high, bon, messagePack } or null. The low and high are null if the range is unknown, and missing if the ratio is exact.
  */
 function ratioChart(id, scenarios, words, getItem) {
   const items = scenarios.map(scenario => ({ scenario, ...getItem(scenario) })).filter(item => item.ratio);
@@ -220,7 +225,7 @@ function ratioChart(id, scenarios, words, getItem) {
   // The room on both sides of the scale is for the value of the longest bars.
   const x = ratio => left + 50 + (Math.log2(ratio) - min) / (max - min) * (width - left - right - 50);
 
-  addLegend(byId(id), [
+  addLegend(byId(id), items.some(item => item.low === null) ? [["--neutral", tooFewRounds]] : [
     ["--bon", `Bon ${words.wins}`],
     ["--mp", `MessagePack ${words.wins}`],
     ...(items.some(item => item.low) ? [["--neutral", "No clear difference"]] : []),
@@ -239,7 +244,7 @@ function ratioChart(id, scenarios, words, getItem) {
     element(svg, "text", { x: 0, y: y - 9, class: "group" }, group);
     for (const item of items.filter(item => item.scenario.group === group)) {
       const { ratio, low, high, bon, messagePack } = item;
-      const isClear = low ? low > 1 || high < 1 : Math.abs(ratio - 1) >= 0.005;
+      const isClear = low === undefined ? Math.abs(ratio - 1) >= 0.005 : low !== null && (low > 1 || high < 1);
       const color = !isClear ? "--neutral" : ratio > 1 ? "--bon" : "--mp";
       const middle = y + rowHeight / 2;
       const hit = element(svg, "rect", { class: "hit", x: 0, y, width, height: rowHeight, rx: 4 });
@@ -252,10 +257,10 @@ function ratioChart(id, scenarios, words, getItem) {
       const value = formatRatio(ratio >= 1 ? ratio : 1 / ratio);
       element(svg, "text", { x: end, y: middle + 4, "text-anchor": ratio >= 1 ? "start" : "end", class: "value", "pointer-events": "none" }, value);
       const summary = describe(ratio, words);
-      addTooltip(hit, `${item.scenario.name}: ${summary}. Bon ${bon}, MessagePack ${messagePack}.`, () => [
+      addTooltip(hit, `${item.scenario.name}: ${summary}. Bon ${bon}, MessagePack ${messagePack}.${low === null ? ` ${tooFewRounds}.` : ""}`, () => [
         item.scenario.name,
         [["--bon", bon, "Bon"], ["--mp", messagePack, "MessagePack"]],
-        [summary, ...(low ? [`95% range of the ratio: ${low.toFixed(2)} – ${high.toFixed(2)}`] : []), item.scenario.description],
+        [summary, ...(low ? [`95% range of the ratio: ${low.toFixed(2)} – ${high.toFixed(2)}`] : low === null ? [tooFewRounds] : []), item.scenario.description],
       ]);
       y += rowHeight;
     }
@@ -337,17 +342,21 @@ function addTile(label, value, note) {
 }
 
 const operations = name => main.map(s => s[name]).filter(o => o);
-const countWins = name => `faster in ${operations(name).filter(o => o.low > 1).length} of ${operations(name).length} scenarios, slower in ${operations(name).filter(o => o.high < 1).length}`;
+const countWins = name => hasRange ? `; faster in ${operations(name).filter(isBonFaster).length} of ${operations(name).length} scenarios, slower in ${operations(name).filter(isMessagePackFaster).length}` : "";
 const meanSize = geometricMean(main.map(s => s.bonSize / s.messagePackSize));
 const meanReadBytes = geometricMean(main.map(s => s.read.bonBytes / s.read.messagePackBytes));
 const formatPercentage = (ratio, more, less) => `${Math.abs(100 * (ratio - 1)).toFixed(0)}% ${ratio > 1 ? more : less}`;
 
-addTile("Serialize", formatRatio(geometricMean(operations("write").map(o => o.ratio))), `as fast as MessagePack; ${countWins("write")}`);
-addTile("Deserialize", formatRatio(geometricMean(operations("read").map(o => o.ratio))), `as fast as MessagePack; ${countWins("read")}`);
+addTile("Serialize", formatRatio(geometricMean(operations("write").map(o => o.ratio))), `as fast as MessagePack${countWins("write")}`);
+addTile("Deserialize", formatRatio(geometricMean(operations("read").map(o => o.ratio))), `as fast as MessagePack${countWins("read")}`);
 addTile("Message size", formatPercentage(meanSize, "larger", "smaller"), `than MessagePack; smaller in ${main.filter(s => s.bonSize < s.messagePackSize).length} of ${main.length} scenarios`);
 addTile("Allocated by deserializing", formatPercentage(meanReadBytes, "more", "less"), "than MessagePack, including the resulting objects");
 byId("tiles-note").textContent =
   "Bon compared with MessagePack, as the geometric mean of all scenarios with the default options of MessagePack. Every scenario counts equally, so these numbers depend on the choice of scenarios. Look at the scenarios that resemble your own data.";
+
+byId("range-text").textContent = hasRange
+  ? "The thin line is the 95% range of the measurement."
+  : "This report has too few rounds to tell which differences are real, so the bars for the time are gray.";
 
 for (const operation of ["write", "read"]) {
   ratioChart(operation, scenarios, speedWords, s => s[operation] && {
@@ -377,6 +386,10 @@ startupChart();
 byId("startup-text").textContent =
   "The runtime still has to load and compile the code, and Bon also has to load the layout file and register all types. Bon registers all types of the benchmark project, also those that are not used.";
 
+byId("table-text").textContent = hasRange
+  ? "The faster or smaller one is bold. If the difference in time is smaller than the measurement can tell, neither is bold."
+  : "The smaller one is bold. The times are never bold, because this report has too few rounds to tell which differences are real.";
+
 function addTable() {
   const table = byId("table");
   const head = element(element(table, "thead"), "tr");
@@ -399,7 +412,7 @@ function addTable() {
     const addBytes = (bon, messagePack) => add(bon, messagePack, value => value.toLocaleString("en-US"), bon < messagePack, messagePack < bon);
 
     for (const operation of [s.write, s.read]) {
-      if (operation) add(operation.bonNanoseconds, operation.messagePackNanoseconds, formatTime, operation.low > 1, operation.high < 1);
+      if (operation) add(operation.bonNanoseconds, operation.messagePackNanoseconds, formatTime, isBonFaster(operation), isMessagePackFaster(operation));
       else add("", "", value => value);
     }
     addBytes(s.bonSize, s.messagePackSize);
@@ -413,8 +426,11 @@ addTable();
 for (const text of [
   `The measurements are done in ${environment.roundCount} separate processes, because the speed of the same code can differ by 10% between two processes. In every process Bon and MessagePack alternate, so a change in the speed of the machine affects both. Only the fast cores of the processor are used.`,
   "All code is warmed up first, so the times are those of the final code of the JIT compiler. All scenarios are warmed up together, like in an application that uses many types.",
-  "The ratio is the median of the ratios of all processes. The 95% range is based on how much that median changes if random processes are used (bootstrapping).",
-  "A few scenarios can be outside their range by accident. Trust a small difference only if another report shows it as well.",
+  "The ratio is the median of the ratios of all processes.",
+  ...(hasRange ? [
+    "The 95% range is based on how much that median changes if random processes are used (bootstrapping).",
+    "A few scenarios can be outside their range by accident. Trust a small difference only if another report shows it as well.",
+  ] : []),
   "MessagePack is used with integer keys, which is its fastest and most compact format, and with its source generator. The scenarios use its default options, which write a Guid and a decimal as text that other languages can read. Bon can only be read by .NET, so the last group uses the options with the .NET formats of MessagePack (DotNetOptimized).",
   "MessagePack protects dictionaries against keys that are chosen to have the same hash code, also with the default options. This makes reading a dictionary slower. Bon has no such protection.",
   "The same values are used over and over. The processor can learn the pattern of a collection of about 1,000 elements, for example which numbers are null. With values that are different every time, both serializers can be slower, but not necessarily by the same amount.",

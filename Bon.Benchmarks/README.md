@@ -18,7 +18,7 @@ This compares the working copy, including uncommitted changes, with `HEAD`. Add 
 dotnet run -c Release -- report
 ```
 
-This creates [docs/performance.html](../docs/performance.html), a report with graphs of the time, the message size and the allocated memory of Bon and [MessagePack](https://github.com/Cysharp/MessagePack-CSharp). Open it in a browser. It takes about two minutes. Add a number to use fewer or more rounds than ten, for example `report 3` for a quick look.
+This creates [docs/performance.html](../docs/performance.html), a report with graphs of the time, the message size and the allocated memory of Bon and [MessagePack](https://github.com/Cysharp/MessagePack-CSharp). Open it in a browser. It takes about two minutes. Add a number to use fewer or more rounds than ten, for example `report 3` for a quick look. With fewer than eight rounds the report does not show which differences in time are real.
 
 - The report uses the working copy, including uncommitted changes. Run the command again after a change to update the report.
 - To see the effect of a small change on Bon itself, use `compare`. It is more precise, because it alternates between the two versions of Bon.
