@@ -2,7 +2,7 @@
 
 This page describes how a serializer gets its schemas and layouts, for people who work on Bon itself. You do not need it to use Bon. The code is in [`Bon.Serializer/Schemas`](../Bon.Serializer/Schemas). For what the layout file is from a user's point of view, see [the layout file](layout-file.md). For the bytes, see [the BON format](format.md#the-layout-file).
 
-Everything on this page happens inside `BonSerializer.CreateAsync`, before the first value is serialized. [`SchemaLoader`](../Bon.Serializer/Schemas/SchemaLoader.cs) does the work.
+Most of what this page describes happens inside `BonSerializer.CreateAsync`, before the first value is serialized. [`SchemaLoader`](../Bon.Serializer/Schemas/SchemaLoader.cs) does that work. Two things happen later: reading the schema in a message header, and [loading new layouts while running](#loading-new-layouts-while-running).
 
 ## Schemas, layouts and the stores
 
