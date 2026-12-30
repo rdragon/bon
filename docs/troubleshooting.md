@@ -136,8 +136,6 @@ Console.WriteLine(serializer.DescribeSchema(bytes));
 // class Record_1(
 //     int Member_1
 // );
-//
-// Record_1?
 ```
 
 - `DescribeHeader(bytes, multiLineFormatting: true)` spreads the schema over multiple lines.
