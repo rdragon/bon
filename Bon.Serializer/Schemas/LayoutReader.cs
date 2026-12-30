@@ -1,7 +1,7 @@
 ﻿namespace Bon.Serializer.Schemas;
 
 /// <summary>
-/// This is a struct, so that nothing has to be allocated for the schema of a message.
+/// This is a struct, so that no reader has to be allocated for every message.
 /// </summary>
 internal struct LayoutReader(LayoutStore layoutStore, BonReader reader)
 {

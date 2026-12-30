@@ -25,8 +25,9 @@ internal sealed class LayoutStore
     /// </summary>
     public void AddLayouts(IReadOnlyList<Layout> layouts)
     {
-        _layouts = [.. _layouts, .. layouts];
+        // The schemas come first, so that other threads can read messages with every layout that is included in the count.
         _schemas = [.. _schemas, .. layouts.Select(CreateSchemas)];
+        _layouts = [.. _layouts, .. layouts];
     }
 
     private static Schema[] CreateSchemas(Layout layout) =>
