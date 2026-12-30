@@ -79,6 +79,11 @@ public sealed class BonWriter : IDisposable
     /// After an exception the thread keeps the stream and the buffer, however large, until it writes its next message.
     /// Accepted, because this is rare and only costs memory. Calling this method in a finally block would prevent it, but makes
     /// writing an array of 1000 integers about 10% slower. That would be better if writing large messages often fails.
+    ///
+    /// If a message was written while writing this message, then the thread keeps the writer of that message instead of this one.
+    /// The buffer of this writer is then garbage collected instead of returned to the pool, unless it is too large to keep.
+    /// Accepted, because this is rare and only costs an allocation of at most 64 KB per message. Preventing it would require an
+    /// extra check for every message.
     /// </remarks>
     internal static void Return(BonWriter writer)
     {

@@ -10,8 +10,9 @@ namespace Bon.Serializer.Serialization;
 /// This class is much faster than <see cref="BinaryReader"/> because it reads the values directly from a buffer, instead of
 /// calling a stream for every value.
 /// 
-/// A byte array or <see cref="MemoryStream"/> is used directly as the buffer. Other streams are read in blocks. If such a stream
-/// supports seeking then more can be read than needed, and <see cref="ReturnUnreadBytes"/> corrects the position afterwards.
+/// A byte array is used directly as the buffer, and so is the buffer of a <see cref="MemoryStream"/> if it is accessible.
+/// Other streams, including classes that derive from <see cref="MemoryStream"/>, are read in blocks. If such a stream supports
+/// seeking then more can be read than needed, and <see cref="ReturnUnreadBytes"/> corrects the position afterwards.
 /// If not, then never more is read than needed.
 /// </summary>
 public sealed class BonReader

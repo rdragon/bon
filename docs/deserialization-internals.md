@@ -6,7 +6,7 @@ This page describes the internals of the deserializer, for people who work on Bo
 
 A deserializer is a delegate of type `Read<T>`. It reads binary data written with a **source schema** and returns a value of a **target type** `T`. The source schema comes from the header of the message. The target type is the type you pass to `Deserialize<T>`.
 
-Most messages have the schema that the target type currently has. `Deserialize<T>` therefore first checks if the message starts with the header that `Serialize<T>` writes. If so, the schema does not have to be read, and the deserializer comes from the `MessageFormat<T>` that is also used for [serialization](serialization-internals.md#what-serializet-does). This makes a difference for small messages. For all other messages the header is read and the deserializer comes from the store.
+Most messages have the schema that the target type currently has. `Deserialize<T>` therefore first checks if the message starts with the header that `Serialize<T>` writes. If so, the schema does not have to be read, and the deserializer comes from the `MessageFormat<T>` that is also used for [serialization](serialization-internals.md#what-serializet-does). This makes a difference for small messages. For all other messages the header is read and the deserializer comes from the store. That also happens if the header is not in the buffer of the `BonReader` yet. This is the case for every stream, except for a `MemoryStream` with an accessible buffer. The buffer of `new MemoryStream(bytes)` is not accessible. Classes that derive from `MemoryStream` are treated like any other stream.
 
 Every thread keeps one `BonReader` for the next message, like it keeps a `BonWriter`.
 

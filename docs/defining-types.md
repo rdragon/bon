@@ -171,7 +171,7 @@ class Order
 
 An enum is serialized as its underlying type. Names are not stored, so renaming members is safe, but the numeric values are what count.
 
-An enum that is used as a member of a `[BonObject]` type is picked up automatically, and can then also be serialized on its own. Any other enum must be marked `[BonObject]`, or be listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. The latter also works for enums that you do not own, for example `[BonIncludeType(typeof(DayOfWeek))]`. Otherwise `serializer.Serialize(DayOfWeek.Friday)` throws an `InvalidOperationException` saying that no writer could be constructed.
+An enum that is used as a member of a `[BonObject]` type is picked up automatically, and can then also be serialized on its own. Any other enum must be marked `[BonObject]`, or be listed in a [`[BonIncludeType]`](#including-other-types-bonincludetype) attribute on the context. The latter also works for enums that you do not own, for example `[BonIncludeType(typeof(DayOfWeek))]`. Otherwise `serializer.Serialize(DayOfWeek.Friday)` throws an `InvalidOperationException` saying that no schema was found.
 
 ## Generic types
 
