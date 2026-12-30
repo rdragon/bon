@@ -59,7 +59,7 @@ While the serializer is created, three classes keep track of the schemas and lay
 
 | Class | Contents |
 | --- | --- |
-| `LayoutStore` | All known layouts, in an array. The layout with ID `n` is at index `n - 1`. IDs must be added consecutively. Also contains the schemas that can refer to each layout, so that reading a message header does not create them again. |
+| `LayoutStore` | All known layouts, in an array. The layout with ID `n` is at index `n - 1`. IDs must be added consecutively. For each layout it also contains a record, nullable record and union schema, so that reading the schema at the start of a message does not have to create them. |
 | `LayoutFileConnection` | The connection to the `ILayoutFile`: the entity tag of the data that was loaded, and the number of bytes that were read. |
 | `SchemaStore` | One schema per type, used when serializing. It is only filled from the native types and the source generation context. Schemas read from the layout file or from a message are never added here, because there is no type information in them. |
 
