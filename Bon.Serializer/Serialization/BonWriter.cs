@@ -12,7 +12,7 @@ namespace Bon.Serializer.Serialization;
 /// a stream for every value.
 /// 
 /// If there is a stream, then the buffer is written to the stream when it is full and when <see cref="Flush"/> is called.
-/// Without a stream the buffer contains the complete message, see <see cref="ToArray"/>.
+/// Without a stream the buffer contains the complete message, see <see cref="ToArray"/> and <see cref="CopyTo"/>.
 /// </summary>
 public sealed class BonWriter : IDisposable
 {
@@ -122,6 +122,16 @@ public sealed class BonWriter : IDisposable
         _buffer.AsSpan(0, _count).CopyTo(bytes);
 
         return bytes;
+    }
+
+    /// <summary>
+    /// Copies everything that was written to the buffer writer. Can only be used if there is no stream.
+    /// </summary>
+    internal void CopyTo(IBufferWriter<byte> bufferWriter)
+    {
+        // Using GetSpan(_count) would be faster for a new ArrayBufferWriter, because its array is then enlarged only once.
+        // But it would force a PipeWriter to provide one large block for a large message, instead of its normal small blocks.
+        bufferWriter.Write(_buffer.AsSpan(0, _count));
     }
 
     /// <summary>

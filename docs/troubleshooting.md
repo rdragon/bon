@@ -61,7 +61,7 @@ The source generator reports problems with your types as compiler errors with an
 | `InvalidOperationException` | The layout file has decreased in size. | The [layout file](layout-file.md) was replaced by a smaller one. Restore the latest version. |
 | `InvalidOperationException` | Dictionary was modified. / Set was modified. | The collection changed while it was being serialized, for example because of another thread. |
 | `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the layout file lost the race against other writers. Retry. |
-| `DeserializationFailedException` | n bytes were not read. | The `byte[]` contains more than one message, or trailing data. |
+| `DeserializationFailedException` | n bytes were not read. | The `byte[]` or `ReadOnlyMemory<byte>` contains more than one message, or trailing data. If the message is only a part of an array, pass only that part: `bytes.AsMemory(start, length)` to `Deserialize`, or the copy `bytes[start..end]` to `BonToJson`. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
 | `DeserializationFailedException` | Unknown layout ID n. | The layout file is corrupt: a layout refers to a layout that is not in the file. |
@@ -80,7 +80,7 @@ When data cannot be converted to the type you asked for (see [Evolving your type
 
 Messages that come from an untrusted source, such as a public endpoint, can be corrupt on purpose. Bon protects the process against the following:
 
-- **Large element counts.** A collection cannot claim more elements than there are bytes left, and neither can a string claim more bytes. This check needs a stream that supports seeking, so prefer a `byte[]` or a `MemoryStream`.
+- **Large element counts.** A collection cannot claim more elements than there are bytes left, and neither can a string claim more bytes. This check needs a stream that supports seeking, so prefer a `byte[]`, a `ReadOnlyMemory<byte>` or a `MemoryStream`.
 - **Deep nesting.** Arrays and tuples in the header can be nested at most 100 levels deep. Values of recursive types can be nested as deep as the stack allows, usually thousands of levels. Beyond that you get an exception instead of a stack overflow, which would terminate the process.
 
 You still have to do the following yourself:

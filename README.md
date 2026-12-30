@@ -40,6 +40,8 @@ A fast and compact binary serializer for C#.
    Console.WriteLine(person?.Age); // 42
    ```
 
+   You can also use a `Stream`, write to an `IBufferWriter<byte>` such as a `PipeWriter`, or read from a `ReadOnlyMemory<byte>` if the message is a part of a larger array.
+
    Create the serializer once and reuse it. It is the only part that is asynchronous, because it loads the layout file.
 
 This example is available as the [Bon.Example](https://github.com/rdragon/bon/tree/main/Bon.Example) project. After running it you will find a small file named `layouts` in the working directory. That is the layout file, explained next.

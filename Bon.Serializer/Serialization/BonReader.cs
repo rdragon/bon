@@ -10,7 +10,8 @@ namespace Bon.Serializer.Serialization;
 /// This class is much faster than <see cref="BinaryReader"/> because it reads the values directly from a buffer, instead of
 /// calling a stream for every value.
 /// 
-/// A byte array is used directly as the buffer, and so is the buffer of a <see cref="MemoryStream"/> if it is accessible.
+/// A byte array is used directly as the buffer, and so are the array behind a <see cref="ReadOnlyMemory{T}"/> and the buffer of
+/// a <see cref="MemoryStream"/> if they are accessible.
 /// Other streams, including classes that derive from <see cref="MemoryStream"/>, are read in blocks. If such a stream supports
 /// seeking then more can be read than needed, and <see cref="ReturnUnreadBytes"/> corrects the position afterwards.
 /// If not, then never more is read than needed.
@@ -39,7 +40,7 @@ public sealed class BonReader
     private bool _isRented;
 
     /// <summary>
-    /// Null if the message is a byte array.
+    /// Null if the message is a byte array or a <see cref="ReadOnlyMemory{T}"/>.
     /// </summary>
     private Stream? _stream;
     private bool _canSeek;
@@ -68,6 +69,15 @@ public sealed class BonReader
     /// The same as <see cref="BonWriter.Rent"/>, but for reading.
     /// </summary>
     internal static BonReader Rent(byte[] bytes)
+    {
+        var reader = RentNow();
+        reader.Initialize(bytes);
+
+        return reader;
+    }
+
+    /// <inheritdoc cref="Rent(byte[])"/>
+    internal static BonReader Rent(ReadOnlyMemory<byte> bytes)
     {
         var reader = RentNow();
         reader.Initialize(bytes);
@@ -117,6 +127,21 @@ public sealed class BonReader
         _buffer = bytes;
         _position = 0;
         _end = bytes.Length;
+    }
+
+    private void Initialize(ReadOnlyMemory<byte> bytes)
+    {
+        if (!MemoryMarshal.TryGetArray(bytes, out var segment))
+        {
+            // For example native memory.
+            segment = bytes.ToArray();
+        }
+
+        _stream = null;
+        _canSeek = true;
+        _buffer = segment.Array!;
+        _position = segment.Offset;
+        _end = segment.Offset + segment.Count;
     }
 
     private void Initialize(Stream stream)

@@ -15,6 +15,19 @@ partial class BonSerializer
     }
 
     /// <summary>
+    /// Deserializes a value from a block of memory, for example a part of a byte array.
+    /// The bytes are not copied first, unless the memory does not belong to an array.
+    /// </summary>
+    public T? Deserialize<T>(ReadOnlyMemory<byte> bytes)
+    {
+        var reader = BonReader.Rent(bytes);
+        var result = Deserialize<T>(reader);
+        RequireEnd(reader);
+        BonReader.Return(reader);
+        return result;
+    }
+
+    /// <summary>
     /// Deserializes a value from a stream.
     /// </summary>
     public T? Deserialize<T>(Stream stream)

@@ -18,8 +18,8 @@ Some details:
 - Nothing is inspected before writing. The value is walked once.
 - `BonWriter` is faster than `BinaryWriter` because it does not call the stream for every value. It writes its buffer (4096 bytes, or more if an earlier message needed more) to the stream when the buffer is full and at the end of the message, so a large message does not have to fit in memory. The buffer is borrowed from the `ArrayPool`.
 - Every thread keeps one `BonWriter` with its buffer for the next message (`BonWriter.Rent` and `Return`), because creating them takes about as long as writing a small object. A buffer of more than 64 KB is not kept.
-- If an exception is thrown while writing, a part of the message can already have been written to the stream.
-- The `byte[]` overload of `Serialize` uses a `BonWriter` without a stream. Its buffer grows until it contains the complete message.
+- If serializing the value fails, a part of the message can already have been written to the stream. The other overloads do not have this problem, because they return or copy the message at the end. If an `IBufferWriter<byte>` itself throws during that copy, a part of the message can be left in it.
+- The `byte[]` overload of `Serialize` uses a `BonWriter` without a stream. Its buffer grows until it contains the complete message. The `IBufferWriter<byte>` overload does the same, and then copies the message to the buffer writer.
 - The schema of `T` is found in `SchemaStore.GetOrAddSchema`. The schemas of `[BonObject]` types (and their layout IDs) are registered when the serializer is created, from the generated `LoadSchemas` method. Schemas of arrays, dictionaries and tuples are built from the schemas of their elements the first time they are needed. A dictionary gets the schema of an array of two-element tuples, which is how it is written. If no schema can be found, an `InvalidOperationException` suggests a missing `[BonObject]`. See [the layout file](layout-file.md) for how layout IDs come to exist.
 
 ### Top-level numbers
