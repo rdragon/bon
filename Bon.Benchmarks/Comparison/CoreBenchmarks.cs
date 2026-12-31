@@ -14,7 +14,8 @@ public class CoreBenchmarks
     private const int N = 1000;
 
     private readonly Random _random = new(1);
-    private readonly MemoryStream _output = new();
+    private readonly MemoryStream[] _outputs = CreateOutputs();
+    private int _outputIndex;
     private BonSerializer _serializer = null!;
     private Person _person = null!;
     private int[] _ints = null!;
@@ -168,10 +169,31 @@ public class CoreBenchmarks
 
     private Stream Write<T>(T value)
     {
-        _output.Position = 0;
-        _serializer.Serialize(_output, value);
+        var output = _outputs[_outputIndex++ % _outputs.Length];
+        output.Position = 0;
+        _serializer.Serialize(output, value);
 
-        return _output;
+        return output;
+    }
+
+    /// <summary>
+    /// Copying the buffer of the writer to the output is faster if the addresses of both are equal modulo 32. That makes
+    /// <see cref="WriteInts"/> about 10% faster. Whether they are equal depends on everything that was allocated before, so an unrelated
+    /// change can make a difference in all processes of one version. Therefore the benchmarks alternate between outputs with all
+    /// possible positions modulo 32. An array always starts at a multiple of 8, so exactly one of the four outputs matches the buffer.
+    /// That is only certain for a message that fits in the buffer, such as that of <see cref="WriteInts"/>. The next blocks of a larger
+    /// message can start at any position, but there the copying takes too little of the time to matter.
+    /// The positions modulo 4096 are almost the same for all outputs. That is fine, because they hardly affect the time.
+    /// </summary>
+    private static MemoryStream[] CreateOutputs()
+    {
+        const int Count = 4;
+        const int Size = 1 << 17;
+
+        // The positions relative to each other are only fixed inside a single array.
+        var bytes = new byte[Count * (Size + 8)];
+
+        return [.. Enumerable.Range(0, Count).Select(i => new MemoryStream(bytes, i * (Size + 8), Size))];
     }
 
     private MemoryStream Serialize<T>(T value)
