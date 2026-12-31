@@ -81,6 +81,10 @@ internal sealed class SelfContainedSchema
     /// So a nullable record or a union that contains the first record does not belong to the chain.
     /// </summary>
     /// <param name="customSchemas">All custom schemas inside a schema and its layouts.</param>
+    // A record with several members that contains itself, without a nullable record in between, is not rejected here. Reading it takes a few
+    // milliseconds and then fails, because the data is nested too deeply. Accepted, because the error is clear, and a message with deeply
+    // nested data takes just as long.
+    //
     // The members of a union are records, also if they are classes. So a class around a chain of the maximum length is rejected if it is
     // written as an interface, but not if it is written as itself. Accepted, because no real type has such a chain and the error is clear.
     public static Schema? FindLongChain(IEnumerable<Schema> customSchemas) =>

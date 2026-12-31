@@ -57,6 +57,12 @@ public sealed class BonReader
     private int _end;
 
     /// <summary>
+    /// The number of elements that the collections that are read from now on can have together, see <see cref="TryClaimElements"/>.
+    /// Negative if no collection has been read yet.
+    /// </summary>
+    private long _unclaimedCount = -1;
+
+    /// <summary>
     /// The largest number of elements that a bucket of a set or dictionary may have, see <see cref="CollisionLimiter"/>.
     /// </summary>
     internal int MaxCollisions { get; set; } = int.MaxValue;
@@ -132,6 +138,7 @@ public sealed class BonReader
         _buffer = bytes;
         _position = 0;
         _end = bytes.Length;
+        _unclaimedCount = -1;
     }
 
     private void Initialize(ReadOnlyMemory<byte> bytes)
@@ -147,12 +154,14 @@ public sealed class BonReader
         _buffer = segment.Array!;
         _position = segment.Offset;
         _end = segment.Offset + segment.Count;
+        _unclaimedCount = -1;
     }
 
     private void Initialize(Stream stream)
     {
         _stream = stream;
         _canSeek = stream.CanSeek;
+        _unclaimedCount = -1;
 
         // A derived class could have other contents than its buffer.
         if (stream.GetType() == typeof(MemoryStream) && stream.Position < stream.Length && ((MemoryStream)stream).TryGetBuffer(out var segment))
@@ -184,6 +193,29 @@ public sealed class BonReader
     /// Returns false if there are certainly fewer than <paramref name="count"/> bytes left.
     /// </summary>
     public bool CanRead(long count) => count <= BufferedCount || !(RemainingCount < count);
+
+    /// <summary>
+    /// Called before a collection is read. Returns false if the message certainly does not contain that many elements.
+    /// Every element, also one inside another element, starts at its own byte. So all collections in a message together never have more
+    /// elements than there are bytes after the first count.
+    /// </summary>
+    // It is not enough to compare each count with the number of remaining bytes. If a type contains a collection of itself, then every level
+    // could claim all remaining bytes, and a message of 1 MB could allocate gigabytes.
+    internal bool TryClaimElements(int count)
+    {
+        if (_unclaimedCount < 0)
+        {
+            _unclaimedCount = RemainingCount ?? long.MaxValue;
+        }
+
+        if (count > _unclaimedCount)
+        {
+            return false;
+        }
+
+        _unclaimedCount -= count;
+        return true;
+    }
 
     /// <summary>
     /// Moves the position of the stream to the first byte that was not read by this reader.

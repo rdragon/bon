@@ -157,18 +157,21 @@ public static class NativeSerializer
     /// </summary>
     public static Guid? ReadNullableGuid(BonReader reader)
     {
-        if (IntSerializer.ReadCount(reader) is not int count)
+        if (IntSerializer.Read(reader) is not int count)
         {
             return null;
         }
 
-        if (count != 16)
+        // The count does not have to be checked, because nothing is allocated and Take checks whether there are enough bytes.
+        if (count == 16)
         {
-            reader.Skip(count);
-            return null;
+            return new Guid(reader.Take(16));
         }
 
-        return new Guid(reader.Take(16));
+        IntSerializer.CheckCount(reader, count);
+        reader.Skip(count);
+
+        return null;
     }
 
     /// <summary>

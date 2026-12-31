@@ -78,7 +78,7 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | The data is nested too deeply. | A value of a recursive type, such as a linked list, is nested so deeply that reading it would overflow the stack. |
 | `InvalidOperationException` | The value is nested too deeply. Perhaps it refers to itself? | You serialized an object that contains itself (directly or via other objects), or a very deep structure. Bon does not support references, so store for example an ID instead. |
 | `InvalidOperationException` | The JSON is nested too deeply. | The `JsonObject` passed to `JsonToBon` is nested so deeply that converting it would overflow the stack. |
-| `EndOfStreamException` | | The message is truncated, or a collection claims more elements than there are bytes left. |
+| `EndOfStreamException` | | The message is truncated, or the data is corrupt: the collections in the message together claim more elements than there are bytes. |
 
 When data cannot be converted to the type you asked for (see [Evolving your types](evolving-types.md#changing-the-type-of-a-member)), you do not get an exception. You get `default`, which is `null` or `0`. A member with an incompatible type keeps the default that you declared. If `Deserialize<T>` returns something unexpected, look at the header of the message as described below.
 
@@ -86,16 +86,23 @@ When data cannot be converted to the type you asked for (see [Evolving your type
 
 Messages that come from an untrusted source, such as a public endpoint, can be corrupt on purpose. Bon protects the process against the following:
 
-- **Large element counts.** A collection cannot claim more elements than there are bytes left, and neither can a string claim more bytes. This check needs a stream that supports seeking, so prefer a `byte[]`, a `ReadOnlyMemory<byte>` or a `MemoryStream`.
-- **Deep nesting.** Arrays and tuples in the header can be nested at most 100 levels deep. Values of recursive types can be nested as deep as the stack allows, usually thousands of levels. Beyond that you get an exception instead of a stack overflow, which would terminate the process.
+- **Large element counts.** The collections in a message together cannot have more elements than there are bytes, and a string cannot claim more bytes than there are left. This check needs a stream that supports seeking, so prefer a `byte[]`, a `ReadOnlyMemory<byte>` or a `MemoryStream`.
+- **Deep nesting.** Arrays and tuples in the header can be nested at most 100 levels deep. Values of recursive types can be nested as deep as the stack allows, usually thousands of levels. Beyond that you get an exception instead of a stack overflow, which would terminate the process. Rejecting such a message takes about 3 milliseconds, also if the message is only 10 bytes long.
 
 You still have to do the following yourself:
 
-- **Limit the size of a message** before you pass it to Bon.
+- **Limit the size of a message** before you pass it to Bon. The result can take up much more memory than the message, because a single byte in the message can become an object. In a [self-contained message](self-contained-messages.md) it can even become 10 objects inside each other, if your type can contain itself. So 1 MB can become 10 million objects, which is 1 GB if each of them takes up 100 bytes. Collections that your own constructors and initializers create come on top of that. For a message of 1 MB, `BonToJson` needs up to about 1.7 GB, and the `Describe` methods up to about 3 GB.
+- **Be careful with your own recursive code.** Bon stops before the stack is full, but the result can still be thousands of levels deep if a type can contain itself. A method of your own that follows these levels, such as an `Equals`, `GetHashCode` or `ToString`, can then cause a stack overflow, which terminates the process. The methods that C# generates for a `record` are recursive as well. Bon itself calls `GetHashCode` and `Equals` for the elements of a set and the keys of a dictionary. Check the depth with a loop first, or do not use recursive types in these messages.
 - **Limit collisions in sets and dictionaries.** A sender can choose elements or keys that all end up in the same bucket of the hash table, for example numbers, `Guid`s or structs that contain them. Reading them then takes time that grows with the square of their number: 100,000 `long`s (800 KB) can take 10 seconds. To prevent this, set the option [`MaxCollisions`](#limiting-collisions).
 - **Catch all exceptions**, not only `DeserializationFailedException`. Invalid data can also result in for example an `EndOfStreamException` or an `InvalidOperationException`.
 - **Be careful with messages that have many different headers.** For every new combination of header and target type Bon creates a deserializer and keeps it in memory for as long as the serializer lives. A sender that keeps inventing headers makes the memory usage grow, by around 3 kB for a header of 35 bytes. The layouts in a [self-contained message](self-contained-messages.md) are part of the header. If anyone can send you messages, limit the number of messages per sender or recreate the serializer periodically.
-- **Validate the result.** Data that does not fit your type becomes `default` without an exception, see [Evolving your types](evolving-types.md#changing-the-type-of-a-member).
+- **Protect the layout file.** Bon trusts its contents, so only your own applications should be able to change it. Whoever can change it can make messages unreadable or let them be read with wrong values.
+- **Limit how often you load the layouts again** if you do that after an unknown layout ID. A sender can put any ID in a message, and `LoadLatestLayoutsAsync` contacts the storage every time.
+- **Validate the result.** The compiler and your constructors do not protect you here:
+  - Data that does not fit your type becomes `default` without an exception, see [Evolving your types](evolving-types.md#changing-the-type-of-a-member).
+  - A member that cannot be `null` according to its type, such as a `string`, can still be `null`. A `required` member can be missing.
+  - An enum can have a number that does not belong to any of its names, and a `float` or `double` can be `NaN` or infinite.
+  - The setters and constructors of your types are called with these values.
 
 ### Limiting collisions
 

@@ -1,7 +1,8 @@
 namespace Bon.Serializer.Test.BonSerialization;
 
 /// <summary>
-/// An element count that is larger than the number of remaining bytes (or negative) is rejected before anything is allocated.
+/// A negative element count is rejected before anything is allocated, and so is a count that gives the collections in a message together
+/// more elements than there are bytes.
 /// A too large count fails with an <see cref="EndOfStreamException"/>, like any other truncated data. A negative count fails
 /// with a <see cref="DeserializationFailedException"/>.
 /// </summary>
@@ -40,11 +41,61 @@ public sealed class InvalidCountTest : BonSerializerTestBase
         RequireFailureWithoutAllocation<List<long>>(bytes, Count);
     }
 
-    private void RequireFailureWithoutAllocation<T>(byte[] bytes, int maxAllocatedBytes)
+    private void RequireFailureWithoutAllocation<T>(byte[] bytes, int maxAllocatedBytes) =>
+        RequireFailureWithoutAllocation(() => BonSerializer.Deserialize<T>(bytes), maxAllocatedBytes);
+
+    private static EndOfStreamException RequireFailureWithoutAllocation(Func<object?> action, int maxAllocatedBytes)
     {
         var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        Assert.Throws<EndOfStreamException>(() => BonSerializer.Deserialize<T>(bytes));
+        var exception = Assert.Throws<EndOfStreamException>(action);
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore, 0, maxAllocatedBytes);
+
+        return exception;
+    }
+
+    /// <summary>
+    /// Every array claims almost all remaining bytes, and is the first element of the array before it. Without a limit for all arrays
+    /// together this would allocate 8 bytes per claimed element for every level, so 800 MB.
+    /// </summary>
+    [Fact]
+    public void NestedCountsAreAddedUp()
+    {
+        const int Length = 1_000_000;
+        const int Depth = 100;
+
+        using var writer = new BonWriter();
+        writer.Write(BonSerializer.Serialize<NestedArrays?>(null)[..^1]);
+
+        for (var i = 0; i < Depth; i++)
+        {
+            writer.Write(NOT_NULL);
+            IntSerializer.Write(writer, Length - 10 * Depth);
+        }
+
+        byte[] bytes = [.. writer.ToArray(), .. Enumerable.Repeat(NULL, Length)];
+
+        RequireRejectedCount(() => BonSerializer.Deserialize<NestedArrays>(bytes));
+        RequireRejectedCount(() => BonSerializer.Deserialize<int>(bytes));
+
+        // The same for a stream that is read in blocks.
+        using var stream = new BufferedStream(new MemoryStream(bytes));
+        RequireRejectedCount(() => BonSerializer.Deserialize<NestedArrays>(stream));
+
+        // Without the limit the data is truncated, which gives the same type of exception but another message.
+        static void RequireRejectedCount(Func<object?> action) =>
+            Assert.StartsWith("There are not enough bytes for a collection", RequireFailureWithoutAllocation(action, 10 * Length).Message);
+    }
+
+    /// <summary>
+    /// The arrays have exactly as many elements as there are bytes after the first count.
+    /// </summary>
+    [Fact]
+    public void NestedArraysWithoutOtherBytesAreAccepted()
+    {
+        byte[][] value = [[], [], []];
+
+        Assert.Equal(value, BonSerializer.Deserialize<byte[][]>(Serialize(value)));
+        Assert.Equal(value, BonSerializer.Deserialize<byte[][]>(new BufferedStream(new MemoryStream(Serialize(value)))));
     }
 
     [Fact]
@@ -123,4 +174,10 @@ public sealed class InvalidCountTest : BonSerializerTestBase
     /// </summary>
     private byte[] WithCount(byte[] bytesWithEmptyCollection, int count) =>
         [.. bytesWithEmptyCollection[..^1], .. GetCompactIntBytes(count)];
+}
+
+[BonObject]
+public sealed class NestedArrays
+{
+    [BonMember(1)] public NestedArrays?[]? Children { get; set; }
 }
