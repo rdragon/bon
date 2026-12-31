@@ -138,7 +138,7 @@ Example: a `Cat` with `Age = 3` serialized as `IAnimal` where `Cat` has ID 1: `0
 An array starts with the number of elements as a variable-width integer (`FF` if the array is `null`), followed by the elements.
 
 - All collection types (`T[]`, `List<T>`, `IEnumerable<T>`, ...) have the same format.
-- A `byte[]` is an array of `Byte`. A `Guid` has its own schema type, but its body is that of a `byte[]` with 16 elements. With the option `writeGuidAsByteArray` of `CreateAsync` the schema is also that of a `byte[]`.
+- A `byte[]` is an array of `Byte`. A `Guid` has its own schema type, but its body is that of a `byte[]` with 16 elements. With the option `WriteGuidAsByteArray` the schema is also that of a `byte[]`.
 - A dictionary is an array of `Tuple2` with the key and the value.
 
 Example: `new Dictionary<int, int> { [1] = 2 }` is `13 14 09 09` (header) + `01` (count) + `01 00 00 00 02 00 00 00` (body).

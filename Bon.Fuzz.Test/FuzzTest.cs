@@ -87,10 +87,10 @@ public sealed class FuzzTest
         (string Name, BonSerializer Serializer, BonSerializer? Reader)[] serializers =
         [
             ("with a layout file", await BonSerializer.CreateAsync(context, new InMemoryLayoutFile()), null),
-            ("with Guids as byte arrays", await BonSerializer.CreateAsync(context, new InMemoryLayoutFile(), writeGuidAsByteArray: true), null),
+            ("with Guids as byte arrays", await BonSerializer.CreateAsync(context, new InMemoryLayoutFile(), new() { WriteGuidAsByteArray = true }), null),
             // The reader has another layout file, so it can only use the layouts in the message.
             // It also has a limit that random values do not exceed, because larger sets and dictionaries are then read by other code.
-            ("self-contained", BonSerializer.Create(context), await BonSerializer.CreateAsync(context, new InMemoryLayoutFile(), maxCollisions: 20)),
+            ("self-contained", BonSerializer.Create(context), await BonSerializer.CreateAsync(context, new InMemoryLayoutFile(), new() { MaxCollisions = 20 })),
         ];
 
         // The serializers are also used by multiple threads at the same time.

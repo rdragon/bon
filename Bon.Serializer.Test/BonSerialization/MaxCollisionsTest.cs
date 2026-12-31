@@ -1,14 +1,14 @@
 namespace Bon.Serializer.Test.BonSerialization;
 
 /// <summary>
-/// Tests the option maxCollisions, which limits how many elements can end up in the same bucket of a set or dictionary.
+/// Tests the option <see cref="BonSerializerOptions.MaxCollisions"/>, which limits how many elements can end up in the same bucket of a set or dictionary.
 /// </summary>
 public sealed class MaxCollisionsTest
 {
     private const int Max = 10;
 
     private readonly BonSerializer _unlimited = BonSerializer.Create(new TestBonSerializerContext());
-    private readonly BonSerializer _limited = BonSerializer.Create(new TestBonSerializerContext(), Max);
+    private readonly BonSerializer _limited = BonSerializer.Create(new TestBonSerializerContext(), new() { MaxCollisions = Max });
 
     // The members have a generated reader. A set or dictionary that is read from another collection type uses the runtime code.
 
@@ -67,7 +67,7 @@ public sealed class MaxCollisionsTest
     [Fact]
     public async Task SerializerWithLayoutFileHasTheSameOption()
     {
-        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new InMemoryLayoutFile(), maxCollisions: Max);
+        var serializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), new InMemoryLayoutFile(), new() { MaxCollisions = Max });
         var bytes = serializer.Serialize(Longs(Max + 1));
 
         Assert.Throws<DeserializationFailedException>(() => serializer.Deserialize<HashSet<long>>(bytes));
@@ -80,10 +80,9 @@ public sealed class MaxCollisionsTest
     [InlineData(-1)]
     public void LimitMustBePositive(int maxCollisions)
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(
-            () => BonSerializer.Create(new TestBonSerializerContext(), maxCollisions));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new BonSerializerOptions { MaxCollisions = maxCollisions });
 
-        Assert.Equal("maxCollisions", exception.ParamName);
+        Assert.Equal("MaxCollisions", exception.ParamName);
     }
 
     private void Check<T>(Func<int, T> createValue, Func<T, int> getCount) => Check<T, T>(createValue, getCount);

@@ -37,7 +37,7 @@ public sealed partial class BonSerializer
         SchemaStore schemaStore,
         bool foundNewLayouts,
         bool selfContained,
-        int? maxCollisions)
+        BonSerializerOptions options)
     {
         _layoutStore = layoutStore;
         _writerStore = writerStore;
@@ -45,7 +45,7 @@ public sealed partial class BonSerializer
         _deserializerStore = deserializerStore;
         _schemaStore = schemaStore;
         _messageFormatStore = new(schemaStore, selfContained);
-        _maxCollisions = maxCollisions ?? int.MaxValue;
+        _maxCollisions = options.MaxCollisions ?? int.MaxValue;
         FoundNewLayouts = foundNewLayouts;
     }
 
@@ -57,18 +57,11 @@ public sealed partial class BonSerializer
     /// <param name="bonSerializerContext">
     /// The context that contains information about the types that can be serialized and deserialized.
     /// </param>
-    /// <param name="maxCollisions">
-    /// The largest number of different elements of a set, or keys of a dictionary, that may end up in the same bucket of its hash table when
-    /// a message is deserialized. If there are more then a <see cref="DeserializationFailedException"/> is thrown.
-    /// Set this, for example to 100, if the messages come from an untrusted source. Otherwise a sender can choose elements that make reading
-    /// a set or dictionary extremely slow.
-    /// By default there is no limit, because valid elements with poor hash codes can also exceed it.
-    /// </param>
-    public static BonSerializer Create(IBonSerializerContext bonSerializerContext, int? maxCollisions = null)
+    /// <param name="options">The options. If null then every option has its default value.</param>
+    public static BonSerializer Create(IBonSerializerContext bonSerializerContext, BonSerializerOptions? options = null)
     {
         // This does not block, because all methods of the in-memory layout file return a completed task.
-        return CreateAsync(bonSerializerContext, new InMemoryLayoutFile(), writeGuidAsByteArray: false, selfContained: true, maxCollisions)
-            .GetAwaiter().GetResult();
+        return CreateAsync(bonSerializerContext, new InMemoryLayoutFile(), options ?? new(), selfContained: true).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -82,38 +75,19 @@ public sealed partial class BonSerializer
     /// <param name="layoutFile">
     /// The layout file that is used to keep track of the known layouts.
     /// </param>
-    /// <param name="writeGuidAsByteArray">
-    /// If true then a <see cref="Guid"/> is written with the schema of a byte array instead of its own schema type.
-    /// Set this to true as long as there are applications that use the same layout file or messages with a version of Bon that
-    /// does not know the schema type <see cref="SchemaType.Guid"/>.
-    /// Both formats can always be read, but a byte array cannot be read as a string.
-    /// </param>
-    /// <param name="maxCollisions">
-    /// The largest number of different elements of a set, or keys of a dictionary, that may end up in the same bucket of its hash table when
-    /// a message is deserialized. If there are more then a <see cref="DeserializationFailedException"/> is thrown.
-    /// Set this, for example to 100, if the messages come from an untrusted source. Otherwise a sender can choose elements that make reading
-    /// a set or dictionary extremely slow.
-    /// By default there is no limit, because valid elements with poor hash codes can also exceed it.
-    /// </param>
+    /// <param name="options">The options. If null then every option has its default value.</param>
     public static Task<BonSerializer> CreateAsync(
         IBonSerializerContext bonSerializerContext,
         ILayoutFile layoutFile,
-        bool writeGuidAsByteArray = false,
-        int? maxCollisions = null) =>
-        CreateAsync(bonSerializerContext, layoutFile, writeGuidAsByteArray, selfContained: false, maxCollisions);
+        BonSerializerOptions? options = null) =>
+        CreateAsync(bonSerializerContext, layoutFile, options ?? new(), selfContained: false);
 
     private static async Task<BonSerializer> CreateAsync(
         IBonSerializerContext bonSerializerContext,
         ILayoutFile layoutFile,
-        bool writeGuidAsByteArray,
-        bool selfContained,
-        int? maxCollisions)
+        BonSerializerOptions options,
+        bool selfContained)
     {
-        if (maxCollisions is int value)
-        {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value, nameof(maxCollisions));
-        }
-
         LayoutStore layoutStore = new();
         LayoutFileConnection layoutFileConnection = new(layoutFile, layoutStore);
         SchemaStore schemaStore = new();
@@ -125,7 +99,7 @@ public sealed partial class BonSerializer
             layoutStore,
             schemaStore,
             bonSerializerContext.SourceGenerationContext,
-            writeGuidAsByteArray);
+            options.WriteGuidAsByteArray);
 
         var foundNewLayouts = await schemaLoader.RunAsync().ConfigureAwait(false);
         writerStore.AddNativeWriters();
@@ -148,7 +122,7 @@ public sealed partial class BonSerializer
             schemaStore,
             foundNewLayouts,
             selfContained,
-            maxCollisions);
+            options);
     }
 
     /// <summary>

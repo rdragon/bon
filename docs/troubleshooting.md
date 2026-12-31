@@ -69,7 +69,7 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | Unknown union ID n. | The data is corrupt: the layout of the interface or abstract class does not contain this ID. |
 | `DeserializationFailedException` | Invalid element count. / Invalid string length. / Invalid decimal. | The data is corrupt. |
 | `DeserializationFailedException` | A dictionary key is null. | The key type of the dictionary was changed into an [incompatible type](evolving-types.md), a `(K, V)?[]` that contains `null` is read as a dictionary, or the data is corrupt. |
-| `DeserializationFailedException` | More than n elements of a set or keys of a dictionary have colliding hash codes. | The message exceeds the limit that you set with [`maxCollisions`](#limiting-collisions). The data is malicious, or the type of the elements or keys has poor hash codes. |
+| `DeserializationFailedException` | More than n elements of a set or keys of a dictionary have colliding hash codes. | The message exceeds the limit that you set with [`MaxCollisions`](#limiting-collisions). The data is malicious, or the type of the elements or keys has poor hash codes. |
 | `DeserializationFailedException` | The header is too long. | The layouts in a [self-contained message](self-contained-messages.md) take up more than 1 MB. The data is corrupt or malicious. |
 | `InvalidOperationException` | The layouts are too long to include in the message. | The types that the message can contain have so many members that their layouts take up more than 1 MB. Use a [layout file](layout-file.md). |
 | `InvalidOperationException` | The message can contain a chain of more than 10 structs that each only contain the next one. A class that is written as an interface or abstract class counts too. | A [self-contained message](self-contained-messages.md) cannot contain such a chain. Remove some of the structs, or use a [layout file](layout-file.md). |
@@ -92,7 +92,7 @@ Messages that come from an untrusted source, such as a public endpoint, can be c
 You still have to do the following yourself:
 
 - **Limit the size of a message** before you pass it to Bon.
-- **Limit collisions in sets and dictionaries.** A sender can choose elements or keys that all end up in the same bucket of the hash table, for example numbers, `Guid`s or structs that contain them. Reading them then takes time that grows with the square of their number: 100,000 `long`s (800 KB) can take 10 seconds. To prevent this, set the option [`maxCollisions`](#limiting-collisions).
+- **Limit collisions in sets and dictionaries.** A sender can choose elements or keys that all end up in the same bucket of the hash table, for example numbers, `Guid`s or structs that contain them. Reading them then takes time that grows with the square of their number: 100,000 `long`s (800 KB) can take 10 seconds. To prevent this, set the option [`MaxCollisions`](#limiting-collisions).
 - **Catch all exceptions**, not only `DeserializationFailedException`. Invalid data can also result in for example an `EndOfStreamException` or an `InvalidOperationException`.
 - **Be careful with messages that have many different headers.** For every new combination of header and target type Bon creates a deserializer and keeps it in memory for as long as the serializer lives. A sender that keeps inventing headers makes the memory usage grow, by around 3 kB for a header of 35 bytes. The layouts in a [self-contained message](self-contained-messages.md) are part of the header. If anyone can send you messages, limit the number of messages per sender or recreate the serializer periodically.
 - **Validate the result.** Data that does not fit your type becomes `default` without an exception, see [Evolving your types](evolving-types.md#changing-the-type-of-a-member).
@@ -100,7 +100,7 @@ You still have to do the following yourself:
 ### Limiting collisions
 
 ```cs
-BonSerializer serializer = BonSerializer.Create(new BonSerializerContext(), maxCollisions: 100);
+BonSerializer serializer = BonSerializer.Create(new BonSerializerContext(), new() { MaxCollisions = 100 });
 ```
 
 `CreateAsync` has the same option. If more than this number of different elements or keys end up in the same bucket of a set or dictionary, `Deserialize` throws a `DeserializationFailedException`. This works for all types, also your own.

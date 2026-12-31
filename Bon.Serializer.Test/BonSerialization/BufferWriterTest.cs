@@ -7,7 +7,7 @@ public sealed class BufferWriterTest : BonSerializerTestBase
     [Fact] public void WriteInt() => Check(12345);
     [Fact] public void WriteClass() => Check(Dog);
     [Fact] public void WriteNull() => Check<string?>(null);
-    [Fact] public void WriteWithoutHeader() => Check(Dog, new BonSerializerOptions { IncludeHeader = false });
+    [Fact] public void WriteWithoutHeader() => Check(Dog, new WriteOptions { IncludeHeader = false });
 
     /// <summary>
     /// The messages are both smaller and larger than the buffers of the <see cref="BonWriter"/> and the buffer writer.
@@ -47,7 +47,7 @@ public sealed class BufferWriterTest : BonSerializerTestBase
         Assert.Equal(BonSerializer.Serialize(Dog), stream.ToArray());
     }
 
-    private void Check<T>(T value, BonSerializerOptions? options = null)
+    private void Check<T>(T value, WriteOptions? options = null)
     {
         var message = BonSerializer.Serialize(value, options);
         var bufferWriter = new ArrayBufferWriter<byte>();

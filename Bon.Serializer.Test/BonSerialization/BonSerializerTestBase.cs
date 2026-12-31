@@ -437,7 +437,7 @@ public class BonSerializerTestBase
     public static WithField WithField => new() { Int = Int };
     public static WithField DefaultWithField => new();
 
-    public SerializationResult Serialize<T>(T value, BonSerializerOptions? options = null)
+    internal SerializationResult Serialize<T>(T value, WriteOptions? options = null)
     {
         var stream = new MemoryStream();
         BonSerializer.Serialize(stream, value, options);
@@ -453,7 +453,7 @@ public class BonSerializerTestBase
     /// The distinction between fast and slow is that fast means the deserialize method already exists and for slow the
     /// deserialize method is created on the fly.
     /// </summary>
-    public void DeserializeSlow<T1, T2>(T1 source, T2 expected, BonSerializerOptions? serializationOptions = null) =>
+    internal void DeserializeSlow<T1, T2>(T1 source, T2 expected, WriteOptions? serializationOptions = null) =>
         Assert.Equal(expected, Serialize(source, serializationOptions).DeserializeSlow<T2>());
 
     /// <summary>
@@ -463,7 +463,7 @@ public class BonSerializerTestBase
     /// The distinction between fast and slow is that fast means the deserialize method already exists and for slow the
     /// deserialize method is created on the fly.
     /// </summary>
-    public void DeserializeFast<T1, T2>(T1 source, T2 expected, BonSerializerOptions? serializationOptions = null) =>
+    internal void DeserializeFast<T1, T2>(T1 source, T2 expected, WriteOptions? serializationOptions = null) =>
         Assert.Equal(expected, Serialize(source, serializationOptions).DeserializeFast<T2>());
 
     public ManualSerializer GetManualSerializer() => new(this);
@@ -490,7 +490,7 @@ public class BonSerializerTestBase
 
     public string DescribeSchema<T>() => BonSerializer.DescribeSchema<T>();
 
-    protected void RequireSameSerialization<T1, T2>(T1 expected, T2 actual, BonSerializerOptions? expectedValueOptions = null) =>
+    private protected void RequireSameSerialization<T1, T2>(T1 expected, T2 actual, WriteOptions? expectedValueOptions = null) =>
         Assert.Equal(Serialize(expected, expectedValueOptions), Serialize(actual));
 
     public static TwoInts CreateTwoInts(int int1, int int2) => new() { Int1 = int1, Int2 = int2 };
@@ -508,7 +508,7 @@ public class BonSerializerTestBase
     /// This value is used to get the serializer output a specific schema type, namely the schema type of the type that
     /// is serialized.
     /// </summary>
-    public static BonSerializerOptions ForbidSchemaTypeOptimization => new() { AllowSchemaTypeOptimization = false };
+    internal static WriteOptions ForbidSchemaTypeOptimization => new() { AllowSchemaTypeOptimization = false };
 
     public byte[] GetCompactIntBytes(int value) => [.. GetManualSerializer().WriteCompactInt(value)];
 }

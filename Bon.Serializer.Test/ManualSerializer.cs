@@ -163,17 +163,17 @@ public sealed class ManualSerializer(BonSerializerTestBase bonSerializerTestBase
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public void ShouldBeMessageFor<T>(T value, BonSerializerOptions? options = null) =>
+    internal void ShouldBeMessageFor<T>(T value, WriteOptions? options = null) =>
         Assert.Equal(this, _bonSerializerTestBase.Serialize(value, options));
 
-    public void ShouldBeBodyFor<T>(T value, BonSerializerOptions? options = null) =>
+    internal void ShouldBeBodyFor<T>(T value, WriteOptions? options = null) =>
         Assert.Equal(this, _bonSerializerTestBase.Serialize(value, RemoveHeader(options)));
 
-    private static BonSerializerOptions RemoveHeader(BonSerializerOptions? options)
+    private static WriteOptions RemoveHeader(WriteOptions? options)
     {
         if (options is null)
         {
-            return new BonSerializerOptions { IncludeHeader = false };
+            return new WriteOptions { IncludeHeader = false };
         }
         else
         {

@@ -24,6 +24,18 @@ public sealed class WriteGuidAsByteArrayTest : BonSerializerTestBase
     }
 
     [Fact]
+    public void SelfContainedMessagesHaveTheSameOption()
+    {
+        var serializer = BonSerializer.Create(new TestBonSerializerContext(), new() { WriteGuidAsByteArray = true });
+        var bytes = serializer.Serialize(new WithGuid(Value));
+
+        Assert.Equal(serializer.Serialize(Value.ToByteArray()), serializer.Serialize(Value));
+        Assert.DoesNotContain("Guid", serializer.DescribeSchema(bytes));
+        Assert.Equal(new WithGuid(Value), serializer.Deserialize<WithGuid>(bytes));
+        Assert.Equal(new WithGuid(Value), BonSerializer.Deserialize<WithGuid>(bytes));
+    }
+
+    [Fact]
     public async Task NoLayoutContainsGuid()
     {
         var serializer = await CreateAsync(new FakeLayoutFile(), true);
@@ -82,7 +94,7 @@ public sealed class WriteGuidAsByteArrayTest : BonSerializerTestBase
     }
 
     private static Task<BonSerializer> CreateAsync(FakeLayoutFile layoutFile, bool writeGuidAsByteArray) =>
-        BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile, writeGuidAsByteArray);
+        BonSerializer.CreateAsync(new TestBonSerializerContext(), layoutFile, new() { WriteGuidAsByteArray = writeGuidAsByteArray });
 
     private static bool ContainsGuid(Schema schema) =>
         schema.SchemaType == SchemaType.Guid || schema.SchemaArguments.Any(ContainsGuid);

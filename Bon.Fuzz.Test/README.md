@@ -40,10 +40,10 @@ Messages of version B are also read as version A. This tests the opposite change
 
 ### The checks
 
-Every value is written by three serializers: with a layout file, with `writeGuidAsByteArray`, and with self-contained messages. Several threads use them at the same time. For each message this is checked:
+Every value is written by three serializers: with a layout file, with `WriteGuidAsByteArray`, and with self-contained messages. Several threads use them at the same time. For each message this is checked:
 
 - It can be read as both versions from a `byte[]`, and as the other version from a stream that usually returns fewer bytes than were asked for.
-- A self-contained message can also be read by a serializer that has another layout file and the option `maxCollisions`.
+- A self-contained message can also be read by a serializer that has another layout file and the option `MaxCollisions`.
 - Writing to a stream and to an `IBufferWriter<byte>` gives the same bytes.
 - It can be read from the middle of a larger array.
 - Two messages after each other can be read from a `MemoryStream` and from slow streams with and without seeking, and no bytes are left.
