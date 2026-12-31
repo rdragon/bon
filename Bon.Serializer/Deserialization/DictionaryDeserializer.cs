@@ -36,6 +36,11 @@ internal sealed class DictionaryDeserializer(DeserializerStore deserializerStore
                 return null;
             }
 
+            if (CollisionLimiter.CanExceedLimit(input, count))
+            {
+                return CollisionLimiter.ReadDictionary(input, count, readEntry);
+            }
+
             var dictionary = new Dictionary<TKey, TValue>(count);
 
             for (var i = 0; i < count; i++)

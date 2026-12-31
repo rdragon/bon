@@ -56,6 +56,11 @@ public sealed class BonReader
     /// </summary>
     private int _end;
 
+    /// <summary>
+    /// The largest number of elements that a bucket of a set or dictionary may have, see <see cref="CollisionLimiter"/>.
+    /// </summary>
+    internal int MaxCollisions { get; set; } = int.MaxValue;
+
     private BonReader()
     {
     }

@@ -98,8 +98,14 @@ public sealed partial class Schema
     /// <summary>
     /// Returns the schema of the member of a union with the provided ID, or null if there is no such member.
     /// </summary>
+    internal Schema? FindMemberSchema(int id) => FindMemberIndex(id) is >= 0 and var index ? Members[index].Schema : null;
+
+    /// <summary>
+    /// Returns the index of the member of a union with the provided ID, or -1 if there is no such member.
+    /// </summary>
     // A binary search, because the members are ordered by ID and the sender of a message can choose how many there are.
-    internal Schema? FindMemberSchema(int id)
+    // A dictionary is not used, because the sender could choose IDs that all end up in the same bucket.
+    internal int FindMemberIndex(int id)
     {
         var low = 0;
         var high = Members.Count - 1;
@@ -111,7 +117,7 @@ public sealed partial class Schema
 
             if (member.Id == id)
             {
-                return member.Schema;
+                return middle;
             }
 
             if (member.Id < id)
@@ -124,7 +130,7 @@ public sealed partial class Schema
             }
         }
 
-        return null;
+        return -1;
     }
 
     public override bool Equals(object? obj) => obj is Schema schema && SchemaComparer.Equals(this, schema);

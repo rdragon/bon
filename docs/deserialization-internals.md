@@ -40,6 +40,8 @@ A self-contained message contains the layouts itself. Its deserializer is cached
 8. **`UnionDeserializer`**: interfaces and abstract classes. See [below](#unions).
 9. If none of these apply, the store returns a deserializer that skips the data and returns `default`. This is why a mismatch between the message and the target type almost never makes reading fail. The exception is a dictionary key that ends up `null` (see step 5). A record member with an incompatible type does not get this far, see [below](#records).
 
+With the option [`maxCollisions`](troubleshooting.md#limiting-collisions), the readers of sets and dictionaries (steps 4 and 5, and the generated ones) use `CollisionLimiter` for a collection with more elements than the limit. It computes the bucket of each new element or key in the same way as `HashSet<T>` and `Dictionary<,>` do, and throws if a bucket gets too large.
+
 Most of these use reflection once, to call a generic method with the element or member types. The delegates they return do not use reflection.
 
 ## Records

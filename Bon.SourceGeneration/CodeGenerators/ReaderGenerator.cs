@@ -222,6 +222,15 @@ namespace Bon.SourceGeneration.CodeGenerators
                 return;
             }
 
+            if (definition.ReadCollectionType == ReadCollectionType.HashSet)
+            {
+                method.Add("if (global::Bon.Serializer.Deserialization.CollisionLimiter.CanExceedLimit(input, count))");
+                method.Add("{");
+                method.Add($"return global::Bon.Serializer.Deserialization.CollisionLimiter.ReadSet<{definition.ElementDefinition.Type}>(input, count, static input => {Read(definition.ElementDefinition)});");
+                method.Add("}");
+                method.AddEmptyLine();
+            }
+
             method.Add($"var values = {definition.GetConstructor("count")};");
 
             if (IsNonNullableStruct(definition.ElementDefinition) && definition.ReadCollectionType != ReadCollectionType.HashSet)
@@ -269,6 +278,11 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add($"if (global::Bon.Serializer.Serialization.IntSerializer.ReadCount(input.Reader) is not int count) return null;");
 
+            method.Add("if (global::Bon.Serializer.Deserialization.CollisionLimiter.CanExceedLimit(input, count))");
+            method.Add("{");
+            method.Add($"return global::Bon.Serializer.Deserialization.CollisionLimiter.ReadDictionary<{definition.KeyDefinition.Type}, {definition.ValueDefinition.Type}>(input, count, static input => ({Read(definition.KeyDefinition)}, {Read(definition.ValueDefinition)}));");
+            method.Add("}");
+            method.AddEmptyLine();
             method.Add($"var dictionary = {definition.GetConstructor("count")};");
             method.Add("for (var i = 0; i < count; i++)");
             method.Add("{");

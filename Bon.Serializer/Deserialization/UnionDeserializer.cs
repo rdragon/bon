@@ -12,20 +12,22 @@ internal sealed class UnionDeserializer(
             return null;
         }
 
-        var deserializers = new Dictionary<int, Read<T?>>();
+        var deserializers = new Read<T?>[sourceSchema.Members.Count];
         var targetMembers = targetSchema.Members.ToDictionary(member => member.Id);
 
-        foreach (var member in sourceSchema.Members)
+        for (var i = 0; i < deserializers.Length; i++)
         {
+            var member = sourceSchema.Members[i];
+
             if (targetMembers.TryGetValue(member.Id, out var targetMember))
             {
                 var type = deserializerStore.Conversions.MemberTypes[(typeof(T), member.Id)];
 
-                deserializers[member.Id] = (Read<T?>)this.CallPrivateMethod(nameof(GetRecordDeserializer), [typeof(T), type], member.Schema);
+                deserializers[i] = (Read<T?>)this.CallPrivateMethod(nameof(GetRecordDeserializer), [typeof(T), type], member.Schema);
             }
             else
             {
-                deserializers[member.Id] = deserializerStore.GetSkipper<T>(member.Schema);
+                deserializers[i] = deserializerStore.GetSkipper<T>(member.Schema);
             }
         }
 
@@ -36,8 +38,9 @@ internal sealed class UnionDeserializer(
                 return default;
             }
 
-            return deserializers.TryGetValue(id, out var deserializer) ?
-                deserializer(input) : throw new DeserializationFailedException($"Unknown union ID {id}.");
+            var index = sourceSchema.FindMemberIndex(id);
+
+            return index >= 0 ? deserializers[index](input) : throw new DeserializationFailedException($"Unknown union ID {id}.");
         };
     }
 

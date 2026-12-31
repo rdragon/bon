@@ -296,6 +296,10 @@ public sealed class SelfContainedTest : BonSerializerTestBase
         var json = CreateUnionJson(id, value);
 
         Assert.Equal(json, _serializer.BonToJson(_serializer.JsonToBon(json)));
+
+        // Every member is skipped in its own way, so all bytes are only read if the right one is found.
+        Assert.Equal(0, _serializer.Deserialize<int>(_serializer.JsonToBon(json)));
+        Assert.Null(_serializer.Deserialize<IUnionWithOtherIds>(_serializer.JsonToBon(json)));
     }
 
     [Theory]
@@ -310,6 +314,8 @@ public sealed class SelfContainedTest : BonSerializerTestBase
         bytes[^5] = (byte)id; // The body is the ID, followed by the int.
 
         Assert.Equal(expected, Assert.Throws<DeserializationFailedException>(() => _serializer.BonToJson(bytes)).Message);
+        Assert.Equal(expected, Assert.Throws<DeserializationFailedException>(() => _serializer.Deserialize<int>(bytes)).Message);
+        Assert.Equal(expected, Assert.Throws<DeserializationFailedException>(() => _serializer.Deserialize<IUnionWithOtherIds>(bytes)).Message);
         Assert.Equal(expected, Assert.Throws<InvalidOperationException>(() => _serializer.JsonToBon(CreateUnionJson(id, "70"))).Message);
     }
 
@@ -541,6 +547,52 @@ public sealed class SelfContainedTest : BonSerializerTestBase
     }
 
     /// <summary>
+    /// This takes less than 100 milliseconds, but would take seconds if the members of a union were stored in a dictionary.
+    /// </summary>
+    [Fact]
+    public void UnionIdsThatWouldEndUpInTheSameBucketAreReadFast()
+    {
+        const int UnionCount = 14;
+        const int MemberCount = 10_000;
+
+        var step = new Dictionary<int, int>(MemberCount).Capacity;
+        using var header = new BonWriter();
+        header.Write([Record, 1]);
+
+        // Layout 1 is a record that contains all unions. Layout 2 is the record that all members of the unions refer to.
+        WriteMembers(UnionCount, i => i, i => [Union, (byte)(i + 2)]);
+        WriteMembers(1, i => i, _ => [IntType]);
+
+        for (var i = 0; i < UnionCount; i++)
+        {
+            WriteMembers(MemberCount, i => i * step, _ => [Record, 2]);
+        }
+
+        using var message = new BonWriter();
+        message.Write(Marker);
+        IntSerializer.Write(message, header.ToArray().Length);
+        message.Write(header.ToArray());
+        message.Write([.. Enumerable.Repeat(NULL, UnionCount)]);
+        var bytes = message.ToArray();
+        var stopwatch = Stopwatch.StartNew();
+
+        Assert.Equal(0, _serializer.Deserialize<int>(bytes));
+
+        Assert.InRange(stopwatch.ElapsedMilliseconds, 0, 1000);
+
+        void WriteMembers(int count, Func<int, int> getId, Func<int, byte[]> getSchema)
+        {
+            IntSerializer.Write(header, count);
+
+            for (var i = 1; i <= count; i++)
+            {
+                IntSerializer.Write(header, getId(i));
+                header.Write(getSchema(i));
+            }
+        }
+    }
+
+    /// <summary>
     /// The number of remaining bytes is not known for such a stream, so only the maximum length prevents a huge allocation.
     /// </summary>
     [Theory]
@@ -589,4 +641,14 @@ public sealed class SelfContainedTest : BonSerializerTestBase
     {
         public override bool CanSeek => false;
     }
+}
+
+[BonObject]
+[BonDerivedType(100, typeof(UnionMemberWithOtherId))]
+public interface IUnionWithOtherIds;
+
+[BonObject]
+public sealed class UnionMemberWithOtherId : IUnionWithOtherIds
+{
+    [BonMember(1)] public int Value { get; set; }
 }

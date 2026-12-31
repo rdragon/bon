@@ -111,7 +111,7 @@ internal sealed class SkipperStore
 
     private Action<BonInput> GetUnionSkipper(Schema schema)
     {
-        var skippers = schema.Members.ToDictionary(member => member.Id, member => GetSkipper(member.Schema));
+        Action<BonInput>[] skippers = [.. schema.Members.Select(member => GetSkipper(member.Schema))];
 
         return input =>
         {
@@ -120,12 +120,14 @@ internal sealed class SkipperStore
                 return;
             }
 
-            if (!skippers.TryGetValue(id, out var skip))
+            var index = schema.FindMemberIndex(id);
+
+            if (index < 0)
             {
                 throw new DeserializationFailedException($"Unknown union ID {id}.");
             }
 
-            skip(input);
+            skippers[index](input);
         };
     }
 }

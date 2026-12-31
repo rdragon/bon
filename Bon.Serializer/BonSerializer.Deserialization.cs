@@ -41,6 +41,7 @@ partial class BonSerializer
 
     private T Deserialize<T>(BonReader reader)
     {
+        reader.MaxCollisions = _maxCollisions;
         var format = _messageFormatStore.Get<T>();
 
         // Most messages have the schema that the type currently has. Then the schema does not have to be read.

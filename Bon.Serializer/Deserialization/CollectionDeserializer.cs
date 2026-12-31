@@ -145,6 +145,11 @@ internal sealed class CollectionDeserializer(
                 return null;
             }
 
+            if (CollisionLimiter.CanExceedLimit(input, count))
+            {
+                return CollisionLimiter.ReadSet(input, count, readElement);
+            }
+
             var set = new HashSet<T>(count);
 
             for (var i = 0; i < count; i++)
