@@ -31,6 +31,7 @@ internal static class BonToJsonDeserializer
             SchemaType.ULong => JsonValue.Create(NativeSerializer.ReadULong(reader)),
             SchemaType.Float => CreateFloatingPoint(NativeSerializer.ReadFloat(reader)),
             SchemaType.Double => CreateFloatingPoint(NativeSerializer.ReadDouble(reader)),
+            // The text of a decimal zero never has a minus sign, so -0.00 becomes 0.00. Accepted, because these are equal.
             SchemaType.NullableDecimal => JsonValue.Create(NativeSerializer.ReadNullableDecimal(reader)),
 
             SchemaType.WholeNumber => JsonValue.Create(WholeNumberSerializer.Read(reader)),

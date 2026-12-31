@@ -1,0 +1,2 @@
+# Otherwise git could change the line endings in these binary files.
+layouts binary

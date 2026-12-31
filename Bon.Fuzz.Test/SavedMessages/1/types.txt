@@ -1,0 +1,762 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using Bon.Fuzz.Test;
+using Bon.Serializer;
+
+namespace A
+{
+[BonObject] public enum E0 : sbyte { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E1 : byte { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E2 : ushort { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E3 : long { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E4 : uint { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E5 : ushort { X = 0, Y = 1, Z = 100 }
+[BonObject] public sealed record G<T>([property: BonMember(1)] T Item, [property: BonMember(2)] List<T> Items);
+[BonObject] [BonDerivedType(200, typeof(T3))] public interface U0 { }
+[BonObject] [BonDerivedType(3, typeof(T1))] [BonDerivedType(5, typeof(T14))] public interface U1 { }
+[BonObject] [BonDerivedType(0, typeof(T18))] [BonDerivedType(2, typeof(T7))] [BonDerivedType(4, typeof(T9))] public interface U2 { }
+[BonObject] [BonDerivedType(1, typeof(T10))] [BonDerivedType(3, typeof(T9))] [BonDerivedType(5, typeof(T18))] public interface U3 { }
+[BonObject] [BonDerivedType(0, typeof(T0))] [BonDerivedType(2, typeof(T4))] public interface U4 { }
+[BonObject] [BonDerivedType(1, typeof(T1))] public interface U5 { }
+[BonObject] public sealed class T0 : U4
+{
+    [BonMember(13)] public ICollection<decimal> M13 { get; init; }
+    [BonMember(2)] public TimeOnly? M2 { get; init; }
+}
+[BonObject] public sealed class T1 : U1, U5
+{
+    [BonMember(15)] public IReadOnlyList<int> M15 ;
+    [BonMember(23)] public A.T0? M23 ;
+    [BonMember(400)] public List<A.T1?> M400 ;
+    [BonMember(8)] public string M8 ;
+    [BonMember(12)] public IEnumerable<A.E0> M12 ;
+}
+[BonObject] public struct T2
+{
+    [BonMember(9)] public Dictionary<byte, string> M9 ;
+}
+[BonObject] public sealed class T3 : U0
+{
+}
+[BonObject] public sealed record class T4([property: BonMember(27)] A.E5 M27, [property: BonMember(42)] ICollection<IReadOnlyDictionary<bool, uint>> M42, [property: BonMember(205)] decimal M205, [property: BonMember(99)] IDictionary<uint, IReadOnlyDictionary<short, DateOnly>> M99, [property: BonMember(93)] float? M93, [property: BonMember(128)] TimeOnly? M128, [property: BonMember(139)] float M139, [property: BonMember(191)] decimal M191, [property: BonMember(135)] IList<ulong> M135, [property: BonMember(124)] uint? M124, [property: BonMember(215)] IDictionary<decimal, IReadOnlyDictionary<ushort, A.G<decimal>>> M215, [property: BonMember(216)] ICollection<string> M216, [property: BonMember(158)] (DateOnly, List<ICollection<A.E4>>, Dictionary<short, string>)? M158, [property: BonMember(12)] A.G<TimeOnly> M12, [property: BonMember(3)] A.T1 M3, [property: BonMember(77)] TimeOnly? M77, [property: BonMember(8)] string M8, [property: BonMember(46)] IReadOnlyList<ushort> M46, [property: BonMember(103)] A.T0 M103, [property: BonMember(276)] IReadOnlyList<A.G<int?>> M276) : U4;
+[BonObject] public sealed class T5
+{
+    [BonMember(7)] public IReadOnlyDictionary<A.E1, IReadOnlyList<List<string>>> M7 ;
+}
+[BonObject] public sealed class T6
+{
+    [BonMember(4)] public string M4 ;
+}
+[BonObject] public sealed record class T7([property: BonMember(1)] uint M1, [property: BonMember(7)] List<IDictionary<DateOnly, IReadOnlyDictionary<string, long>>> M7, [property: BonMember(129)] A.T6 M129, [property: BonMember(172)] A.T1 M172, [property: BonMember(174)] float? M174, [property: BonMember(157)] IEnumerable<IReadOnlyDictionary<A.E0, A.G<string>>> M157) : U2;
+[BonObject] public sealed class T8
+{
+    [BonMember(128)] public List<long> M128 ;
+    [BonMember(58)] public IDictionary<int, IEnumerable<List<long>>> M58 ;
+    [BonMember(66)] public IList<decimal> M66 ;
+    [BonMember(14)] public float M14 ;
+    [BonMember(34)] public IReadOnlyDictionary<(ushort, string), A.G<List<string>>> M34 ;
+    [BonMember(5)] public IReadOnlyCollection<decimal?> M5 ;
+}
+public abstract class Base9
+{
+    [BonMember(19)] public sbyte? M19 { get; set; }
+    [BonMember(6)] public (A.T7?, A.G<byte>) M6 { get; set; }
+    [BonMember(12)] public string M12 { get; set; }
+    [BonMember(18)] public Guid? M18 { get; set; }
+    [BonMember(5)] public ICollection<A.T7> M5 { get; set; }
+    [BonMember(24)] public (List<IDictionary<Guid, sbyte>>, (IList<short?>, ulong))? M24 { get; set; }
+}
+[BonObject] public sealed class T9 : Base9, U2, U3
+{
+    [BonMember(14)] public uint M14 { get; set; }
+    [BonMember(4)] public (float, (TimeOnly, int?), A.T1?) M4 { get; set; }
+    [BonMember(20)] public TimeOnly M20 { get; set; }
+    [BonMember(16)] public short M16 { get; set; }
+    [BonMember(7)] public long M7 { get; set; }
+    [BonMember(13)] public (string, DateOnly) M13 { get; set; }
+    [BonMember(15)] public A.T7 M15 { get; set; }
+    [BonMember(11)] public ulong M11 { get; set; }
+    [BonMember(10)] public DateTimeOffset M10 { get; set; }
+    [BonMember(1)] public short? M1 { get; set; }
+    [BonMember(0)] public (IList<string>, ICollection<A.G<short>>, ((sbyte, float)?, A.T2, List<short>)) M0 { get; set; }
+    [BonMember(3)] public Dictionary<byte, short?> M3 { get; set; }
+    [BonMember(22)] public IEnumerable<Dictionary<ushort, ICollection<ulong>>> M22 { get; set; }
+    [BonMember(21)] public IReadOnlyDictionary<A.E0, char> M21 { get; set; }
+}
+[BonObject] public sealed class T10 : U3
+{
+}
+[BonObject] public sealed class T11
+{
+    [BonMember(3)] public A.T1 M3 ;
+    [BonMember(7)] public IReadOnlyCollection<A.G<List<long?>>> M7 ;
+    [BonMember(22)] public IReadOnlyDictionary<string, (ulong, sbyte)> M22 ;
+    [BonMember(0)] public string M0 ;
+    [BonMember(19)] public IReadOnlyCollection<IEnumerable<string>> M19 ;
+    [BonMember(18)] public List<A.T10?> M18 ;
+    [BonMember(4)] public IReadOnlyCollection<IReadOnlyDictionary<int, A.T0>> M4 ;
+    [BonMember(14)] public (A.G<(DateOnly, float)?>, char)? M14 ;
+    [BonMember(9)] public (IReadOnlyDictionary<ushort, IEnumerable<bool>>, A.E2) M9 ;
+    [BonMember(13)] public string M13 ;
+    [BonMember(6)] public string M6 ;
+    [BonMember(23)] public string M23 ;
+}
+[BonObject] public readonly record struct T12([property: BonMember(140)] A.G<IReadOnlyCollection<IList<DateTimeOffset?>>> M140);
+public abstract class Base13
+{
+    [BonMember(15)] public bool M15 { get; set; }
+}
+[BonObject] public sealed class T13 : Base13
+{
+    [BonMember(400)] public List<A.T13?> M400 { get; set; } = [];
+    [BonMember(14)] public List<IReadOnlyCollection<A.T5>> M14 { get; set; }
+    [BonMember(19)] public char? M19 { get; set; }
+}
+[BonObject] public sealed class T14 : U1
+{
+    [BonMember(8)] public IReadOnlyCollection<IEnumerable<IReadOnlyDictionary<DateOnly, A.E5>>> M8 { get; set; }
+    [BonMember(400)] public List<A.T14?> M400 { get; set; } = [];
+}
+[BonObject] public sealed class T15
+{
+    [BonMember(23)] public A.T5 M23 { get; init; }
+    [BonMember(3)] public (IReadOnlyDictionary<bool, uint?>, DateTime, (A.T1?, IEnumerable<short?>)?) M3 { get; init; }
+    [BonMember(19)] public (A.T14?, A.T8, short) M19 { get; init; }
+    [BonMember(9)] public short M9 { get; init; }
+}
+public abstract class Base16
+{
+    [BonMember(17)] public Dictionary<byte, Guid?> M17 { get; set; }
+}
+[BonObject] public sealed class T16 : Base16
+{
+}
+[BonObject] public struct T17
+{
+    [BonMember(12)] public ICollection<float> M12 { get; set; }
+}
+[BonObject] public struct T18 : U2, U3
+{
+    [BonMember(14)] public TimeSpan? M14 { get; set; }
+    [BonMember(12)] public long M12 { get; set; }
+    [BonMember(19)] public string M19 { get; set; }
+    [BonMember(23)] public bool? M23 { get; set; }
+}
+[BonObject] public sealed record class T19([property: BonMember(1)] sbyte? M1);
+[BonObject] public sealed class T20
+{
+    [BonMember(400)] public A.T20? M400 { get; set; }
+}
+public abstract class Base21
+{
+    [BonMember(19)] public List<IReadOnlyCollection<(byte, string)>> M19 { get; set; } = [];
+    [BonMember(22)] public A.T4? M22 { get; set; }
+    [BonMember(4)] public string M4 { get; set; } = "default";
+    [BonMember(2)] public string M2 { get; set; }
+    [BonMember(0)] public A.T9? M0 { get; set; }
+    [BonMember(15)] public string M15 { get; set; } = "default";
+}
+[BonObject] public sealed class T21 : Base21
+{
+    [BonMember(10)] public (IEnumerable<A.U2>, IDictionary<short, (string, TimeOnly)>) M10 { get; set; }
+    [BonMember(24)] public A.U0 M24 { get; set; }
+    [BonMember(1)] public IReadOnlyList<DateTime> M1 { get; set; }
+    [BonMember(3)] public double M3 { get; set; }
+    [BonMember(20)] public IReadOnlyCollection<string> M20 { get; set; }
+    [BonMember(16)] public DateTimeOffset M16 { get; set; }
+    [BonMember(11)] public (IReadOnlyDictionary<A.E2, Dictionary<sbyte, TimeSpan>>, A.G<A.U1>) M11 { get; set; }
+    [BonMember(23)] public float M23 { get; set; }
+    [BonMember(8)] public A.T18 M8 { get; set; }
+    [BonMember(5)] public long M5 { get; set; }
+    [BonMember(14)] public A.E4 M14 { get; set; }
+    [BonMember(18)] public IEnumerable<IReadOnlyList<IList<string>>> M18 { get; set; }
+    [BonMember(12)] public A.U1 M12 { get; set; }
+    [BonMember(6)] public A.G<uint> M6 { get; set; }
+}
+[BonObject] public sealed class T22
+{
+    [BonMember(400)] public List<A.T22?> M400 { get; set; }
+    [BonMember(0)] public DateOnly M0 { get; set; }
+}
+public abstract class Base23
+{
+    [BonMember(2)] public long M2 { get; set; }
+}
+[BonObject] public sealed class T23 : Base23
+{
+    [BonMember(11)] public double M11 { get; set; }
+    [BonMember(16)] public (char, DateTimeOffset) M16 { get; set; }
+    [BonMember(7)] public Guid? M7 { get; set; }
+    [BonMember(5)] public IList<IDictionary<string, sbyte>> M5 { get; set; }
+    [BonMember(9)] public IEnumerable<DateTime?> M9 { get; set; }
+    [BonMember(20)] public (A.U4, (IEnumerable<string>, IEnumerable<string>, IList<bool>), long) M20 { get; set; }
+    [BonMember(21)] public A.T0? M21 { get; set; }
+}
+[BonObject] public struct T24
+{
+    [BonMember(13)] public A.T10 M13 { get; set; }
+    [BonMember(21)] public IEnumerable<(uint?, A.U0, double?)> M21 { get; set; }
+}
+[BonObject] public struct T25
+{
+    [BonMember(4)] public A.T18 M4 { get; set; }
+    [BonMember(5)] public A.T21 M5 { get; set; }
+}
+[BonObject] public sealed record class T26([property: BonMember(10)] A.G<List<DateOnly>> M10, [property: BonMember(3)] string M3);
+[BonObject] public sealed class T27
+{
+    [BonMember(13)] public long M13 { get; init; }
+    [BonMember(400)] public List<A.T27?> M400 { get; init; }
+    [BonMember(23)] public short M23 { get; init; }
+}
+[BonObject] public readonly record struct T28([property: BonMember(206)] TimeSpan M206, [property: BonMember(229)] A.G<ushort> M229, [property: BonMember(253)] ICollection<A.E5> M253, [property: BonMember(56)] (ICollection<int?>, IReadOnlyCollection<IReadOnlyDictionary<byte, float>>, double)? M56, [property: BonMember(58)] A.E5 M58, [property: BonMember(63)] string M63, [property: BonMember(257)] A.G<IReadOnlyCollection<double>> M257, [property: BonMember(238)] IReadOnlyCollection<A.U5> M238);
+[BonObject] public sealed class T29
+{
+    [BonMember(2)] public A.E1 M2 { get; }
+    [BonMember(21)] public A.T28 M21 { get; }
+    [BonMember(17)] public IReadOnlyCollection<int> M17 { get; }
+    [BonMember(20)] public (DateTime, IReadOnlyCollection<long>, Guid) M20 { get; }
+    [BonMember(8)] public IList<int> M8 { get; }
+    public T29(A.E1 m2, A.T28 m21, IReadOnlyCollection<int> m17, (DateTime, IReadOnlyCollection<long>, Guid) m20, IList<int> m8) { M2 = m2; M21 = m21; M17 = m17; M20 = m20; M8 = m8; }
+}
+[BonObject] public struct T30
+{
+    [BonMember(104)] public long M104 { get; init; }
+    [BonMember(169)] public float M169 { get; init; }
+    [BonMember(147)] public List<string> M147 { get; init; }
+}
+[BonObject] public sealed class T31
+{
+}
+[BonObject] public sealed class T32
+{
+    [BonMember(23)] public IList<IReadOnlyDictionary<decimal, A.T25>> M23 { get; init; }
+    [BonMember(8)] public List<ICollection<bool>> M8 { get; init; } = [];
+    [BonMember(15)] public A.T31? M15 { get; init; }
+    [BonMember(20)] public IReadOnlyList<IEnumerable<A.E3>> M20 { get; init; }
+    [BonMember(16)] public A.T22? M16 { get; init; }
+    [BonMember(4)] public long? M4 { get; init; }
+    [BonMember(6)] public IReadOnlyList<A.U5> M6 { get; init; }
+    [BonMember(22)] public IReadOnlyList<IReadOnlyList<byte>> M22 { get; init; }
+    [BonMember(17)] public IReadOnlyCollection<IList<Dictionary<uint, string>>> M17 { get; init; }
+    [BonMember(1)] public A.T26? M1 { get; init; }
+    [BonMember(7)] public ICollection<List<ushort>> M7 { get; init; }
+    [BonMember(18)] public ulong? M18 { get; init; }
+    [BonMember(5)] public A.T8 M5 { get; init; }
+    [BonMember(3)] public ushort? M3 { get; init; }
+    [BonMember(14)] public DateTimeOffset? M14 { get; init; }
+    [BonMember(12)] public IDictionary<string, bool?> M12 { get; init; }
+    [BonMember(2)] public IReadOnlyDictionary<uint, A.G<A.T3?>> M2 { get; init; }
+    [BonMember(10)] public TimeOnly M10 { get; init; }
+    [BonMember(21)] public sbyte? M21 { get; init; }
+    [BonMember(0)] public A.U4 M0 { get; init; }
+    [BonMember(400)] public List<A.T32?> M400 { get; init; } = [];
+}
+public abstract class Base33
+{
+    [BonMember(24)] public ushort M24 { get; set; }
+}
+[BonObject] public sealed class T33 : Base33
+{
+    [BonMember(5)] public A.G<A.U2> M5 { get; set; }
+    [BonMember(4)] public sbyte M4 { get; set; }
+}
+[BonObject] public struct T34
+{
+    [BonMember(20)] public IDictionary<char, IReadOnlyDictionary<Guid, string>> M20 { get; init; }
+    [BonMember(6)] public short M6 { get; init; }
+    [BonMember(4)] public ICollection<TimeSpan> M4 { get; init; }
+    [BonMember(1)] public List<ushort?> M1 { get; init; }
+    [BonMember(23)] public short M23 { get; init; }
+    [BonMember(11)] public IReadOnlyCollection<ICollection<char>> M11 { get; init; }
+    [BonMember(24)] public ulong M24 { get; init; }
+    [BonMember(3)] public IReadOnlyDictionary<byte, double?> M3 { get; init; }
+    [BonMember(19)] public List<double?> M19 { get; init; }
+    [BonMember(14)] public A.E1 M14 { get; init; }
+    [BonMember(5)] public A.G<IDictionary<long, ICollection<A.E1>>> M5 { get; init; }
+    [BonMember(10)] public string M10 { get; init; }
+    [BonMember(18)] public IDictionary<int, string> M18 { get; init; }
+    [BonMember(17)] public char M17 { get; init; }
+    [BonMember(12)] public Dictionary<A.E1, (short?, uint, A.U3)?> M12 { get; init; }
+    [BonMember(9)] public (int?, A.T26, ICollection<(ulong?, decimal, TimeOnly?)>)? M9 { get; init; }
+    [BonMember(21)] public A.U3 M21 { get; init; }
+    [BonMember(2)] public A.U1 M2 { get; init; }
+    [BonMember(7)] public IReadOnlyCollection<A.E2> M7 { get; init; }
+    [BonMember(15)] public List<IReadOnlyList<IList<string>>> M15 { get; init; }
+}
+[BonObject] public struct T35
+{
+}
+[BonObject] public sealed class T36
+{
+    [BonMember(160)] public decimal? M160 ;
+    [BonMember(271)] public A.T28 M271 ;
+    [BonMember(198)] public A.G<A.U4> M198 ;
+    [BonMember(2)] public List<DateTimeOffset> M2 ;
+}
+[BonObject] public sealed record class T37([property: BonMember(12)] uint? M12, [property: BonMember(23)] ICollection<bool> M23, [property: BonMember(13)] byte M13, [property: BonMember(16)] IReadOnlyCollection<Guid?> M16, [property: BonMember(5)] sbyte M5, [property: BonMember(6)] (string, TimeOnly) M6, [property: BonMember(4)] DateTime? M4, [property: BonMember(10)] A.E1? M10, [property: BonMember(21)] int M21, [property: BonMember(20)] IReadOnlyCollection<A.T0> M20, [property: BonMember(9)] (A.T29?, (A.T2?, A.E0))? M9, [property: BonMember(24)] int M24, [property: BonMember(14)] A.T27? M14, [property: BonMember(11)] A.T13 M11, [property: BonMember(22)] IList<decimal> M22, [property: BonMember(7)] List<int> M7, [property: BonMember(1)] char M1, [property: BonMember(18)] IEnumerable<IReadOnlyDictionary<string, A.U5>> M18, [property: BonMember(8)] sbyte? M8, [property: BonMember(0)] DateOnly M0);
+[BonObject] public struct T38
+{
+}
+[BonObject] public sealed class T39
+{
+    [BonMember(1)] public A.G<A.G<(TimeOnly?, long)>> M1 { get; }
+    [BonMember(2)] public A.G<bool?> M2 { get; }
+    [BonMember(9)] public A.T19? M9 { get; }
+    public T39(A.G<A.G<(TimeOnly?, long)>> m1, A.G<bool?> m2, A.T19? m9) { M1 = m1; M2 = m2; M9 = m9; }
+}
+}
+namespace B
+{
+[BonObject] public enum E0 : sbyte { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E1 : byte { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E2 : ushort { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E3 : long { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E4 : uint { X = 0, Y = 1, Z = 100 }
+[BonObject] public enum E5 : ushort { X = 0, Y = 1, Z = 100 }
+[BonObject] public sealed record G<T>([property: BonMember(1)] T Item, [property: BonMember(2)] List<T> Items);
+[BonObject] [BonDerivedType(200, typeof(T3))] public interface U0 { }
+[BonObject] [BonDerivedType(3, typeof(T1))] [BonDerivedType(5, typeof(T14))] [BonDerivedType(333, typeof(T4))] public interface U1 { }
+[BonObject] [BonDerivedType(333, typeof(T13))] [BonDerivedType(2, typeof(T7))] [BonDerivedType(4, typeof(T9))] public interface U2 { }
+[BonObject] [BonDerivedType(3, typeof(T9))] [BonDerivedType(5, typeof(T18))] public interface U3 { }
+[BonObject] [BonDerivedType(0, typeof(T0))] [BonDerivedType(2, typeof(T4))] public interface U4 { }
+[BonObject] [BonDerivedType(1, typeof(T1))] [BonDerivedType(333, typeof(T2))] public interface U5 { }
+[BonObject] public sealed class T0 : U4
+{
+    [BonMember(13)] public ICollection<decimal> M13 { get; set; }
+    [BonMember(2)] public TimeOnly? M2 { get; set; }
+}
+[BonObject] public sealed class T1 : U1, U5
+{
+    [BonMember(23)] public int M23 { get; init; }
+    [BonMember(501)] public byte? M501 { get; init; }
+    [BonMember(400)] public List<B.T1?> M400 { get; init; } = [];
+    [BonMember(15)] public IReadOnlyList<int> M15 { get; init; }
+    [BonMember(502)] public decimal M502 { get; init; }
+}
+public abstract class Base2
+{
+    [BonMember(501)] public B.T0 M501 { get; set; }
+}
+[BonObject] public sealed class T2 : Base2, U5
+{
+    [BonMember(9)] public IList<(short, string)> M9 { get; set; }
+}
+[BonObject] public struct T3 : U0
+{
+    [BonMember(501)] public (ulong, B.T2?)? M501 { get; }
+    [BonMember(502)] public TimeSpan? M502 { get; }
+    public T3((ulong, B.T2?)? m501, TimeSpan? m502) { M501 = m501; M502 = m502; }
+}
+[BonObject] public struct T4 : U1, U4
+{
+    [BonMember(8)] public string M8 { get; init; }
+    [BonMember(93)] public float? M93 { get; init; }
+    [BonMember(135)] public IList<ulong?> M135 { get; init; }
+    [BonMember(139)] public float M139 { get; init; }
+    [BonMember(103)] public B.T0 M103 { get; init; }
+    [BonMember(191)] public decimal M191 { get; init; }
+    [BonMember(42)] public ICollection<List<(bool, ulong)>> M42 { get; init; }
+    [BonMember(46)] public IList<uint> M46 { get; init; }
+    [BonMember(3)] public B.T1 M3 { get; init; }
+    [BonMember(12)] public int M12 { get; init; }
+    [BonMember(124)] public uint? M124 { get; init; }
+    [BonMember(27)] public ushort M27 { get; init; }
+    [BonMember(128)] public TimeOnly? M128 { get; init; }
+    [BonMember(276)] public IReadOnlyList<B.G<int?>> M276 { get; init; }
+    [BonMember(99)] public IDictionary<uint, IReadOnlyDictionary<short, DateOnly>> M99 { get; init; }
+    [BonMember(205)] public decimal M205 { get; init; }
+    [BonMember(77)] public TimeOnly? M77 { get; init; }
+}
+public abstract class Base5
+{
+    [BonMember(7)] public IReadOnlyDictionary<B.E1, IReadOnlyList<List<string>>> M7 { get; set; }
+}
+[BonObject] public sealed class T5 : Base5
+{
+    [BonMember(501)] public (IReadOnlyCollection<B.T0?>, TimeSpan, string) M501 { get; set; }
+}
+[BonObject] public sealed class T6
+{
+    [BonMember(501)] public List<char> M501 { get; init; } = [];
+    [BonMember(4)] public string M4 { get; init; }
+    [BonMember(502)] public bool M502 { get; init; }
+}
+[BonObject] public sealed record class T7([property: BonMember(157)] IEnumerable<IReadOnlyDictionary<B.E0, B.G<string>>> M157, [property: BonMember(1)] uint M1, [property: BonMember(7)] List<IDictionary<DateOnly, IReadOnlyDictionary<string, long>>> M7, [property: BonMember(174)] float? M174, [property: BonMember(129)] B.T6 M129, [property: BonMember(172)] B.T1 M172) : U2;
+public abstract class Base8
+{
+    [BonMember(501)] public B.E2? M501 { get; set; }
+}
+[BonObject] public sealed class T8 : Base8
+{
+    [BonMember(66)] public IReadOnlyList<decimal> M66 { get; set; }
+}
+[BonObject] public sealed class T9 : U2, U3
+{
+    [BonMember(15)] public B.T7 M15 { get; init; }
+    [BonMember(1)] public long? M1 { get; init; }
+    [BonMember(20)] public TimeOnly M20 { get; init; }
+    [BonMember(16)] public short M16 { get; init; }
+    [BonMember(12)] public string M12 { get; init; }
+    [BonMember(0)] public (IList<string>, ICollection<B.G<short>>, ((sbyte, float)?, B.T2, List<short>)) M0 { get; init; }
+    [BonMember(22)] public IEnumerable<IReadOnlyList<(uint, ICollection<ulong>)>> M22 { get; init; }
+    [BonMember(24)] public (List<IDictionary<Guid, sbyte>>, (IList<short?>, ulong))? M24 { get; init; }
+    [BonMember(19)] public sbyte? M19 { get; init; }
+    [BonMember(4)] public (float, (TimeOnly, int?), B.T1?) M4 { get; init; }
+    [BonMember(13)] public (string, DateOnly) M13 { get; init; }
+    [BonMember(501)] public long M501 { get; init; }
+    [BonMember(21)] public IReadOnlyDictionary<B.E0, char> M21 { get; init; }
+    [BonMember(10)] public DateTimeOffset M10 { get; init; }
+    [BonMember(14)] public uint M14 { get; init; }
+    [BonMember(5)] public ICollection<B.T7> M5 { get; init; }
+}
+[BonObject] public sealed record class T10([property: BonMember(501)] IReadOnlyCollection<bool> M501);
+[BonObject] public sealed record class T11([property: BonMember(22)] IReadOnlyDictionary<string, (ulong, sbyte)> M22, [property: BonMember(13)] string M13, [property: BonMember(7)] IReadOnlyCollection<B.G<List<long?>>> M7, [property: BonMember(9)] (IReadOnlyDictionary<ushort, IEnumerable<bool>>, B.E2) M9, [property: BonMember(4)] IReadOnlyCollection<IReadOnlyDictionary<int, B.T0>> M4, [property: BonMember(6)] string M6, [property: BonMember(0)] string M0, [property: BonMember(18)] List<B.T10?> M18, [property: BonMember(19)] IReadOnlyCollection<IEnumerable<string>> M19, [property: BonMember(3)] B.T1 M3, [property: BonMember(14)] (B.G<(DateOnly, float)?>, char)? M14, [property: BonMember(23)] string M23);
+[BonObject] public struct T12
+{
+    [BonMember(140)] public B.G<IReadOnlyCollection<IList<DateTimeOffset?>>> M140 { get; set; }
+}
+[BonObject] public sealed class T13 : U2
+{
+    [BonMember(19)] public char? M19 { get; }
+    [BonMember(15)] public bool M15 { get; }
+    [BonMember(14)] public List<IReadOnlyCollection<B.T5>> M14 { get; }
+    [BonMember(400)] public List<B.T13?> M400 { get; }
+    public T13(char? m19, bool m15, List<IReadOnlyCollection<B.T5>> m14, List<B.T13?> m400) { M19 = m19; M15 = m15; M14 = m14; M400 = m400; }
+}
+[BonObject] public sealed record class T14([property: BonMember(400)] List<B.T14?> M400, [property: BonMember(501)] B.E1 M501, [property: BonMember(8)] IReadOnlyCollection<IEnumerable<IReadOnlyDictionary<DateOnly, B.E5>>> M8) : U1;
+[BonObject] public sealed class T15
+{
+    [BonMember(501)] public IReadOnlyCollection<B.G<(string, ulong?)>> M501 { get; }
+    [BonMember(19)] public (B.T14?, B.T8, short) M19 { get; }
+    [BonMember(23)] public int M23 { get; }
+    [BonMember(3)] public int M3 { get; }
+    [BonMember(502)] public List<ulong> M502 { get; }
+    public T15(IReadOnlyCollection<B.G<(string, ulong?)>> m501, (B.T14?, B.T8, short) m19, int m23, int m3, List<ulong> m502) { M501 = m501; M19 = m19; M23 = m23; M3 = m3; M502 = m502; }
+}
+[BonObject] public sealed class T16
+{
+    [BonMember(17)] public Dictionary<byte, Guid?> M17 { get; set; }
+    [BonMember(502)] public decimal M502 { get; set; }
+    [BonMember(501)] public IReadOnlyList<string> M501 { get; set; }
+}
+[BonObject] public struct T17
+{
+    [BonMember(12)] public ICollection<float> M12 { get; set; }
+    [BonMember(501)] public B.T1 M501 { get; set; }
+}
+[BonObject] public struct T18 : U3
+{
+    [BonMember(14)] public TimeSpan? M14 { get; set; }
+    [BonMember(12)] public long M12 { get; set; }
+    [BonMember(23)] public bool? M23 { get; set; }
+    [BonMember(19)] public string M19 { get; set; }
+}
+[BonObject] public sealed record class T19([property: BonMember(1)] sbyte? M1, [property: BonMember(501)] IReadOnlyList<B.T7?> M501);
+[BonObject] public sealed class T20
+{
+    [BonMember(400)] public B.T20? M400 { get; set; }
+}
+[BonObject] public sealed class T21
+{
+    [BonMember(3)] public double M3 ;
+    [BonMember(4)] public string M4 ;
+    [BonMember(12)] public B.U1 M12 ;
+    [BonMember(20)] public IReadOnlyCollection<string> M20 ;
+    [BonMember(15)] public string M15 ;
+    [BonMember(6)] public B.G<ulong> M6 ;
+    [BonMember(1)] public IReadOnlyList<DateTime> M1 ;
+    [BonMember(14)] public B.E4 M14 ;
+    [BonMember(18)] public int M18 ;
+    [BonMember(16)] public DateTimeOffset M16 ;
+    [BonMember(2)] public string M2 ;
+    [BonMember(23)] public float M23 ;
+    [BonMember(11)] public (IDictionary<ushort, IEnumerable<(short, TimeSpan)>>, B.G<B.U1>) M11 ;
+    [BonMember(0)] public B.T9? M0 ;
+    [BonMember(19)] public IList<IEnumerable<(int, string)>> M19 ;
+    [BonMember(10)] public (IEnumerable<B.U2>, IDictionary<short, (string, TimeOnly)>) M10 ;
+    [BonMember(22)] public B.T4? M22 ;
+}
+[BonObject] public sealed record class T22([property: BonMember(501)] (char?, B.T8?)? M501, [property: BonMember(0)] DateOnly M0, [property: BonMember(502)] TimeSpan M502, [property: BonMember(400)] List<B.T22?> M400);
+[BonObject] public struct T23
+{
+    [BonMember(20)] public (B.U4, (IEnumerable<string>, IEnumerable<string>, IList<bool>), long) M20 ;
+    [BonMember(9)] public IEnumerable<DateTime?> M9 ;
+    [BonMember(2)] public long M2 ;
+    [BonMember(21)] public B.T0? M21 ;
+    [BonMember(5)] public IList<IDictionary<string, sbyte>> M5 ;
+    [BonMember(7)] public Guid? M7 ;
+}
+[BonObject] public struct T24
+{
+    [BonMember(21)] public IEnumerable<(uint?, B.U0, double?)> M21 ;
+    [BonMember(13)] public B.T10 M13 ;
+}
+[BonObject] public struct T25
+{
+    [BonMember(501)] public string M501 { get; init; }
+    [BonMember(502)] public decimal M502 { get; init; }
+    [BonMember(4)] public B.T18 M4 { get; init; }
+}
+[BonObject] public sealed class T26
+{
+    [BonMember(10)] public B.G<List<DateOnly>> M10 { get; set; }
+    [BonMember(3)] public string M3 { get; set; }
+}
+[BonObject] public sealed record class T27([property: BonMember(400)] List<B.T27?> M400, [property: BonMember(23)] List<int> M23, [property: BonMember(501)] B.T25? M501, [property: BonMember(502)] B.T25 M502);
+[BonObject] public sealed class T28
+{
+    [BonMember(257)] public B.G<IReadOnlyCollection<double>> M257 { get; init; }
+    [BonMember(58)] public ushort M58 { get; init; }
+    [BonMember(238)] public IReadOnlyCollection<B.U5> M238 { get; init; }
+    [BonMember(56)] public (ICollection<long?>, IReadOnlyCollection<IDictionary<byte, double>>, double)? M56 { get; init; }
+    [BonMember(501)] public IList<((float?, ushort, ulong?), List<DateOnly>)> M501 { get; init; }
+    [BonMember(229)] public B.G<ushort> M229 { get; init; }
+    [BonMember(206)] public TimeSpan M206 { get; init; }
+    [BonMember(63)] public string M63 { get; init; }
+    [BonMember(253)] public ICollection<B.E5> M253 { get; init; }
+}
+public abstract class Base29
+{
+    [BonMember(17)] public IReadOnlyCollection<string> M17 { get; set; }
+    [BonMember(8)] public IList<int?> M8 { get; set; }
+}
+[BonObject] public sealed class T29 : Base29
+{
+    [BonMember(20)] public (DateTime, IEnumerable<long>, Guid) M20 { get; set; }
+    [BonMember(501)] public short M501 { get; set; }
+}
+[BonObject] public readonly record struct T30([property: BonMember(147)] List<string> M147, [property: BonMember(104)] long M104, [property: BonMember(169)] float M169);
+[BonObject] public sealed class T31
+{
+    [BonMember(501)] public byte M501 { get; set; }
+    [BonMember(502)] public IReadOnlyList<B.T17> M502 { get; set; }
+}
+public abstract class Base32
+{
+    [BonMember(20)] public IReadOnlyList<IEnumerable<B.E3>> M20 { get; set; }
+    [BonMember(14)] public DateTimeOffset? M14 { get; set; }
+    [BonMember(10)] public TimeOnly M10 { get; set; }
+    [BonMember(5)] public B.T8 M5 { get; set; }
+    [BonMember(15)] public B.T31? M15 { get; set; }
+    [BonMember(23)] public IList<IReadOnlyDictionary<decimal, B.T25>> M23 { get; set; }
+    [BonMember(22)] public IReadOnlyList<IList<byte>> M22 { get; set; }
+}
+[BonObject] public sealed class T32 : Base32
+{
+    [BonMember(18)] public ulong? M18 { get; set; }
+    [BonMember(17)] public IReadOnlyCollection<IList<Dictionary<uint, string>>> M17 { get; set; }
+    [BonMember(12)] public IDictionary<string, bool?> M12 { get; set; }
+    [BonMember(7)] public ICollection<List<ushort>> M7 { get; set; }
+    [BonMember(2)] public IReadOnlyDictionary<uint, B.G<B.T3?>> M2 { get; set; }
+    [BonMember(8)] public IEnumerable<ICollection<bool>> M8 { get; set; }
+    [BonMember(400)] public List<B.T32?> M400 { get; set; }
+    [BonMember(0)] public B.U4 M0 { get; set; }
+    [BonMember(21)] public short? M21 { get; set; }
+    [BonMember(16)] public B.T22? M16 { get; set; }
+    [BonMember(4)] public long? M4 { get; set; }
+    [BonMember(501)] public (DateTimeOffset?, ICollection<B.T23?>, B.T11?)? M501 { get; set; }
+    [BonMember(6)] public IReadOnlyList<B.U5> M6 { get; set; }
+    [BonMember(3)] public ushort? M3 { get; set; }
+    [BonMember(1)] public B.T26? M1 { get; set; }
+}
+[BonObject] public sealed class T33
+{
+    [BonMember(4)] public sbyte M4 { get; }
+    [BonMember(24)] public ushort M24 { get; }
+    [BonMember(5)] public B.G<B.U2> M5 { get; }
+    public T33(sbyte m4, ushort m24, B.G<B.U2> m5) { M4 = m4; M24 = m24; M5 = m5; }
+}
+[BonObject] public struct T34
+{
+    [BonMember(12)] public Dictionary<B.E1, (short?, uint, B.U3)?> M12 ;
+    [BonMember(14)] public B.E1 M14 ;
+    [BonMember(20)] public IDictionary<char, IReadOnlyDictionary<Guid, string>> M20 ;
+    [BonMember(24)] public ulong M24 ;
+    [BonMember(21)] public B.U3 M21 ;
+    [BonMember(11)] public IReadOnlyCollection<ICollection<char>> M11 ;
+    [BonMember(7)] public IReadOnlyCollection<B.E2> M7 ;
+    [BonMember(3)] public IReadOnlyDictionary<byte, double?> M3 ;
+    [BonMember(19)] public List<double?> M19 ;
+    [BonMember(23)] public short M23 ;
+    [BonMember(1)] public List<ushort?> M1 ;
+    [BonMember(10)] public string M10 ;
+    [BonMember(18)] public IDictionary<int, string> M18 ;
+    [BonMember(15)] public List<IReadOnlyList<IList<string>>> M15 ;
+    [BonMember(2)] public B.U1 M2 ;
+    [BonMember(6)] public short M6 ;
+    [BonMember(17)] public char M17 ;
+    [BonMember(9)] public (int?, B.T26, ICollection<(ulong?, decimal, TimeOnly?)>)? M9 ;
+    [BonMember(4)] public ICollection<TimeSpan> M4 ;
+    [BonMember(5)] public B.G<IDictionary<long, ICollection<B.E1>>> M5 ;
+}
+[BonObject] public struct T35
+{
+    [BonMember(501)] public B.T2 M501 { get; }
+    public T35(B.T2 m501) { M501 = m501; }
+}
+[BonObject] public sealed class T36
+{
+    [BonMember(271)] public B.T28? M271 ;
+    [BonMember(160)] public List<int> M160 ;
+    [BonMember(198)] public B.G<B.U4> M198 ;
+    [BonMember(501)] public byte? M501 ;
+    [BonMember(502)] public ((uint, ulong, string)?, IList<ICollection<string>>, B.G<IReadOnlyCollection<B.E2?>>) M502 ;
+}
+public abstract class Base37
+{
+    [BonMember(24)] public int M24 { get; set; }
+    [BonMember(7)] public List<int> M7 { get; set; }
+    [BonMember(21)] public int M21 { get; set; } = 7;
+    [BonMember(22)] public IList<decimal> M22 { get; set; }
+    [BonMember(16)] public IReadOnlyCollection<Guid> M16 { get; set; }
+    [BonMember(14)] public B.T27? M14 { get; set; }
+}
+[BonObject] public sealed class T37 : Base37
+{
+    [BonMember(23)] public ICollection<bool> M23 { get; set; }
+    [BonMember(501)] public (IEnumerable<(uint, string)?>, ICollection<IReadOnlyCollection<string>>) M501 { get; set; }
+    [BonMember(10)] public B.E1? M10 { get; set; }
+    [BonMember(4)] public DateTime? M4 { get; set; }
+    [BonMember(5)] public List<int> M5 { get; set; }
+    [BonMember(11)] public B.T13? M11 { get; set; }
+    [BonMember(8)] public sbyte? M8 { get; set; }
+    [BonMember(13)] public byte M13 { get; set; }
+    [BonMember(9)] public (B.T29, (B.T2?, sbyte)) M9 { get; set; }
+    [BonMember(0)] public DateOnly M0 { get; set; }
+    [BonMember(6)] public (string, TimeOnly) M6 { get; set; }
+    [BonMember(12)] public uint? M12 { get; set; }
+    [BonMember(18)] public IEnumerable<IReadOnlyDictionary<string, B.U5>> M18 { get; set; }
+}
+[BonObject] public struct T38
+{
+}
+[BonObject] public sealed class T39
+{
+    [BonMember(1)] public B.G<B.G<(TimeOnly, long)>> M1 { get; }
+    [BonMember(501)] public List<Guid> M501 { get; }
+    [BonMember(2)] public B.G<bool?> M2 { get; }
+    public T39(B.G<B.G<(TimeOnly, long)>> m1, List<Guid> m501, B.G<bool?> m2) { M1 = m1; M501 = m501; M2 = m2; }
+}
+}
+
+namespace Main
+{
+    [BonSerializerContext]
+    public partial class Context : IBonSerializerContext { }
+
+    public static class Pairs
+    {
+        public static readonly TypePair[] All =
+        [
+            new TypePair<A.T0, B.T0>(),
+            new TypePair<Dictionary<DateOnly, A.T0>, Dictionary<DateOnly, B.T0>>(),
+            new TypePair<A.T1, B.T1>(),
+            new TypePair<IList<A.T1>, IList<B.T1>>(),
+            new TypePair<A.T2, B.T2>(),
+            new TypePair<A.T3, B.T3>(),
+            new TypePair<A.T4, B.T4>(),
+            new TypePair<A.T4?, B.T4?>(),
+            new TypePair<A.T5, B.T5>(),
+            new TypePair<ICollection<A.T5>, ICollection<B.T5>>(),
+            new TypePair<A.T6, B.T6>(),
+            new TypePair<(A.T6, string), (B.T6, string)>(),
+            new TypePair<A.T7, B.T7>(),
+            new TypePair<List<A.T7>, List<B.T7>>(),
+            new TypePair<A.T8, B.T8>(),
+            new TypePair<A.T8?, B.T8?>(),
+            new TypePair<A.T9, B.T9>(),
+            new TypePair<Dictionary<int, A.T9>, Dictionary<int, B.T9>>(),
+            new TypePair<A.T10, B.T10>(),
+            new TypePair<IReadOnlyCollection<A.T10>, IReadOnlyCollection<B.T10>>(),
+            new TypePair<A.T11, B.T11>(),
+            new TypePair<(A.T11, string), (B.T11, string)>(),
+            new TypePair<A.T12, B.T12>(),
+            new TypePair<A.T12?, B.T12?>(),
+            new TypePair<A.T13, B.T13>(),
+            new TypePair<A.T13?, B.T13?>(),
+            new TypePair<A.T14, B.T14>(),
+            new TypePair<Dictionary<TimeSpan, A.T14>, Dictionary<TimeSpan, B.T14>>(),
+            new TypePair<A.T15, B.T15>(),
+            new TypePair<A.T15?, B.T15?>(),
+            new TypePair<A.T16, B.T16>(),
+            new TypePair<Dictionary<(ulong, string), A.T16>, Dictionary<(ulong, string), B.T16>>(),
+            new TypePair<A.T17, B.T17>(),
+            new TypePair<A.T17?, B.T17?>(),
+            new TypePair<A.T18, B.T18>(),
+            new TypePair<A.T18?, B.T18?>(),
+            new TypePair<A.T19, B.T19>(),
+            new TypePair<A.T19?, B.T19?>(),
+            new TypePair<A.T20, B.T20>(),
+            new TypePair<A.T21, B.T21>(),
+            new TypePair<A.T22, B.T22>(),
+            new TypePair<Dictionary<int, A.T22>, Dictionary<int, B.T22>>(),
+            new TypePair<A.T23, B.T23>(),
+            new TypePair<IEnumerable<A.T23>, IEnumerable<B.T23>>(),
+            new TypePair<A.T24, B.T24>(),
+            new TypePair<Dictionary<Guid, A.T24>, Dictionary<Guid, B.T24>>(),
+            new TypePair<A.T25, B.T25>(),
+            new TypePair<A.T25?, B.T25?>(),
+            new TypePair<A.T26, B.T26>(),
+            new TypePair<(A.T26, string), (B.T26, string)>(),
+            new TypePair<A.T27, B.T27>(),
+            new TypePair<A.T28, B.T28>(),
+            new TypePair<(A.T28, string), (B.T28, string)>(),
+            new TypePair<A.T29, B.T29>(),
+            new TypePair<(A.T29, string), (B.T29, string)>(),
+            new TypePair<A.T30, B.T30>(),
+            new TypePair<A.T30?, B.T30?>(),
+            new TypePair<A.T31, B.T31>(),
+            new TypePair<A.T32, B.T32>(),
+            new TypePair<A.T33, B.T33>(),
+            new TypePair<A.T33?, B.T33?>(),
+            new TypePair<A.T34, B.T34>(),
+            new TypePair<A.T35, B.T35>(),
+            new TypePair<Dictionary<(ulong, string), A.T35>, Dictionary<(ulong, string), B.T35>>(),
+            new TypePair<A.T36, B.T36>(),
+            new TypePair<A.T36?, B.T36?>(),
+            new TypePair<A.T37, B.T37>(),
+            new TypePair<(A.T37, string), (B.T37, string)>(),
+            new TypePair<A.T38, B.T38>(),
+            new TypePair<(A.T38, string), (B.T38, string)>(),
+            new TypePair<A.T39, B.T39>(),
+            new TypePair<Dictionary<string, A.T39>, Dictionary<string, B.T39>>(),
+            new TypePair<A.U0, B.U0>(),
+            new TypePair<IReadOnlyCollection<A.U0>, List<B.U0>>(),
+            new TypePair<A.U1, B.U1>(),
+            new TypePair<IReadOnlyCollection<A.U1>, IReadOnlyList<B.U1>>(),
+            new TypePair<A.U2, B.U2>(),
+            new TypePair<IEnumerable<A.U2>, IReadOnlyCollection<B.U2>>(),
+            new TypePair<A.U3, B.U3>(),
+            new TypePair<IReadOnlyList<A.U3>, List<B.U3>>(),
+            new TypePair<A.U4, B.U4>(),
+            new TypePair<IList<A.U4>, List<B.U4>>(),
+            new TypePair<A.U5, B.U5>(),
+            new TypePair<ICollection<A.U5>, IReadOnlyList<B.U5>>(),
+            new TypePair<byte?, ulong?>(),
+            new TypePair<IReadOnlyCollection<sbyte>, IReadOnlyCollection<sbyte?>>(),
+            new TypePair<(short, short?), (short?, long)>(),
+            new TypePair<Dictionary<ushort, string>, Dictionary<ulong, string>>(),
+            new TypePair<(int, int?), (int?, long)>(),
+            new TypePair<List<uint>, IReadOnlyList<ulong>>(),
+            new TypePair<long?, long?>(),
+            new TypePair<ulong, ulong>(),
+            new TypePair<bool, bool>(),
+            new TypePair<IReadOnlyList<char>, IEnumerable<char>>(),
+            new TypePair<(float, float?), (float?, float)>(),
+            new TypePair<IReadOnlyCollection<double>, IEnumerable<double>>(),
+            new TypePair<(decimal, decimal?), (decimal?, decimal)>(),
+            new TypePair<ICollection<Guid>, IReadOnlyCollection<Guid>>(),
+            new TypePair<List<DateTime>, IReadOnlyList<DateTime>>(),
+            new TypePair<DateTimeOffset, DateTimeOffset>(),
+            new TypePair<DateOnly, DateOnly>(),
+            new TypePair<IReadOnlyList<TimeOnly>, IReadOnlyCollection<TimeOnly?>>(),
+            new TypePair<IList<TimeSpan>, IReadOnlyCollection<TimeSpan>>(),
+            new TypePair<Dictionary<A.E0, string>, Dictionary<B.E0, string>>(),
+            new TypePair<A.E1?, B.E1?>(),
+            new TypePair<string, string>(),
+            new TypePair<IList<string>, IReadOnlyCollection<string>>()
+        ];
+    }
+}
