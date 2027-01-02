@@ -9,11 +9,11 @@ public sealed class BytesTest : BonSerializerTestBase
         .WriteFullInt(Int)
         .ShouldBeBodyFor(Int);
 
-    // Except if you serialize an integer directly and its small enough to fit in a smaller schema.
+    // Except if you serialize an integer directly and it is small enough to fit in a smaller schema.
 
     [Fact]
     public void SmallIntBytes() => GetManualSerializer()
-        .WriteByte((byte)SmallInt)
+        .WriteSByte((sbyte)SmallInt)
         .ShouldBeBodyFor(SmallInt);
 
     // Nullable integer types are serialized using a variable width schema.
@@ -376,11 +376,15 @@ public sealed class BytesTest : BonSerializerTestBase
     [InlineData(2, short.MinValue)]
     [InlineData(4, short.MinValue - 1)]
     [InlineData(2, short.MaxValue)]
-    [InlineData(4, short.MaxValue + 1)]
+    [InlineData(2, short.MaxValue + 1)]
+    [InlineData(2, ushort.MaxValue)]
+    [InlineData(4, ushort.MaxValue + 1)]
     [InlineData(4, int.MinValue)]
     [InlineData(8, int.MinValue - 1L)]
     [InlineData(4, int.MaxValue)]
-    [InlineData(8, int.MaxValue + 1L)]
+    [InlineData(4, int.MaxValue + 1L)]
+    [InlineData(4, uint.MaxValue)]
+    [InlineData(8, uint.MaxValue + 1L)]
     public void SignedNumberUsesTheSmallestSize(int expected, long value) =>
         Assert.Equal(1 + expected, BonSerializer.Serialize(value).Length);
 
@@ -418,6 +422,43 @@ public sealed class BytesTest : BonSerializerTestBase
     [Fact] public void IntAsShort() => RequireSameSerialization(Short, (int)Short);
     [Fact] public void LongAsShort() => RequireSameSerialization(Short, (long)Short);
     [Fact] public void LongAsInt() => RequireSameSerialization(Int, (long)Int);
+
+    [Theory]
+    [InlineData(sbyte.MaxValue + 1)]
+    [InlineData(byte.MaxValue)]
+    public void SignedAsByte(int value)
+    {
+        RequireSameSerialization((byte)value, (short)value);
+        RequireSameSerialization((byte)value, value);
+        RequireSameSerialization((byte)value, (long)value);
+        RoundTripSlow(value);
+    }
+
+    [Theory]
+    [InlineData(short.MaxValue + 1)]
+    [InlineData(ushort.MaxValue)]
+    public void SignedAsUShort(int value)
+    {
+        RequireSameSerialization((ushort)value, value);
+        RequireSameSerialization((ushort)value, (long)value);
+        RoundTripSlow(value);
+    }
+
+    [Theory]
+    [InlineData(int.MaxValue + 1L)]
+    [InlineData(uint.MaxValue)]
+    public void LongAsUInt(long value)
+    {
+        RequireSameSerialization((uint)value, value);
+        RoundTripSlow(value);
+    }
+
+    // If a signed and an unsigned schema of the same size both fit, then the one that corresponds to the type is used.
+
+    [Fact] public void ShortAsSByte() => RequireSameSerialization(SByte, (short)SByte);
+    [Fact] public void IntAsSByte() => RequireSameSerialization(SByte, (int)SByte);
+    [Fact] public void LongAsSByte() => RequireSameSerialization(SByte, (long)SByte);
+    [Fact] public void UnsignedAsByte() => RequireSameSerialization((byte)SByte, (uint)SByte);
 
     [Fact] public void NegativeShortAsSByte() => RequireSameSerialization(NegativeSByte, (short)NegativeSByte);
     [Fact] public void NegativeIntAsSByte() => RequireSameSerialization(NegativeSByte, (int)NegativeSByte);

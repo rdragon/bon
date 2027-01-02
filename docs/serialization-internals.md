@@ -24,7 +24,7 @@ Some details:
 
 ### Top-level numbers
 
-If `T` is one of the eight integer types (`byte` up to `ulong`), `Serialize<T>` does not use the writer from the store. It uses `TopLevelNumberWriter` instead, which picks a schema type that is as small as possible and writes the schema type byte followed by the value. That is how `Serialize(42)` becomes `05 2A`, see [the format](format.md#top-level-numbers-are-shrunk). Nullable numbers are not shrunk.
+If `T` is one of the eight integer types (`byte` up to `ulong`), `Serialize<T>` does not use the writer from the store. It uses `TopLevelNumberWriter` instead, which picks the smallest schema type that the value fits in and writes the schema type byte followed by the value. That is how `Serialize(42)` becomes `06 2A`, see [the format](format.md#top-level-numbers-are-shrunk). Nullable numbers are not shrunk.
 
 The internal method `SerializeWithoutShrinking` skips this step. The unit tests use it to get a message with the schema type of `T`.
 

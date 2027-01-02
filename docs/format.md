@@ -102,7 +102,7 @@ The body is the same as in any other message.
 
 ### Top-level numbers are shrunk
 
-When the value you serialize is a `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long` or `ulong` (not a member of a class), the serializer picks the smallest schema type the value fits in. The unsigned types choose from `Byte`, `UShort`, `UInt` and `ULong`. The signed types choose from `SByte`, `Byte`, `Short`, `Int` and `Long`, so `Serialize(40000)` writes an `Int` and not a `UShort`. An `sbyte` is always written as `SByte`. For example `Serialize(42)` writes `05 2A` (`Byte`, value 42) and `Serialize(-1)` writes `06 FF` (`SByte`). This is safe because all numeric types are [interchangeable](evolving-types.md#changing-the-type-of-a-member) when reading.
+When the value you serialize is a `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long` or `ulong` (not a member of a class), the serializer picks the smallest schema type the value fits in. For example `Serialize(42)` writes `06 2A` (`SByte`, value 42) and `Serialize(200)` writes `05 C8` (`Byte`, value 200). If a signed and an unsigned schema type of the same size both fit, a signed type uses the signed one and an unsigned type the unsigned one. So `Serialize(42u)` writes `05 2A`. This is safe because all numeric types are [interchangeable](evolving-types.md#changing-the-type-of-a-member) when reading.
 
 ## Body
 
