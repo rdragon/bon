@@ -58,7 +58,8 @@ internal static class ReportCommand
             RuntimeInformation.FrameworkDescription,
             RuntimeInformation.OSDescription,
             GetProcessorName(),
-            roundCount);
+            roundCount,
+            ValueCycle.Count);
     }
 
     private static string GetVersion(Assembly assembly) =>
@@ -150,8 +151,8 @@ internal static class ReportCommand
             ratios.Median(),
             range?.Low,
             range?.High,
-            (long)rounds.Select(round => (double)round.BonBytes).Median(),
-            (long)rounds.Select(round => (double)round.MessagePackBytes).Median());
+            (long)Math.Round(rounds.Select(round => (double)round.BonBytes).Median()),
+            (long)Math.Round(rounds.Select(round => (double)round.MessagePackBytes).Median()));
     }
 
     private static string CreateHtml(Report report)
@@ -185,7 +186,8 @@ internal static class ReportCommand
 internal sealed record Report(ReportEnvironment Environment, ScenarioResult[] Scenarios, ScenarioResult[] Scaling, StartupResult Startup);
 
 internal sealed record ReportEnvironment(
-    string Date, string BonCommit, string MessagePackVersion, string Runtime, string OperatingSystem, string Processor, int RoundCount);
+    string Date, string BonCommit, string MessagePackVersion, string Runtime, string OperatingSystem, string Processor, int RoundCount,
+    int ValueCount);
 
 internal sealed record ScenarioResult(
     string Group, string Name, string Description, int BonSize, int MessagePackSize, OperationResult? Write, OperationResult Read);

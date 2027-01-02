@@ -1,10 +1,13 @@
 using Bon.Benchmarks.Deserialization.Benchmarks;
+using Bon.Benchmarks.Report;
 
 namespace Bon.Benchmarks.Comparison;
 
 /// <summary>
 /// A small set of benchmarks that together cover the code that matters most for the performance.
 /// They are used by <see cref="CompareCommand"/>, which requires that every benchmark returns an object.
+/// 
+/// Every call uses the next of <see cref="ValueCycle.Count"/> different values, see <see cref="ValueCycle{T}"/>.
 /// 
 /// The collections have 1000 elements. With many more elements the garbage collector dominates the results and makes them unreliable.
 /// </summary>
@@ -13,86 +16,102 @@ public class CoreBenchmarks
 {
     private const int N = 1000;
 
+    /// <summary>
+    /// The number of messages in the file of <see cref="ReadFromFile"/>. The file contains each value equally often.
+    /// </summary>
+    private const int PersonsFileCount = 32 * ValueCycle.Count;
+
     private readonly Random _random = new(1);
     private readonly MemoryStream[] _outputs = CreateOutputs();
     private int _outputIndex;
     private BonSerializer _serializer = null!;
     private BonSerializer _selfContainedSerializer = null!;
-    private Person _person = null!;
-    private int[] _ints = null!;
-    private string[] _strings = null!;
-    private NumberStruct[] _structs = null!;
-    private Product[] _products = null!;
+    private ValueCycle<Person> _persons = null!;
+    private ValueCycle<int[]> _ints = null!;
+    private ValueCycle<int?[]> _nullableInts = null!;
+    private ValueCycle<double?[]> _nullableDoubles = null!;
+    private ValueCycle<Profile[]> _profiles = null!;
+    private ValueCycle<string[]> _strings = null!;
+    private ValueCycle<NumberStruct[]> _structs = null!;
+    private ValueCycle<Product[]> _products = null!;
+    private ValueCycle<Guid[]> _guids = null!;
+    private ValueCycle<decimal[]> _decimals = null!;
 
-    private MemoryStream _personData = null!;
-    private byte[] _personBytes = null!;
-    private byte[] _selfContainedPersonBytes = null!;
-    private NotSeekableStream _notSeekablePersonData = null!;
+    private ValueCycle<MemoryStream> _personsData = null!;
+    private ValueCycle<byte[]> _personsBytes = null!;
+    private ValueCycle<byte[]> _selfContainedPersonsBytes = null!;
+    private ValueCycle<(MemoryStream Inner, NotSeekableStream Stream)> _notSeekablePersonsData = null!;
     private FileStream _personsFile = null!;
     private int _personsFileIndex;
-    private MemoryStream _intsData = null!;
-    private MemoryStream _stringsData = null!;
-    private MemoryStream _structsData = null!;
-    private MemoryStream _objectsData = null!;
-    private MemoryStream _productsData = null!;
-    private MemoryStream _dictionaryData = null!;
-    private MemoryStream[] _shapesData = null!;
-    private int _shapesIndex;
-    private MemoryStream _oldItemsData = null!;
-    private Guid[] _guids = null!;
-    private decimal[] _decimals = null!;
-    private MemoryStream _guidsData = null!;
-    private MemoryStream _decimalsData = null!;
-    private MemoryStream _documentsData = null!;
+    private ValueCycle<MemoryStream> _intsData = null!;
+    private ValueCycle<MemoryStream> _nullableIntsData = null!;
+    private ValueCycle<MemoryStream> _profilesData = null!;
+    private ValueCycle<MemoryStream> _stringsData = null!;
+    private ValueCycle<MemoryStream> _structsData = null!;
+    private ValueCycle<MemoryStream> _objectsData = null!;
+    private ValueCycle<MemoryStream> _productsData = null!;
+    private ValueCycle<MemoryStream> _dictionariesData = null!;
+    private ValueCycle<MemoryStream> _shapesData = null!;
+    private ValueCycle<MemoryStream> _oldItemsData = null!;
+    private ValueCycle<MemoryStream> _guidsData = null!;
+    private ValueCycle<MemoryStream> _decimalsData = null!;
+    private ValueCycle<MemoryStream> _documentsData = null!;
 
     [GlobalSetup]
     public async Task Setup()
     {
         _serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new InMemoryLayoutFile());
         _selfContainedSerializer = BonSerializer.Create(new BonSerializerContext());
-        _person = new Person(CreateString(), CreateString(), DateTime.UnixEpoch, DateTime.UnixEpoch, _random.Next(), _random.Next());
-        _ints = N.CreateValues(_random.Next);
-        _strings = N.CreateValues(CreateString);
-        _structs = N.CreateValues(CreateStruct);
-        _products = N.CreateValues(CreateProduct);
 
-        _guids = N.CreateValues(CreateGuid);
-        _decimals = N.CreateValues(() => _random.Next() / 100m);
+        var persons = ValueCycle.CreateValues(CreatePerson);
+        _persons = new(persons);
+        _personsData = new([.. persons.Select(Serialize)]);
+        _personsBytes = new([.. persons.Select(person => _serializer.Serialize(person))]);
+        _selfContainedPersonsBytes = new([.. persons.Select(person => _selfContainedSerializer.Serialize(person))]);
+        _notSeekablePersonsData = new([.. persons.Select(Serialize).Select(stream => (stream, new NotSeekableStream(stream)))]);
+        _personsFile = CreatePersonsFile(new(persons));
 
-        _personData = Serialize(_person);
-        _personBytes = _personData.ToArray();
-        _selfContainedPersonBytes = _selfContainedSerializer.Serialize(_person);
-        _notSeekablePersonData = new NotSeekableStream(_personData);
-        _personsFile = CreatePersonsFile();
-        _intsData = Serialize(_ints);
-        _stringsData = Serialize(_strings);
-        _structsData = Serialize(_structs);
-        _objectsData = Serialize(N.CreateValues(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() }));
-        _productsData = Serialize(_products);
-        _dictionaryData = Serialize(Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()));
-        _shapesData = 64.CreateValues(() => Serialize(N.CreateValues(CreateShape)));
-        _oldItemsData = Serialize(N.CreateValues(() => new OldItem { A = _random.Next(), B = _random.Next() }));
-        _guidsData = Serialize(_guids);
-        _decimalsData = Serialize(_decimals);
-        _documentsData = Serialize(N.CreateValues(() => new Document { Id = _random.Next(), Title = CreateString(), Numbers = 20.CreateValues(_random.Next) }));
+        (_ints, _intsData) = Create(_random.Next);
+        (_nullableInts, _nullableIntsData) = Create(CreateNullableInt);
+        (_nullableDoubles, _) = Create(() => _random.Next(4) == 0 ? (double?)null : _random.NextDouble());
+        (_profiles, _profilesData) = Create(() => new Profile { Age = CreateNullableInt(), Score = CreateNullableInt(), LastLogin = CreateNullableInt() });
+        (_strings, _stringsData) = Create(CreateString);
+        (_structs, _structsData) = Create(CreateStruct);
+        (_, _objectsData) = Create(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() });
+        (_products, _productsData) = Create(CreateProduct);
+        _dictionariesData = new(ValueCycle.CreateValues(() => Serialize(Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()))));
+        (_, _shapesData) = Create(CreateShape);
+        (_, _oldItemsData) = Create(() => new OldItem { A = _random.Next(), B = _random.Next() });
+        (_guids, _guidsData) = Create(CreateGuid);
+        (_decimals, _decimalsData) = Create(() => _random.Next() / 100m);
+        (_, _documentsData) = Create(() => new Document { Id = _random.Next(), Title = CreateString(), Numbers = 20.CreateValues(_random.Next) });
+    }
+
+    /// <summary>
+    /// Creates arrays with <see cref="N"/> elements, and the messages that contain them.
+    /// </summary>
+    private (ValueCycle<T[]> Values, ValueCycle<MemoryStream> Data) Create<T>(Func<T> createElement)
+    {
+        var values = ValueCycle.CreateValues(() => N.CreateValues(createElement));
+        return (new(values), new([.. values.Select(Serialize)]));
     }
 
     // The fixed costs of a message, such as finding the deserializer, are only visible in the benchmarks with a single object.
 
     [Benchmark]
-    public Person ReadSingleObject() => Deserialize<Person>(_personData);
+    public Person ReadSingleObject() => Deserialize<Person>(_personsData);
 
     [Benchmark]
-    public Person ReadFromBytes() => _serializer.Deserialize<Person>(_personBytes)!;
+    public Person ReadFromBytes() => _serializer.Deserialize<Person>(_personsBytes.Next())!;
 
     [Benchmark]
-    public Person ReadSelfContained() => _selfContainedSerializer.Deserialize<Person>(_selfContainedPersonBytes)!;
+    public Person ReadSelfContained() => _selfContainedSerializer.Deserialize<Person>(_selfContainedPersonsBytes.Next())!;
 
     /// <summary>
     /// The message does not start with the header that this serializer writes, so the deserializer has to be looked up by the header.
     /// </summary>
     [Benchmark]
-    public Person ReadSelfContainedByOther() => _serializer.Deserialize<Person>(_selfContainedPersonBytes)!;
+    public Person ReadSelfContainedByOther() => _serializer.Deserialize<Person>(_selfContainedPersonsBytes.Next())!;
 
     /// <summary>
     /// Such a stream needs its own code, because never more bytes can be read from it than needed.
@@ -100,8 +119,10 @@ public class CoreBenchmarks
     [Benchmark]
     public Person ReadNotSeekable()
     {
-        _personData.Position = 0;
-        return _serializer.Deserialize<Person>(_notSeekablePersonData)!;
+        var (inner, stream) = _notSeekablePersonsData.Next();
+        inner.Position = 0;
+
+        return _serializer.Deserialize<Person>(stream)!;
     }
 
     /// <summary>
@@ -111,7 +132,7 @@ public class CoreBenchmarks
     [Benchmark]
     public Person ReadFromFile()
     {
-        if (_personsFileIndex++ % N == 0)
+        if (_personsFileIndex++ % PersonsFileCount == 0)
         {
             _personsFile.Position = 0;
         }
@@ -121,6 +142,12 @@ public class CoreBenchmarks
 
     [Benchmark]
     public int[] ReadInts() => Deserialize<int[]>(_intsData);
+
+    [Benchmark]
+    public int?[] ReadNullableInts() => Deserialize<int?[]>(_nullableIntsData);
+
+    [Benchmark]
+    public Profile[] ReadNullableMembers() => Deserialize<Profile[]>(_profilesData);
 
     [Benchmark]
     public string[] ReadStrings() => Deserialize<string[]>(_stringsData);
@@ -135,14 +162,10 @@ public class CoreBenchmarks
     public Product[] ReadNestedArrays() => Deserialize<Product[]>(_productsData);
 
     [Benchmark]
-    public Dictionary<int, int> ReadDictionary() => Deserialize<Dictionary<int, int>>(_dictionaryData);
+    public Dictionary<int, int> ReadDictionary() => Deserialize<Dictionary<int, int>>(_dictionariesData);
 
-    /// <summary>
-    /// Reads a different message each time. Otherwise the processor learns in which order the types occur, and how well it does that
-    /// depends on small unrelated differences in the code.
-    /// </summary>
     [Benchmark]
-    public IShape[] ReadUnions() => Deserialize<IShape[]>(_shapesData[_shapesIndex++ % _shapesData.Length]);
+    public IShape[] ReadUnions() => Deserialize<IShape[]>(_shapesData);
 
     [Benchmark]
     public SameItem[] ReadOtherSchema() => Deserialize<SameItem[]>(_oldItemsData);
@@ -157,16 +180,25 @@ public class CoreBenchmarks
     public decimal[] ReadDecimals() => Deserialize<decimal[]>(_decimalsData);
 
     [Benchmark]
-    public Stream WriteSingleObject() => Write(_person);
+    public Stream WriteSingleObject() => Write(_persons);
 
     [Benchmark]
-    public byte[] WriteToBytes() => _serializer.Serialize(_person);
+    public byte[] WriteToBytes() => _serializer.Serialize(_persons.Next());
 
     [Benchmark]
-    public byte[] WriteSelfContained() => _selfContainedSerializer.Serialize(_person);
+    public byte[] WriteSelfContained() => _selfContainedSerializer.Serialize(_persons.Next());
 
     [Benchmark]
     public Stream WriteInts() => Write(_ints);
+
+    [Benchmark]
+    public Stream WriteNullableInts() => Write(_nullableInts);
+
+    [Benchmark]
+    public Stream WriteNullableDoubles() => Write(_nullableDoubles);
+
+    [Benchmark]
+    public Stream WriteNullableMembers() => Write(_profiles);
 
     [Benchmark]
     public Stream WriteStrings() => Write(_strings);
@@ -183,11 +215,11 @@ public class CoreBenchmarks
     [Benchmark]
     public Stream WriteDecimals() => Write(_decimals);
 
-    private Stream Write<T>(T value)
+    private Stream Write<T>(ValueCycle<T> values)
     {
         var output = _outputs[_outputIndex++ % _outputs.Length];
         output.Position = 0;
-        _serializer.Serialize(output, value);
+        _serializer.Serialize(output, values.Next());
 
         return output;
     }
@@ -223,26 +255,33 @@ public class CoreBenchmarks
     /// <summary>
     /// The file is deleted when the process ends. It is read-only, because otherwise getting its length takes most of the time.
     /// </summary>
-    private FileStream CreatePersonsFile()
+    private FileStream CreatePersonsFile(ValueCycle<Person> persons)
     {
         var path = Path.GetTempFileName();
 
         using (var file = File.Create(path))
         {
-            for (var i = 0; i < N; i++)
+            for (var i = 0; i < PersonsFileCount; i++)
             {
-                _serializer.Serialize(file, _person);
+                _serializer.Serialize(file, persons.Next());
             }
         }
 
         return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.DeleteOnClose);
     }
 
-    private T Deserialize<T>(MemoryStream stream)
+    private T Deserialize<T>(ValueCycle<MemoryStream> messages)
     {
+        var stream = messages.Next();
         stream.Position = 0;
+
         return _serializer.Deserialize<T>(stream)!;
     }
+
+    private Person CreatePerson() =>
+        new(CreateString(), CreateString(), DateTime.UnixEpoch, DateTime.UnixEpoch, _random.Next(), _random.Next());
+
+    private int? CreateNullableInt() => _random.Next(4) == 0 ? null : _random.Next(10_000);
 
     private string CreateString() => new('a', _random.Next(1, 20));
 

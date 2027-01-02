@@ -29,55 +29,56 @@ internal sealed class Scenarios(BonSerializer bon)
         const string Streams = "Streams";
         const string Optimized = "MessagePack with DotNetOptimized";
 
-        var order = CreateOrder(5);
-        var orders = 100.CreateValues(() => CreateOrder(_random.Next(1, 10)));
-        var readings = N.CreateValues(CreateSensorReading);
-        var guids = N.CreateValues(CreateGuid);
-        var decimals = N.CreateValues(CreatePrice);
-        var dateTimes = N.CreateValues(CreateDateTime);
+        var orders = ValueCycle.CreateValues(() => CreateOrder(5));
+        var orderArrays = ValueCycle.CreateValues(() => 100.CreateValues(() => CreateOrder(_random.Next(1, 10))));
+        var readingArrays = CreateArrays(CreateSensorReading);
+        var guidArrays = CreateArrays(CreateGuid);
+        var decimalArrays = CreateArrays(CreatePrice);
+        var dateTimeArrays = CreateArrays(CreateDateTime);
         var optimized = MessagePackSerializerOptions.DotNetOptimized;
 
         return
         [
-            _factory.Create(Objects, "Counters", "A class with 5 small integers", CreateCounters()),
-            _factory.Create(Objects, "SensorReading", "A class with 6 numbers", CreateSensorReading()),
-            _factory.Create(Objects, "Customer", "A class with text and a nested class", CreateCustomer()),
-            _factory.Create(Objects, "Order", "An order with a customer and 5 lines", order),
-            _factory.Create(Objects, "Profile", "A class with nullable members, half of them null", new Profile { Age = 31, LastLogin = 1_700_000_000, Bio = CreateText(5) }),
+            _factory.Create(Objects, "Counters", "A class with 5 small integers", ValueCycle.CreateValues(CreateCounters)),
+            _factory.Create(Objects, "SensorReading", "A class with 6 numbers", ValueCycle.CreateValues(CreateSensorReading)),
+            _factory.Create(Objects, "Customer", "A class with text and a nested class", ValueCycle.CreateValues(CreateCustomer)),
+            _factory.Create(Objects, "Order", "An order with a customer and 5 lines", orders),
+            _factory.Create(Objects, "Profile", "A class with nullable members, about half of them null", ValueCycle.CreateValues(CreateProfile)),
 
-            _factory.Create(ObjectCollections, "Order[100]", "Orders with 1 to 9 lines", orders),
-            _factory.Create(ObjectCollections, "SensorReading[1000]", "Classes with 6 numbers", readings),
-            _factory.Create(ObjectCollections, "Counters[1000]", "Classes with 5 small integers", N.CreateValues(CreateCounters)),
-            _factory.Create(ObjectCollections, "Vector[1000]", "Structs with 3 floats", N.CreateValues(CreateVector)),
-            _factory.Create(ObjectCollections, "IMessage[1000]", "Interfaces with 3 implementations", N.CreateValues(CreateMessage)),
-            _factory.Create(ObjectCollections, "Tree", "A tree with 1365 nodes, 4 children per node", CreateTree(5)),
-            _factory.Create<OrderLine[], OrderLineV2[]>(ObjectCollections, "Other version [1000]", "Data of a type that has since lost a member and gained another", N.CreateValues(CreateOrderLine)),
+            _factory.Create(ObjectCollections, "Order[100]", "Orders with 1 to 9 lines", orderArrays),
+            _factory.Create(ObjectCollections, "SensorReading[1000]", "Classes with 6 numbers", readingArrays),
+            _factory.Create(ObjectCollections, "Counters[1000]", "Classes with 5 small integers", CreateArrays(CreateCounters)),
+            _factory.Create(ObjectCollections, "Vector[1000]", "Structs with 3 floats", CreateArrays(CreateVector)),
+            _factory.Create(ObjectCollections, "IMessage[1000]", "Interfaces with 3 implementations", CreateArrays(CreateMessage)),
+            _factory.Create(ObjectCollections, "Tree", "A tree with 1365 nodes, 4 children per node", ValueCycle.CreateValues(() => CreateTree(5))),
+            _factory.Create<OrderLine[], OrderLineV2[]>(ObjectCollections, "Other version [1000]", "Data of a type that has since lost a member and gained another", CreateArrays(CreateOrderLine)),
 
-            _factory.Create(Numbers, "int[1000], small", "Numbers below 100", N.CreateValues(() => _random.Next(100))),
-            _factory.Create(Numbers, "int[1000], large", "Any positive number", N.CreateValues(_random.Next)),
-            _factory.Create(Numbers, "double[1000]", "Random numbers", N.CreateValues(_random.NextDouble)),
-            _factory.Create(Numbers, "byte[10000]", "Random bytes", CreateBytes(10_000)),
-            _factory.Create(Numbers, "int?[1000]", "Numbers below 10,000, a quarter is null", N.CreateValues(() => _random.Next(4) == 0 ? (int?)null : _random.Next(10_000))),
-            _factory.Create(Numbers, "Dictionary<int, int>", "1000 entries", Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next())),
+            _factory.Create(Numbers, "int[1000], small", "Numbers below 100", CreateArrays(() => _random.Next(100))),
+            _factory.Create(Numbers, "int[1000], large", "Any positive number", CreateArrays(_random.Next)),
+            _factory.Create(Numbers, "double[1000]", "Random numbers", CreateArrays(_random.NextDouble)),
+            _factory.Create(Numbers, "byte[10000]", "Random bytes", ValueCycle.CreateValues(() => CreateBytes(10_000))),
+            _factory.Create(Numbers, "int?[1000]", "Numbers below 10,000, a quarter is null", CreateArrays(() => _random.Next(4) == 0 ? (int?)null : _random.Next(10_000))),
+            _factory.Create(Numbers, "double?[1000]", "Random numbers, a quarter is null", CreateArrays(() => _random.Next(4) == 0 ? (double?)null : _random.NextDouble())),
+            _factory.Create(Numbers, "Dictionary<int, int>", "1000 entries", ValueCycle.CreateValues(() => Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()))),
 
-            _factory.Create(Text, "string[1000], short", "ASCII, 1 to 3 words", N.CreateValues(() => CreateText(_random.Next(1, 4)))),
-            _factory.Create(Text, "string[1000], accents", "Not only ASCII, about 15 characters", N.CreateValues(() => CreateText(2).Replace('e', 'é'))),
-            _factory.Create(Text, "string, 10,000 characters", "ASCII", CreateLongText(10_000)),
-            _factory.Create(Text, "Dictionary<string, int>", "1000 entries", Enumerable.Range(0, N).ToDictionary(i => $"{CreateText(1)}-{i}", _ => _random.Next())),
+            _factory.Create(Text, "string[1000], short", "ASCII, 1 to 3 words", CreateArrays(() => CreateText(_random.Next(1, 4)))),
+            _factory.Create(Text, "string[1000], accents", "Not only ASCII, about 15 characters", CreateArrays(() => CreateText(2).Replace('e', 'é'))),
+            _factory.Create(Text, "string, 10,000 characters", "ASCII", ValueCycle.CreateValues(() => CreateLongText(10_000))),
+            _factory.Create(Text, "Dictionary<string, int>", "1000 entries", ValueCycle.CreateValues(() => Enumerable.Range(0, N).ToDictionary(i => $"{CreateText(1)}-{i}", _ => _random.Next()))),
 
-            _factory.Create(OtherValues, "DateTime[1000]", "Any time in 10 years", dateTimes),
-            _factory.Create(OtherValues, "Guid[1000]", "MessagePack writes these as text", guids),
-            _factory.Create(OtherValues, "decimal[1000]", "Prices. MessagePack writes these as text", decimals),
-            _factory.Create(OtherValues, "OrderStatus[1000]", "An enum with 5 values", N.CreateValues(CreateStatus)),
+            _factory.Create(OtherValues, "DateTime[1000]", "Any time in 10 years", dateTimeArrays),
+            _factory.Create(OtherValues, "Guid[1000]", "MessagePack writes these as text", guidArrays),
+            _factory.Create(OtherValues, "decimal[1000]", "Prices. MessagePack writes these as text", decimalArrays),
+            _factory.Create(OtherValues, "OrderStatus[1000]", "An enum with 5 values", CreateArrays(CreateStatus)),
 
-            _factory.CreateForStream(Streams, "Order, stream", "One order, using a MemoryStream", order),
-            _factory.CreateForStream(Streams, "Order[100], stream", "100 orders, using a MemoryStream", orders),
+            _factory.CreateForStream(Streams, "Order, stream", "One order, using a MemoryStream", orders),
+            _factory.CreateForStream(Streams, "Order[100], stream", "100 orders, using a MemoryStream", orderArrays),
 
-            _factory.Create(Optimized, "Order (optimized)", "The same order as above", order, optimized),
-            _factory.Create(Optimized, "Order[100] (optimized)", "The same orders as above", orders, optimized),
-            _factory.Create(Optimized, "DateTime[1000] (optimized)", "The same times as above", dateTimes, optimized),
-            _factory.Create(Optimized, "Guid[1000] (optimized)", "The same Guids as above", guids, optimized),
-            _factory.Create(Optimized, "decimal[1000] (optimized)", "The same prices as above", decimals, optimized),
+            _factory.Create(Optimized, "Order (optimized)", "The same order as above", orders, optimized),
+            _factory.Create(Optimized, "Order[100] (optimized)", "The same orders as above", orderArrays, optimized),
+            _factory.Create(Optimized, "DateTime[1000] (optimized)", "The same times as above", dateTimeArrays, optimized),
+            _factory.Create(Optimized, "Guid[1000] (optimized)", "The same Guids as above", guidArrays, optimized),
+            _factory.Create(Optimized, "decimal[1000] (optimized)", "The same prices as above", decimalArrays, optimized),
         ];
     }
 
@@ -85,8 +86,10 @@ internal sealed class Scenarios(BonSerializer bon)
     /// Returns the same kind of array for each of the <see cref="ScalingCounts"/>.
     /// </summary>
     public IReadOnlyList<Scenario> CreateAllForScaling() => ScalingCounts
-        .Select(count => _factory.Create("Scaling", count.ToString(), "", count.CreateValues(CreateOrderLine)))
+        .Select(count => _factory.Create("Scaling", count.ToString(), "", ValueCycle.CreateValues(() => count.CreateValues(CreateOrderLine))))
         .ToArray();
+
+    private static T[][] CreateArrays<T>(Func<T> createElement) => ValueCycle.CreateValues(() => N.CreateValues(createElement));
 
     public Order CreateOrder(int lineCount) => new()
     {
@@ -136,6 +139,18 @@ internal sealed class Scenarios(BonSerializer bon)
         Shares = _random.Next(100),
         Replies = _random.Next(100),
     };
+
+    private Profile CreateProfile() => new()
+    {
+        Age = CreateNullable(() => _random.Next(100)),
+        Score = CreateNullable(() => _random.Next(10_000)),
+        LastLogin = CreateNullable(() => 1_700_000_000 + _random.NextInt64(10_000_000)),
+        AcceptsMail = CreateNullable(() => _random.Next(2) == 0),
+        Rating = CreateNullable(() => _random.NextDouble() * 5),
+        Bio = _random.Next(2) == 0 ? null : CreateText(5),
+    };
+
+    private T? CreateNullable<T>(Func<T> create) where T : struct => _random.Next(2) == 0 ? null : create();
 
     private Vector CreateVector() => new(_random.NextSingle(), _random.NextSingle(), _random.NextSingle());
 

@@ -46,7 +46,8 @@ internal static class MeasureCommand
 
     private static (double Nanoseconds, long Bytes) Measure(Func<object> run)
     {
-        var count = 10;
+        // Every batch uses each value equally often.
+        var count = ValueCycle.Count;
 
         while (RunBatch(run, count) < BatchTime)
         {
@@ -79,7 +80,7 @@ internal static class MeasureCommand
         var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         RunBatch(run, count);
 
-        return (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / count;
+        return (long)Math.Round((GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / (double)count);
     }
 
     public static TimeSpan RunBatch(Func<object> run, int count)

@@ -2,7 +2,7 @@
 
 public class DeserializeIntArrayV2 : ArrayBenchmarkBase<bool, int>
 {
-    protected override bool CreateElement(Random random) => random.NextDouble() > 0;
+    protected override bool CreateElement(Random random) => random.NextDouble() > 0.5;
 }
 
 public class DeserializeIntArrayV3 : ArrayBenchmarkBase<short, uint>

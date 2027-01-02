@@ -91,12 +91,17 @@
 
   <h2>Size</h2>
   <p>How many times as small the output of Bon is. Bon stores every <code>int</code> in 4 bytes, MessagePack stores small numbers in 1 to 3
-    bytes. Bon needs a layout file to read its messages, which is not included in these sizes.</p>
+    bytes. Bon stores every <code>decimal</code> in 17 bytes, MessagePack by default as text, which is shorter for most prices.
+    Bon needs a layout file to read its messages, which is not included in these sizes.</p>
   <div class="card"><h3>Size of the message</h3><p class="sub" id="size-sub"></p><div id="size"></div></div>
 
   <h2>Memory</h2>
-  <p>How many times as little memory Bon allocates. When serializing, most of the allocated memory is the resulting <code>byte[]</code>. When
-    deserializing it is the resulting object, which is the same for both.</p>
+  <p>How many times as little memory Bon allocates. When serializing to a <code>byte[]</code>, both allocate almost nothing except
+    that array, so the one with the smaller message allocates less. When serializing to a stream that already has enough room, neither
+    allocates anything. When deserializing, most of the allocated memory is the resulting object, which is usually the same for both.
+    Bon allocates more for <code>Tree</code>, because every node has a list with the initializer <code>= []</code>. Bon replaces that list by
+    a new one, while MessagePack fills it. MessagePack can only do that if it can create the object before it reads the members.
+    That is not possible for <code>Order</code>, because it has a <code>required</code> member, so there the lists make no difference.</p>
   <div class="card"><h3>Allocated by serializing</h3><p class="sub">To a <code>byte[]</code>. The scenarios with a stream are only in the table</p><div id="write-memory"></div></div>
   <div class="card"><h3>Allocated by deserializing</h3><p class="sub">Including the resulting object</p><div id="read-memory"></div></div>
 
@@ -432,8 +437,8 @@ for (const text of [
     "A few scenarios can be outside their range by accident. Trust a small difference only if another report shows it as well.",
   ] : []),
   "MessagePack is used with integer keys, which is its fastest and most compact format, and with its source generator. The scenarios use its default options, which write a Guid and a decimal as text that other languages can read. Bon can only be read by .NET, so the last group uses the options with the .NET formats of MessagePack (DotNetOptimized).",
-  "MessagePack protects dictionaries against keys that are chosen to have the same hash code, also with the default options. This makes reading a dictionary slower. Bon has no such protection.",
-  "The same values are used over and over. The processor can learn the pattern of a collection of about 1,000 elements, for example which numbers are null. With values that are different every time, both serializers can be slower, but not necessarily by the same amount.",
+  "MessagePack protects dictionaries against keys that are chosen to have the same hash code, also with the default options. This makes reading a dictionary slower. Bon only has such a protection with the option MaxCollisions, which is not used here.",
+  `Every scenario alternates between ${environment.valueCount} different values, and the sizes are averages. With a single value the processor learns the pattern of a collection of about 1,000 elements, for example which types occur. That can make a serializer look more than twice as fast as it is for values that are different every time.`,
   "Before the measurements every value is read back by both serializers, and the results must be equal.",
   "The concurrent garbage collector is turned off, because its background thread makes the times of large values unreliable.",
 ]) element(byId("method"), "li", {}, text);

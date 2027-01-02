@@ -99,9 +99,9 @@ internal static class CompareCommand
     private static void WriteTable(List<Measurement[]> baseline, List<Measurement[]> workingCopy)
     {
         Console.WriteLine();
-        Console.WriteLine("|                   |     Time (ns) |              |       |             | Allocated (bytes) |              |");
-        Console.WriteLine("| Benchmark         |      Baseline | Working copy | Ratio | 95% range   |          Baseline | Working copy |");
-        Console.WriteLine("|------------------ |--------------:|-------------:|------:|------------ |------------------:|-------------:|");
+        Console.WriteLine("|                          |     Time (ns) |              |       |             | Allocated (bytes) |              |");
+        Console.WriteLine("| Benchmark                |      Baseline | Working copy | Ratio | 95% range   |          Baseline | Working copy |");
+        Console.WriteLine("|------------------------- |--------------:|-------------:|------:|------------ |------------------:|-------------:|");
 
         for (var i = 0; i < baseline[0].Length; i++)
         {
@@ -114,7 +114,7 @@ internal static class CompareCommand
             var newBytes = workingCopy.Select(round => (double)round[i].Bytes).Median();
 
             Console.WriteLine(
-                $"| {baseline[0][i].Name,-17} | {oldTime,13:N0} | {newTime,12:N0} | {newTime / oldTime,5:0.00} | {low:0.00} - {high:0.00} " +
+                $"| {baseline[0][i].Name,-24} | {oldTime,13:N0} | {newTime,12:N0} | {newTime / oldTime,5:0.00} | {low:0.00} - {high:0.00} " +
                 $"| {oldBytes,17:N0} | {newBytes,12:N0} |");
         }
 
