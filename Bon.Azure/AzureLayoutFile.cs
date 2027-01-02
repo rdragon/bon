@@ -1,4 +1,5 @@
-﻿using Azure;
+﻿using System.Globalization;
+using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Blobs.Specialized;
@@ -96,7 +97,9 @@ public sealed class AzureLayoutFile(string connectionString, string container, s
     private BlobClient GetHistoryBlobClient()
     {
         var now = DateTime.UtcNow;
-        return new(connectionString, container, $"{folder}/history/{now.Year}/{now:yyyyMMdd_HHmmss_ffffff}");
+        var name = string.Create(CultureInfo.InvariantCulture, $"{folder}/history/{now:yyyy}/{now:yyyyMMdd_HHmmss_ffffff}");
+
+        return new(connectionString, container, name);
     }
 
     private static EntityTag GetEntityTag(Response response) =>

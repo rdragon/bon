@@ -1,4 +1,5 @@
 # Runs all tests, and then the fuzz tests with random seeds. Use this before a release.
+# The tests of Bon.Azure need Azurite, which is a part of Visual Studio.
 param([int]$FuzzSeconds = 600)
 
 $ErrorActionPreference = 'Stop'
