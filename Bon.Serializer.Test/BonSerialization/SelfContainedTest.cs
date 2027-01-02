@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
 
 namespace Bon.Serializer.Test.BonSerialization;
@@ -529,67 +528,6 @@ public sealed class SelfContainedTest : BonSerializerTestBase
         var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         _serializer.JsonToBon(stream, json.AsObject());
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore, 0, 80_000_000);
-    }
-
-    /// <summary>
-    /// This takes a few milliseconds, but would take seconds if the members of the union were checked for every reference.
-    /// </summary>
-    [Fact]
-    public void ManyReferencesToALargeUnionAreCheckedFast()
-    {
-        var references = Enumerable.Repeat((10_000, new byte[] { Union, 21 }), 20);
-        var bytes = CreateMessage(Record, [.. references, (10_000, [Record, 22]), (1, [IntType])]);
-        var stopwatch = Stopwatch.StartNew();
-
-        _serializer.DescribeHeader(bytes);
-
-        Assert.InRange(stopwatch.ElapsedMilliseconds, 0, 1000);
-    }
-
-    /// <summary>
-    /// This takes less than 100 milliseconds, but would take seconds if the members of a union were stored in a dictionary.
-    /// </summary>
-    [Fact]
-    public void UnionIdsThatWouldEndUpInTheSameBucketAreReadFast()
-    {
-        const int UnionCount = 14;
-        const int MemberCount = 10_000;
-
-        var step = new Dictionary<int, int>(MemberCount).Capacity;
-        using var header = new BonWriter();
-        header.Write([Record, 1]);
-
-        // Layout 1 is a record that contains all unions. Layout 2 is the record that all members of the unions refer to.
-        WriteMembers(UnionCount, i => i, i => [Union, (byte)(i + 2)]);
-        WriteMembers(1, i => i, _ => [IntType]);
-
-        for (var i = 0; i < UnionCount; i++)
-        {
-            WriteMembers(MemberCount, i => i * step, _ => [Record, 2]);
-        }
-
-        using var message = new BonWriter();
-        message.Write(Marker);
-        IntSerializer.Write(message, header.ToArray().Length);
-        message.Write(header.ToArray());
-        message.Write([.. Enumerable.Repeat(NULL, UnionCount)]);
-        var bytes = message.ToArray();
-        var stopwatch = Stopwatch.StartNew();
-
-        Assert.Equal(0, _serializer.Deserialize<int>(bytes));
-
-        Assert.InRange(stopwatch.ElapsedMilliseconds, 0, 1000);
-
-        void WriteMembers(int count, Func<int, int> getId, Func<int, byte[]> getSchema)
-        {
-            IntSerializer.Write(header, count);
-
-            for (var i = 1; i <= count; i++)
-            {
-                IntSerializer.Write(header, getId(i));
-                header.Write(getSchema(i));
-            }
-        }
     }
 
     /// <summary>

@@ -53,6 +53,10 @@ public sealed class InvalidCountTest : BonSerializerTestBase
         return exception;
     }
 
+    // Without the limit the data is truncated, which gives the same type of exception but another message.
+    private static void RequireRejectedCount(Func<object?> action) =>
+        Assert.StartsWith("There are not enough bytes for a collection", RequireFailureWithoutAllocation(action, 10_000_000).Message);
+
     /// <summary>
     /// Every array claims almost all remaining bytes, and is the first element of the array before it. Without a limit for all arrays
     /// together this would allocate 8 bytes per claimed element for every level, so 800 MB.
@@ -80,10 +84,6 @@ public sealed class InvalidCountTest : BonSerializerTestBase
         // The same for a stream that is read in blocks.
         using var stream = new BufferedStream(new MemoryStream(bytes));
         RequireRejectedCount(() => BonSerializer.Deserialize<NestedArrays>(stream));
-
-        // Without the limit the data is truncated, which gives the same type of exception but another message.
-        static void RequireRejectedCount(Func<object?> action) =>
-            Assert.StartsWith("There are not enough bytes for a collection", RequireFailureWithoutAllocation(action, 10 * Length).Message);
     }
 
     /// <summary>
@@ -96,6 +96,18 @@ public sealed class InvalidCountTest : BonSerializerTestBase
 
         Assert.Equal(value, BonSerializer.Deserialize<byte[][]>(Serialize(value)));
         Assert.Equal(value, BonSerializer.Deserialize<byte[][]>(new BufferedStream(new MemoryStream(Serialize(value)))));
+    }
+
+    /// <summary>
+    /// The first count claims all remaining bytes, so no other collection can have elements.
+    /// </summary>
+    [Fact]
+    public void NestedCountIsRejectedIfAllBytesAreClaimed()
+    {
+        var bytes = WithCount(Serialize(System.Array.Empty<byte[]>()), 3).Concat(new byte[] { 1, 7, 0 }).ToArray();
+
+        RequireRejectedCount(() => BonSerializer.Deserialize<byte[][]>(bytes));
+        RequireRejectedCount(() => BonSerializer.Deserialize<byte[][]>(new BufferedStream(new MemoryStream(bytes))));
     }
 
     [Fact]
