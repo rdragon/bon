@@ -1,3 +1,6 @@
 ﻿namespace Bon.Serializer;
 
-public sealed class DeserializationFailedException(string? message) : Exception(message) { }
+/// <summary>
+/// The data cannot be read. If the data ends too early, an <see cref="EndOfStreamException"/> is thrown instead.
+/// </summary>
+public class DeserializationFailedException(string? message) : Exception(message) { }

@@ -13,7 +13,7 @@ BonSerializer serializer = BonSerializer.Create(new BonSerializerContext());
 This creates a serializer without a layout file. All its messages are self-contained. Nothing is loaded or saved, so `Create` is not asynchronous.
 
 - **Every serializer can read self-contained messages**, also one with a layout file. [Evolving your types](evolving-types.md) works in the same way.
-- **A serializer without a layout file only reads messages that do not need one.** Any other message gives an `InvalidOperationException` ("No layout with ID n found.").
+- **A serializer without a layout file only reads messages that do not need one.** Any other message gives a `LayoutNotFoundException` ("No layout with ID n found.").
 - **The messages are larger.** The layouts take up 2 bytes or more for each member of each type that the message can contain, also if a value does not occur in the message. All implementations of an interface are included. A `Person` with one `int` takes 12 bytes instead of 7. The layouts are written once per message, so they hardly matter for a message with a large collection.
 - **Some unusual types are not supported.** The layouts can take up at most 1 MB, and a chain of structs that each only contain the next one can have at most 10 structs. A class around such a chain counts too if it is written as an interface or abstract class. For types that exceed these limits `Serialize` and `Deserialize` throw an `InvalidOperationException`.
 

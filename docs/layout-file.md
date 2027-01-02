@@ -77,7 +77,7 @@ Several applications may start at the same time and all discover the same new la
 
 ## Running multiple applications or versions
 
-Every application that reads or writes your messages must use the **same** layout file. When one application writes a message with a layout that another application has not loaded yet (for example, because it was created by a newer version after the other application started), reading it fails with `InvalidOperationException: No layout with ID n found.`
+Every application that reads or writes your messages must use the **same** layout file. When one application writes a message with a layout that another application has not loaded yet (for example, because it was created by a newer version after the other application started), reading it fails with `LayoutNotFoundException: No layout with ID n found.`
 
 To pick up layouts that other processes have added, call:
 
@@ -85,7 +85,7 @@ To pick up layouts that other processes have added, call:
 await serializer.LoadLatestLayoutsAsync();
 ```
 
-This first asks the storage only for the entity tag and does nothing if it has not changed, so it is cheap to call. Reasonable moments are: when you receive a message you cannot read, on a timer, or before you convert a message with `BonToJson`. Several callers can call it at the same time.
+This first asks the storage only for the entity tag and does nothing if it has not changed, so it is cheap to call. Reasonable moments are: when reading a message gives a `LayoutNotFoundException`, on a timer, or before you convert a message with `BonToJson`. Several callers can call it at the same time. If you read the message again from a stream, first restore the position that the stream had before the message.
 
 Practical advice:
 

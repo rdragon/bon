@@ -37,12 +37,13 @@ internal sealed class LayoutStore
     /// Returns the schema with the members of the provided layout.
     /// </summary>
     /// <param name="schemaType">One of the <see cref="CustomSchemaTypes"/>.</param>
+    /// <exception cref="LayoutNotFoundException">The layout is not in the store.</exception>
     public Schema GetSchema(SchemaType schemaType, int layoutId)
     {
         var schemas = _schemas;
 
         return layoutId >= 1 && layoutId <= schemas.Length ? schemas[layoutId - 1][schemaType - CustomSchemaTypes[0]] :
-            throw new InvalidOperationException($"No layout with ID {layoutId} found.");
+            throw new LayoutNotFoundException(layoutId);
     }
 
     public IReadOnlyList<Layout> Layouts => _layouts;

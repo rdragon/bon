@@ -116,7 +116,7 @@ public sealed class SelfContainedTest : BonSerializerTestBase
     [Fact]
     public void MessageThatNeedsLayoutFileIsRejected()
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => _serializer.Deserialize<Dog>(BonSerializer.Serialize(Dog)));
+        var exception = Assert.Throws<LayoutNotFoundException>(() => _serializer.Deserialize<Dog>(BonSerializer.Serialize(Dog)));
         Assert.StartsWith("No layout with ID", exception.Message);
     }
 
@@ -352,8 +352,7 @@ public sealed class SelfContainedTest : BonSerializerTestBase
             {
                 action();
             }
-            catch (Exception exception) when (
-                exception is DeserializationFailedException or InvalidOperationException or EndOfStreamException or ArgumentException)
+            catch (Exception exception) when (exception is EndOfStreamException or DeserializationFailedException)
             {
             }
         }

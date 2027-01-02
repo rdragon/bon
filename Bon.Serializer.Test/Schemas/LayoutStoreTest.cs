@@ -43,7 +43,7 @@ public sealed class LayoutStoreTest
     {
         var store = CreateStore();
 
-        var exception = Assert.Throws<InvalidOperationException>(() => store.GetSchema(SchemaType.Record, layoutId));
+        var exception = Assert.Throws<LayoutNotFoundException>(() => store.GetSchema(SchemaType.Record, layoutId));
 
         Assert.Equal($"No layout with ID {layoutId} found.", exception.Message);
     }
@@ -56,6 +56,6 @@ public sealed class LayoutStoreTest
         store.Clear();
 
         Assert.Equal(0, store.Count);
-        Assert.Throws<InvalidOperationException>(() => store.GetSchema(SchemaType.Record, 1));
+        Assert.Throws<LayoutNotFoundException>(() => store.GetSchema(SchemaType.Record, 1));
     }
 }

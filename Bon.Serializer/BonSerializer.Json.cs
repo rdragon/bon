@@ -13,7 +13,7 @@ partial class BonSerializer
 
     /// <summary>
     /// Deserializes a value from a stream and then converts the value to a <see cref="JsonObject"/>.
-    /// If unknown layout IDs are encountered then an exception is thrown.
+    /// If unknown layout IDs are encountered then a <see cref="LayoutNotFoundException"/> is thrown.
     /// </summary>
     public JsonObject BonToJson(Stream stream)
     {
@@ -25,15 +25,26 @@ partial class BonSerializer
 
     /// <summary>
     /// Deserializes a value from a byte array and then converts the value to a JSON string.
-    /// If unknown layout IDs are encountered then an exception is thrown. Call <see cref="LoadLatestLayoutsAsync"/> first
-    /// to make sure that layouts that were added to the storage by other serializers are known.
+    /// If unknown layout IDs are encountered then a <see cref="LayoutNotFoundException"/> is thrown.
+    /// Call <see cref="LoadLatestLayoutsAsync"/> first to make sure that layouts that were added to the storage
+    /// by other serializers are known.
+    /// If the JSON would be nested more than 1000 levels deep then a <see cref="DeserializationFailedException"/> is thrown.
     /// </summary>
     public string BonToJson(byte[] bytes)
     {
         var reader = new BonReader(bytes);
         var result = BonToJson(reader);
         RequireEnd(reader);
-        return result.ToJsonString();
+
+        try
+        {
+            return result.ToJsonString();
+        }
+        catch (InvalidOperationException)
+        {
+            // The only cause is the maximum depth of .NET, because the numbers that JSON does not support have been converted to strings.
+            throw new DeserializationFailedException("The data is nested too deeply to write it as JSON text.");
+        }
     }
 
     private JsonObject BonToJson(BonReader reader)
@@ -56,7 +67,7 @@ partial class BonSerializer
 
     /// <summary>
     /// The reverse of <see cref="BonToJson(Stream)"/>.
-    /// If unknown layout IDs are encountered then an exception is thrown.
+    /// If unknown layout IDs are encountered then a <see cref="LayoutNotFoundException"/> is thrown.
     /// </summary>
     public void JsonToBon(Stream stream, JsonObject jsonObject)
     {

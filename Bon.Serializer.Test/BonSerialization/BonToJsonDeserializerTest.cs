@@ -92,7 +92,7 @@ public sealed class BonToJsonDeserializerTest : BonSerializerTestBase
     {
         var json = $"{{\"schema\":{schemaJson},\"body\":[]}}";
 
-        var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.JsonToBon(json));
+        var exception = Assert.Throws<LayoutNotFoundException>(() => BonSerializer.JsonToBon(json));
         Assert.StartsWith("No layout with ID", exception.Message);
     }
 

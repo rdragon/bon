@@ -98,6 +98,18 @@ public sealed class DeepNestingTest : BonSerializerTestBase
     }
 
     [Fact]
+    public void JsonTextHasALowerMaximumDepth()
+    {
+        // The JSON object around the body is the first of the 1000 levels.
+        var deepest = GetNestedTurtles(999);
+        var tooDeep = GetNestedTurtles(1_000);
+
+        Assert.Equal(deepest, BonSerializer.JsonToBon(BonSerializer.BonToJson(deepest)));
+        RequireFailure(() => BonSerializer.BonToJson(tooDeep));
+        Assert.NotNull(BonSerializer.BonToJson(new MemoryStream(tooDeep))["body"]);
+    }
+
+    [Fact]
     public void SerializerStillWorksAfterAFailure()
     {
         RequireFailure(() => BonSerializer.Deserialize<Turtle>(GetNestedTurtles(TooDeep)));

@@ -18,9 +18,10 @@ public sealed class LayoutFromStorageTest : StorageTestBase
     [Fact]
     public void UnknownLayoutId()
     {
-        var exception = Assert.ThrowsAny<Exception>(() =>
+        var exception = Assert.Throws<LayoutNotFoundException>(() =>
             GetSerializationResult(GetClassV1InstanceBytes(int.MaxValue)).DeserializeSlow<ClassV2>());
 
+        Assert.Equal(int.MaxValue, exception.LayoutId);
         Assert.Contains("No layout with ID 2147483647 found", exception.Message);
     }
 }

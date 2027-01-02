@@ -4,6 +4,7 @@ partial class BonSerializer
 {
     /// <summary>
     /// Deserializes a value from a byte array.
+    /// If unknown layout IDs are encountered then a <see cref="LayoutNotFoundException"/> is thrown.
     /// </summary>
     public T? Deserialize<T>(byte[] bytes)
     {
@@ -17,6 +18,7 @@ partial class BonSerializer
     /// <summary>
     /// Deserializes a value from a block of memory, for example a part of a byte array.
     /// The bytes are not copied first, unless the memory does not belong to an array.
+    /// If unknown layout IDs are encountered then a <see cref="LayoutNotFoundException"/> is thrown.
     /// </summary>
     public T? Deserialize<T>(ReadOnlyMemory<byte> bytes)
     {
@@ -29,6 +31,7 @@ partial class BonSerializer
 
     /// <summary>
     /// Deserializes a value from a stream.
+    /// If unknown layout IDs are encountered then a <see cref="LayoutNotFoundException"/> is thrown.
     /// </summary>
     public T? Deserialize<T>(Stream stream)
     {

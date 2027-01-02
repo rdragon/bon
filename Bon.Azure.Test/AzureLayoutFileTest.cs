@@ -239,7 +239,7 @@ public sealed class AzureLayoutFileTest(Azurite azurite) : IClassFixture<Azurite
         var writer = await CreateSerializerAsync(new() { WriteGuidAsByteArray = true });
         var message = writer.Serialize(Value);
 
-        Assert.Throws<InvalidOperationException>(() => reader.Deserialize<WithGuid>(message));
+        Assert.Throws<LayoutNotFoundException>(() => reader.Deserialize<WithGuid>(message));
         await reader.LoadLatestLayoutsAsync();
         Assert.Equal(Value, reader.Deserialize<WithGuid>(message));
     }

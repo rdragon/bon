@@ -45,7 +45,7 @@ internal static class CorruptData
             action();
             success = true;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception is EndOfStreamException or DeserializationFailedException)
         {
         }
         catch (Exception exception)
@@ -58,12 +58,4 @@ internal static class CorruptData
         return allocated <= MaxAllocatedBytes ? success :
             throw new UnexpectedValueException($"{allocated} bytes were allocated for the data {Convert.ToBase64String(bytes)}.");
     }
-
-    /// <summary>
-    /// Bon throws an <see cref="InvalidOperationException"/> if the layout file does not contain a layout. Any other one is probably a bug,
-    /// because .NET also throws it for mistakes in the code, such as using the value of a nullable that is null.
-    /// </summary>
-    private static bool IsExpected(Exception exception) =>
-        exception is EndOfStreamException or DeserializationFailedException ||
-        exception is InvalidOperationException && exception.Message.StartsWith("No layout with ID ", StringComparison.Ordinal);
 }

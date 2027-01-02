@@ -92,9 +92,9 @@ public sealed class DescribeTest : BonSerializerTestBase
     {
         var bytes = GetManualSerializer().WriteSchemaType(SchemaType.NullableRecord).WriteCompactInt(9999).ToArray();
 
-        var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.DescribeSchema(bytes, false));
+        var exception = Assert.Throws<LayoutNotFoundException>(() => BonSerializer.DescribeSchema(bytes, false));
         Assert.Equal("No layout with ID 9999 found.", exception.Message);
-        Assert.Throws<InvalidOperationException>(() => BonSerializer.DescribeSchema(bytes));
+        Assert.Throws<LayoutNotFoundException>(() => BonSerializer.DescribeSchema(bytes));
     }
 
     [Fact]
