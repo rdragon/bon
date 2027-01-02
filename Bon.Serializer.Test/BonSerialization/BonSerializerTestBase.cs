@@ -437,11 +437,23 @@ public class BonSerializerTestBase
     public static WithField WithField => new() { Int = Int };
     public static WithField DefaultWithField => new();
 
-    internal SerializationResult Serialize<T>(T value, WriteOptions? options = null)
+    /// <param name="value">The value to serialize.</param>
+    /// <param name="shrinkNumbers">
+    /// If false then the message has the schema type of <typeparamref name="T"/>, also if the value is a number that fits in a smaller
+    /// schema type.
+    /// </param>
+    public SerializationResult Serialize<T>(T value, bool shrinkNumbers = true)
     {
-        var stream = new MemoryStream();
-        BonSerializer.Serialize(stream, value, options);
-        return new SerializationResult(BonSerializer, stream);
+        if (shrinkNumbers)
+        {
+            var stream = new MemoryStream();
+            BonSerializer.Serialize(stream, value);
+            return new SerializationResult(BonSerializer, stream);
+        }
+
+        var writer = new BonWriter();
+        BonSerializer.SerializeWithoutShrinking(writer, value);
+        return GetSerializationResult(writer.ToArray());
     }
 
     public SerializationResult GetSerializationResult(byte[] bytes) => new(BonSerializer, new MemoryStream(bytes));
@@ -453,8 +465,8 @@ public class BonSerializerTestBase
     /// The distinction between fast and slow is that fast means the deserialize method already exists and for slow the
     /// deserialize method is created on the fly.
     /// </summary>
-    internal void DeserializeSlow<T1, T2>(T1 source, T2 expected, WriteOptions? serializationOptions = null) =>
-        Assert.Equal(expected, Serialize(source, serializationOptions).DeserializeSlow<T2>());
+    public void DeserializeSlow<T1, T2>(T1 source, T2 expected, bool shrinkNumbers = true) =>
+        Assert.Equal(expected, Serialize(source, shrinkNumbers).DeserializeSlow<T2>());
 
     /// <summary>
     /// First serializes the source value.
@@ -463,8 +475,8 @@ public class BonSerializerTestBase
     /// The distinction between fast and slow is that fast means the deserialize method already exists and for slow the
     /// deserialize method is created on the fly.
     /// </summary>
-    internal void DeserializeFast<T1, T2>(T1 source, T2 expected, WriteOptions? serializationOptions = null) =>
-        Assert.Equal(expected, Serialize(source, serializationOptions).DeserializeFast<T2>());
+    public void DeserializeFast<T1, T2>(T1 source, T2 expected, bool shrinkNumbers = true) =>
+        Assert.Equal(expected, Serialize(source, shrinkNumbers).DeserializeFast<T2>());
 
     public ManualSerializer GetManualSerializer() => new(this);
 
@@ -490,8 +502,8 @@ public class BonSerializerTestBase
 
     public string DescribeSchema<T>() => BonSerializer.DescribeSchema<T>();
 
-    private protected void RequireSameSerialization<T1, T2>(T1 expected, T2 actual, WriteOptions? expectedValueOptions = null) =>
-        Assert.Equal(Serialize(expected, expectedValueOptions), Serialize(actual));
+    protected void RequireSameSerialization<T1, T2>(T1 expected, T2 actual, bool shrinkExpected = true) =>
+        Assert.Equal(Serialize(expected, shrinkExpected), Serialize(actual));
 
     public static TwoInts CreateTwoInts(int int1, int int2) => new() { Int1 = int1, Int2 = int2 };
 
@@ -503,12 +515,6 @@ public class BonSerializerTestBase
         exception = Assert.Throws<InvalidOperationException>(() => Serialize(0).DeserializeSlow<T>());
         Assert.StartsWith("No schema for", exception.Message);
     }
-
-    /// <summary>
-    /// This value is used to get the serializer output a specific schema type, namely the schema type of the type that
-    /// is serialized.
-    /// </summary>
-    internal static WriteOptions ForbidSchemaTypeOptimization => new() { AllowSchemaTypeOptimization = false };
 
     public byte[] GetCompactIntBytes(int value) => [.. GetManualSerializer().WriteCompactInt(value)];
 }

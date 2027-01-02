@@ -81,7 +81,7 @@ public sealed class DateOnlyToDateTimeTest : BonSerializerTestBase
         DeserializeSlow(ticks, (DateTime?)dateTime);
         DeserializeSlow((long?)ticks, dateTime);
         DeserializeSlow((decimal)ticks, dateTime);
-        DeserializeSlow(ticks, dateTime, ForbidSchemaTypeOptimization);
+        DeserializeSlow(ticks, dateTime, shrinkNumbers: false);
         DeserializeSlow((double)ticks, dateTime);
         DeserializeSlow(ticks.ToString(), dateTime);
     }

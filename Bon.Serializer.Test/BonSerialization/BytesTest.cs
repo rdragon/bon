@@ -119,8 +119,8 @@ public sealed class BytesTest : BonSerializerTestBase
 
     // An enum is serialized as its underlying type.
 
-    [Fact] public void IntEnumBytes() => RequireSameSerialization((int)IntEnum, IntEnum, ForbidSchemaTypeOptimization);
-    [Fact] public void ByteEnumBytes() => RequireSameSerialization((byte)ByteEnum, ByteEnum, ForbidSchemaTypeOptimization);
+    [Fact] public void IntEnumBytes() => RequireSameSerialization((int)IntEnum, IntEnum, shrinkExpected: false);
+    [Fact] public void ByteEnumBytes() => RequireSameSerialization((byte)ByteEnum, ByteEnum, shrinkExpected: false);
     [Fact] public void NullableIntEnumBytes() => RequireSameSerialization((int?)NullableIntEnum, NullableIntEnum);
     [Fact] public void NullableByteEnumBytes() => RequireSameSerialization((byte?)NullableByteEnum, NullableByteEnum);
 
@@ -317,10 +317,10 @@ public sealed class BytesTest : BonSerializerTestBase
 
     // DateTime, DateTimeOffset, TimeSpan, TimeOnly are serialized as long.
 
-    [Fact] public void DateTimeBytes() => RequireSameSerialization(TestHelper.DateTime.ToUniversalTime().Ticks, TestHelper.DateTime, ForbidSchemaTypeOptimization);
-    [Fact] public void DateTimeOffsetBytes() => RequireSameSerialization(TestHelper.DateTimeOffset.UtcTicks, TestHelper.DateTimeOffset, ForbidSchemaTypeOptimization);
-    [Fact] public void TimeSpanBytes() => RequireSameSerialization(TestHelper.TimeSpan.Ticks, TestHelper.TimeSpan, ForbidSchemaTypeOptimization);
-    [Fact] public void TimeOnlyBytes() => RequireSameSerialization(TestHelper.TimeOnly.Ticks, TestHelper.TimeOnly, ForbidSchemaTypeOptimization);
+    [Fact] public void DateTimeBytes() => RequireSameSerialization(TestHelper.DateTime.ToUniversalTime().Ticks, TestHelper.DateTime, shrinkExpected: false);
+    [Fact] public void DateTimeOffsetBytes() => RequireSameSerialization(TestHelper.DateTimeOffset.UtcTicks, TestHelper.DateTimeOffset, shrinkExpected: false);
+    [Fact] public void TimeSpanBytes() => RequireSameSerialization(TestHelper.TimeSpan.Ticks, TestHelper.TimeSpan, shrinkExpected: false);
+    [Fact] public void TimeOnlyBytes() => RequireSameSerialization(TestHelper.TimeOnly.Ticks, TestHelper.TimeOnly, shrinkExpected: false);
 
     // If you serialize an integer type directly, its schema is implicit.
 

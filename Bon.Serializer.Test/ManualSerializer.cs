@@ -163,22 +163,14 @@ public sealed class ManualSerializer(BonSerializerTestBase bonSerializerTestBase
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    internal void ShouldBeMessageFor<T>(T value, WriteOptions? options = null) =>
-        Assert.Equal(this, _bonSerializerTestBase.Serialize(value, options));
+    public void ShouldBeMessageFor<T>(T value) => Assert.Equal(this, _bonSerializerTestBase.Serialize(value));
 
-    internal void ShouldBeBodyFor<T>(T value, WriteOptions? options = null) =>
-        Assert.Equal(this, _bonSerializerTestBase.Serialize(value, RemoveHeader(options)));
-
-    private static WriteOptions RemoveHeader(WriteOptions? options)
+    public void ShouldBeBodyFor<T>(T value)
     {
-        if (options is null)
-        {
-            return new WriteOptions { IncludeHeader = false };
-        }
-        else
-        {
-            options.IncludeHeader = false;
-            return options;
-        }
+        // This also has the right length for a number that is shrunk, because the header of every number is a single byte.
+        // The serializer must have a layout file, otherwise the header would also contain the layouts.
+        var header = LayoutWriter.CreateHeader(_bonSerializerTestBase.BonSerializer.GetSchema(typeof(T)), selfContained: false);
+
+        Assert.Equal(this, _bonSerializerTestBase.Serialize(value).Skip(header.Length));
     }
 }
