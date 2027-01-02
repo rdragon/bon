@@ -45,8 +45,6 @@ namespace Bon.SourceGeneration.Definitions
         /// </summary>
         IEnumerable<IDefinition> GetInnerDefinitions();
 
-        string ToPrettyString(bool allowRecursion = true);
-
         string TypeForWriter { get; }
     }
 

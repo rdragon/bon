@@ -6,13 +6,10 @@
 
         public string FileName { get; }
 
-        public string DebugOutputDirectory { get; }
-
-        public CodeGeneratorOutput(string code, string fileName, string debugOutputDirectory)
+        public CodeGeneratorOutput(string code, string fileName)
         {
             Code = code;
             FileName = fileName;
-            DebugOutputDirectory = debugOutputDirectory;
         }
     }
 }

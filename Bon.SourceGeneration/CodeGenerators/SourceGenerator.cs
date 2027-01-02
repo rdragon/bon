@@ -144,14 +144,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
                 var namespaceName = symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToString();
 
-                var debugOutputDirectory = symbol.GetAttributes()
-                    .Where(attribute => attribute.AttributeClass?.Name == "BonDebugOutputAttribute")
-                    .SelectMany(attribute => attribute.ConstructorArguments)
-                    .Select(argument => argument.Value)
-                    .OfType<string>()
-                    .FirstOrDefault();
-
-                return new ContextClass(namespaceName, symbol.Name, symbol.IsRecord, debugOutputDirectory);
+                return new ContextClass(namespaceName, symbol.Name, symbol.IsRecord);
             });
         }
 
@@ -165,7 +158,6 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private static void WriteFile(SourceProductionContext context, CodeGeneratorOutput output)
         {
-            DebugOutput.WriteCode(output.Code, output.FileName, output.DebugOutputDirectory);
             context.AddSource(output.FileName, output.Code);
         }
 
@@ -177,8 +169,6 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
             catch (Exception ex)
             {
-                DebugOutput.WriteException(ex);
-
                 return new Maybe<T>(GetDiagnostic(ex));
             }
         }
@@ -190,7 +180,10 @@ namespace Bon.SourceGeneration.CodeGenerators
                 return diagnostic;
             }
 
-            return DiagnosticHelper.GetError(9999, exception.ToString(), null);
+            // The output of a build contains only the first line of a message, so the stack trace must be on that line.
+            var message = string.Join(" ", exception.ToString().Split('\r', '\n').Select(line => line.Trim()).Where(line => line != ""));
+
+            return DiagnosticHelper.GetError(9999, message, null);
         }
     }
 }

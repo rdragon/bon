@@ -30,7 +30,6 @@ partial class BonSerializerContext : IBonSerializerContext { }
 - Use **one context per project**. It contains every type with `[BonObject]` in the project, and the types that those refer to.
 - You pass an instance to `BonSerializer.CreateAsync` or `BonSerializer.Create`, see [the layout file](layout-file.md).
 - `[BonIncludeType(typeof(X))]` on the context class adds a type that the generator does not find by itself, see [below](#including-other-types-bonincludetype).
-- `[BonDebugOutput("some/directory")]` on the context class writes a copy of the generated code to that directory. Useful when the IDE shows stale generated code.
 
 ### Including other types: `[BonIncludeType]`
 

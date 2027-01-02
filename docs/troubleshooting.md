@@ -45,7 +45,15 @@ The source generator reports problems with your types as compiler errors with an
   ```xml
   <ProjectReference Include="..\Bon.SourceGeneration\Bon.SourceGeneration.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   ```
-- If the IDE shows stale generated code, add `[BonDebugOutput("some/directory")]` to the context class. A copy of the generated code is then written to that directory on every build.
+- If the IDE shows stale generated code, let the compiler write the generated code to disk. Build with `dotnet build --no-incremental -p:EmitCompilerGeneratedFiles=true`, or set the property in the project file:
+
+  ```xml
+  <PropertyGroup>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+  ```
+
+  The files are written to the `generated` directory in the intermediate output directory, for example `obj/Debug/net11.0/generated`.
 
 ## Exceptions at run time
 

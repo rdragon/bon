@@ -20,14 +20,11 @@
         /// </summary>
         public bool IsRecord { get; }
 
-        public string DebugOutputDirectory { get; }
-
-        public ContextClass(string namespaceName, string className, bool isRecord, string debugOutputDirectory)
+        public ContextClass(string namespaceName, string className, bool isRecord)
         {
             NamespaceName = namespaceName;
             ClassName = className;
             IsRecord = isRecord;
-            DebugOutputDirectory = debugOutputDirectory;
         }
     }
 }

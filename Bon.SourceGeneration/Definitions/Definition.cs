@@ -103,18 +103,5 @@ namespace Bon.SourceGeneration.Definitions
         public bool IsReferenceType => !IsValueType;
 
         public virtual string TypeForWriter => Type;
-
-        public string ToPrettyString(bool allowRecursion = true)
-        {
-            var firstLine = $"{Type} - SchemaType:{SchemaType} IsNullable:{IsNullable} Type:{GetType()}";
-
-            if (!allowRecursion)
-            {
-                return firstLine;
-            }
-
-            var moreLines = GetInnerDefinitions().Select(x => "    " + x.ToPrettyString(false));
-            return string.Join("\n", new[] { firstLine }.Concat(moreLines));
-        }
     }
 }
