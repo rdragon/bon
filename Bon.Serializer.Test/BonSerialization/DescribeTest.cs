@@ -4,22 +4,16 @@ public sealed class DescribeTest : BonSerializerTestBase
 {
     private static string Normalize(string text) => text.ReplaceLineEndings("\n");
 
-    private static string ToHex(byte[] bytes) => BitConverter.ToString(bytes).Replace('-', ' ');
-
     private int WithIDogLayoutId => GetLayoutId<WithIDog>();
     private int IDogLayoutId => GetLayoutId<IDog>();
     private int DogLayoutId => GetLayoutId<Dog>();
 
-    // DescribeSchema(byte[])
+    // DescribeSchema
 
     [Fact]
-    public void DescribesLimitedSchemaOfMessage() =>
-        Assert.Equal($"Record_{WithIDogLayoutId}?", BonSerializer.DescribeSchema(Serialize(WithIDog).Bytes, fullSchema: false));
-
-    [Fact]
-    public void DescribesFullSchemaOfMessage()
+    public void DescribesFullSchema()
     {
-        var text = Normalize(BonSerializer.DescribeSchema(Serialize(WithIDog).Bytes));
+        var text = Normalize(BonSerializer.DescribeSchema<WithIDog>());
 
         Assert.StartsWith($"// {new string('-', $"Record_{WithIDogLayoutId}?".Length)}\n// Record_{WithIDogLayoutId}?\n", text);
         Assert.Contains($"class Record_{WithIDogLayoutId}(\n    Union_{IDogLayoutId}? Member_1\n);\n", text);
@@ -28,18 +22,9 @@ public sealed class DescribeTest : BonSerializerTestBase
     }
 
     [Fact]
-    public void DescribesFullSchemaByDefault()
-    {
-        var bytes = Serialize(WithIDog).Bytes;
-
-        Assert.Equal(BonSerializer.DescribeSchema(bytes, true), BonSerializer.DescribeSchema(bytes));
-        Assert.NotEqual(BonSerializer.DescribeSchema(bytes), BonSerializer.DescribeSchema(bytes, false));
-    }
-
-    [Fact]
     public void LimitedSchemaDoesNotContainMembers()
     {
-        var text = BonSerializer.DescribeSchema(Serialize(WithIDog).Bytes, false);
+        var text = BonSerializer.DescribeSchema<WithIDog>(false);
 
         Assert.DoesNotContain("Member_", text);
         Assert.DoesNotContain("class", text);
@@ -57,7 +42,7 @@ public sealed class DescribeTest : BonSerializerTestBase
     [Fact]
     public void DescribesSchemaOfNativeTypes()
     {
-        Assert.Equal("string?", BonSerializer.DescribeSchema(Serialize<string?>(null).Bytes, false));
+        Assert.Equal("string?", BonSerializer.DescribeSchema<string>(false));
         Assert.Equal("SignedWholeNumber?[]?", BonSerializer.DescribeSchema<int?[]>(false));
     }
 
@@ -70,105 +55,6 @@ public sealed class DescribeTest : BonSerializerTestBase
         Assert.Contains($"class Union_{unionId}(\n", text);
         Assert.Contains($"Record_{DogLayoutId} Member_{DogId}", text);
         Assert.Contains($"Record_{GetLayoutId<Cat>()} Member_{CatId}", text);
-    }
-
-    [Fact]
-    public void DescribesSchemaOfGenericTypeWithoutMessage()
-    {
-        Assert.Equal(BonSerializer.DescribeSchema(BonSerializer.Serialize<WithIDog?>(null)), BonSerializer.DescribeSchema<WithIDog>());
-        Assert.Equal(BonSerializer.DescribeSchema(BonSerializer.Serialize<WithIDog?>(null), false), BonSerializer.DescribeSchema<WithIDog>(false));
-    }
-
-    [Fact]
-    public void UnknownSchemaTypeCannotBeDescribed()
-    {
-        var exception = Assert.Throws<DeserializationFailedException>(() => BonSerializer.DescribeSchema([200]));
-
-        Assert.Equal("Unknown schema type 200.", exception.Message);
-    }
-
-    [Fact]
-    public void UnknownLayoutCannotBeDescribed()
-    {
-        var bytes = GetManualSerializer().WriteSchemaType(SchemaType.NullableRecord).WriteCompactInt(9999).ToArray();
-
-        var exception = Assert.Throws<LayoutNotFoundException>(() => BonSerializer.DescribeSchema(bytes, false));
-        Assert.Equal("No layout with ID 9999 found.", exception.Message);
-        Assert.Throws<LayoutNotFoundException>(() => BonSerializer.DescribeSchema(bytes));
-    }
-
-    [Fact]
-    public void EmptyMessageCannotBeDescribed()
-    {
-        Assert.Throws<EndOfStreamException>(() => BonSerializer.DescribeSchema([]));
-        Assert.Throws<EndOfStreamException>(() => BonSerializer.DescribeHeader([]));
-        Assert.Throws<EndOfStreamException>(() => BonSerializer.DescribeBody([]));
-    }
-
-    // DescribeHeader
-
-    [Fact]
-    public void DescribesHeaderOnSingleLine()
-    {
-        var bytes = Serialize(WithIDog).Bytes;
-        var header = ToHex([(byte)SchemaType.NullableRecord, .. GetCompactIntBytes(WithIDogLayoutId)]);
-
-        var expected = $"Header\nLength       {header.Split(' ').Length}\nHexadecimal  {header}\nFormatted    Record_{WithIDogLayoutId}?\n";
-
-        Assert.Equal(expected, Normalize(BonSerializer.DescribeHeader(bytes)));
-        Assert.Equal(expected, Normalize(BonSerializer.DescribeHeader(bytes, multiLineFormatting: false)));
-    }
-
-    [Fact]
-    public void DescribesHeaderOnMultipleLines()
-    {
-        var bytes = Serialize(new[] { (1, Dog) }).Bytes;
-        var header = ToHex([(byte)SchemaType.Array, (byte)SchemaType.Tuple2, (byte)SchemaType.Int, (byte)SchemaType.NullableRecord, .. GetCompactIntBytes(DogLayoutId)]);
-
-        var expected =
-            $"Header\nLength       {header.Split(' ').Length}\nHexadecimal  {header}\n" +
-            $"Formatted\n{{\n    Array\n        Tuple2\n            Int\n            NullableRecord_{DogLayoutId}\n}}\n";
-
-        Assert.Equal(expected, Normalize(BonSerializer.DescribeHeader(bytes, true)));
-    }
-
-    [Fact]
-    public void HeaderDoesNotIncludeTheBody()
-    {
-        var text = Normalize(BonSerializer.DescribeHeader(Serialize(new[] { 1, 2, 3 }).Bytes));
-
-        Assert.Contains("Length       2\n", text);
-        Assert.Contains($"Hexadecimal  {ToHex([(byte)SchemaType.Array, (byte)SchemaType.Int])}\n", text);
-        Assert.Contains("Formatted    int[]?\n", text);
-    }
-
-    // DescribeBody
-
-    [Fact]
-    public void DescribesBody()
-    {
-        var text = Normalize(BonSerializer.DescribeBody(Serialize(new[] { 1, 2 }).Bytes));
-
-        Assert.Equal("Body\nLength       9\nHexadecimal  02 01 00 00 00 02 00 00 00\n", text);
-    }
-
-    [Fact]
-    public void DescribesEmptyBody()
-    {
-        var text = Normalize(BonSerializer.DescribeBody(Serialize(new[] { 1 }).Bytes[..2]));
-
-        Assert.Equal("Body\nLength       0\nHexadecimal  \n", text);
-    }
-
-    [Fact]
-    public void HeaderAndBodyTogetherAreTheWholeMessage()
-    {
-        var bytes = Serialize(WithIDog).Bytes;
-
-        var headerLength = int.Parse(Normalize(BonSerializer.DescribeHeader(bytes)).Split('\n')[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]);
-        var bodyLength = int.Parse(Normalize(BonSerializer.DescribeBody(bytes)).Split('\n')[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]);
-
-        Assert.Equal(bytes.Length, headerLength + bodyLength);
     }
 
     // Layouts

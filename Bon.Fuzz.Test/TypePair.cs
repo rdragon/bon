@@ -59,7 +59,7 @@ public sealed class TypePair<TOld, TNew> : TypePair
 
         if (message.Length < 3000 && random.Next(4) == 0)
         {
-            Check<T, T>(value, serializer.Deserialize<T>(serializer.JsonToBon(serializer.BonToJson(message))));
+            CheckDescription(serializer, message);
         }
     }
 
@@ -102,6 +102,27 @@ public sealed class TypePair<TOld, TNew> : TypePair
         }
     }
 
+    /// <summary>
+    /// If the first message would not be read to its exact end, then the second one would not be recognized.
+    /// </summary>
+    private static void CheckDescription(BonSerializer serializer, byte[] message)
+    {
+        var description = serializer.Describe(message);
+        var value = description.Split("\nclass ")[0].TrimEnd();
+        var both = serializer.Describe([.. message, .. message]);
+
+        // Line breaks in strings are escaped, so this text is not part of a value.
+        if (both.Contains("\nError   ", StringComparison.Ordinal))
+        {
+            throw new UnexpectedValueException("A valid message cannot be described.");
+        }
+
+        if (!both.StartsWith(description, StringComparison.Ordinal) || !both.EndsWith(value + Environment.NewLine, StringComparison.Ordinal))
+        {
+            throw new UnexpectedValueException("The same message is described in two ways.");
+        }
+    }
+
     private static void CheckTruncatedMessage<T>(BonSerializer serializer, T value, byte[] message, Random random)
     {
         if (random.Next(10) > 0)
@@ -135,7 +156,7 @@ public sealed class TypePair<TOld, TNew> : TypePair
             CorruptData.TryRead(corrupt, () => serializer.Deserialize<TOther>(corrupt));
             // A stream that cannot seek is not used, because Bon then does not know how many bytes are left and can allocate gigabytes.
             CorruptData.TryRead(corrupt, () => serializer.Deserialize<T>(new SlowStream(corrupt, true, random)));
-            CorruptData.TryRead(corrupt, () => serializer.BonToJson(corrupt));
+            CorruptData.TryRead(corrupt, () => serializer.Describe(corrupt));
 
             if (reader is not null)
             {

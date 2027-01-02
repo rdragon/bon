@@ -129,8 +129,8 @@ internal static class Expectation
             (double x, double y) => BitConverter.DoubleToInt64Bits(x) == BitConverter.DoubleToInt64Bits(y),
             (float x, double y) => BitConverter.DoubleToInt64Bits(x) == BitConverter.DoubleToInt64Bits(y),
             (double x, float y) => BitConverter.SingleToInt32Bits((float)x) == BitConverter.SingleToInt32Bits(y),
-            // This also compares the number of decimal places, but not the sign of zero, which is lost in the JSON.
-            (decimal x, decimal y) => x.ToString(CultureInfo.InvariantCulture) == y.ToString(CultureInfo.InvariantCulture),
+            // This also compares the number of decimal places and the sign of zero.
+            (decimal x, decimal y) => decimal.GetBits(x).SequenceEqual(decimal.GetBits(y)),
             (DateTime or DateTimeOffset, DateTime y) => GetTicks(source) == y.Ticks && y.Kind == DateTimeKind.Utc,
             (DateTime or DateTimeOffset, DateTimeOffset y) => GetTicks(source) == y.Ticks && y.Offset == TimeSpan.Zero,
             (bool or char or Guid or DateOnly or TimeOnly or TimeSpan, _) => source.Equals(target),

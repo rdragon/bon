@@ -85,7 +85,7 @@ To pick up layouts that other processes have added, call:
 await serializer.LoadLatestLayoutsAsync();
 ```
 
-This first asks the storage only for the entity tag and does nothing if it has not changed, so it is cheap to call. Reasonable moments are: when reading a message gives a `LayoutNotFoundException`, on a timer, or before you convert a message with `BonToJson`. Several callers can call it at the same time. If you read the message again from a stream, first restore the position that the stream had before the message.
+This first asks the storage only for the entity tag and does nothing if it has not changed, so it is cheap to call. Reasonable moments are: when reading a message gives a `LayoutNotFoundException`, on a timer, or before you call `Describe`. Several callers can call it at the same time. If you read the message again from a stream, first restore the position that the stream had before the message.
 
 Practical advice:
 

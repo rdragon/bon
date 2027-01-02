@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Bon.Serializer.Test.BonSerialization;
 
 public sealed class DictionaryTest : BonSerializerTestBase
@@ -85,10 +83,7 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact]
     public void NullKeyInGeneratedDeserializerFails()
     {
-        var json = BonSerializer.BonToJson(Serialize(WithDictionaryOfCats).Bytes);
-        var jsonObject = JsonNode.Parse(json)!.AsObject();
-        jsonObject["body"]![0]![0]![0] = null; // The key of the only entry.
-        var bytes = BonSerializer.JsonToBon(jsonObject.ToJsonString());
+        var bytes = SerializeWithSameLayout<WithDictionaryOfCats, WithPairsOfCats>(new([(null, Cat)]));
 
         Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfCats>(bytes));
     }
@@ -97,10 +92,7 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact]
     public void NullKeyOfNullableValueTypeInGeneratedDeserializerFails()
     {
-        var value = new WithDictionaryOfNullableGuidKeys(new Dictionary<Guid?, string> { [Guid.NewGuid()] = "a" });
-        var jsonObject = JsonNode.Parse(BonSerializer.BonToJson(Serialize(value).Bytes))!.AsObject();
-        jsonObject["body"]![0]![0]![0] = null; // The key of the only entry.
-        var bytes = BonSerializer.JsonToBon(jsonObject.ToJsonString());
+        var bytes = SerializeWithSameLayout<WithDictionaryOfNullableGuidKeys, WithPairsOfNullableGuids>(new([(null, "a")]));
 
         Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfNullableGuidKeys>(bytes));
     }
@@ -108,10 +100,7 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact]
     public void NullKeyOfNullableDecimalInGeneratedDeserializerFails()
     {
-        var value = new WithDictionaryOfNullableDecimalKeys(new Dictionary<decimal?, string> { [1.5m] = "a" });
-        var jsonObject = JsonNode.Parse(BonSerializer.BonToJson(Serialize(value).Bytes))!.AsObject();
-        jsonObject["body"]![0]![0]![0] = null; // The key of the only entry.
-        var bytes = BonSerializer.JsonToBon(jsonObject.ToJsonString());
+        var bytes = SerializeWithSameLayout<WithDictionaryOfNullableDecimalKeys, WithPairsOfNullableDecimals>(new([(null, "a")]));
 
         Assert.Throws<DeserializationFailedException>(() => BonSerializer.Deserialize<WithDictionaryOfNullableDecimalKeys>(bytes));
     }
@@ -119,10 +108,7 @@ public sealed class DictionaryTest : BonSerializerTestBase
     [Fact]
     public void NullKeyOfSpelledOutNullableDecimalInGeneratedDeserializerFails()
     {
-        var value = new WithDictionaryOfSpelledOutNullableDecimalKeys(new Dictionary<Nullable<decimal>, string> { [1.5m] = "a" });
-        var jsonObject = JsonNode.Parse(BonSerializer.BonToJson(Serialize(value).Bytes))!.AsObject();
-        jsonObject["body"]![0]![0]![0] = null; // The key of the only entry.
-        var bytes = BonSerializer.JsonToBon(jsonObject.ToJsonString());
+        var bytes = SerializeWithSameLayout<WithDictionaryOfSpelledOutNullableDecimalKeys, WithPairsOfNullableDecimals>(new([(null, "a")]));
 
         Assert.Throws<DeserializationFailedException>(
             () => BonSerializer.Deserialize<WithDictionaryOfSpelledOutNullableDecimalKeys>(bytes));
@@ -133,24 +119,21 @@ public sealed class DictionaryTest : BonSerializerTestBase
         RoundTripSlow(new Dictionary<Nullable<decimal>, string> { [1.5m] = "a" });
 #pragma warning restore CS8714
 
-    [Fact]
-    public void JsonOfDictionaryIsArrayOfPairs()
+    /// <summary>
+    /// Serializes a value with an array of pairs, which can have a null key. The generated reader of the type with the dictionary can read
+    /// the message, because both types have the same layout.
+    /// </summary>
+    private byte[] SerializeWithSameLayout<TDictionary, TPairs>(TPairs value)
     {
-        var json = BonSerializer.BonToJson(Serialize(new Dictionary<string, int> { ["a"] = 1, ["b"] = 2 }).Bytes);
+        Assert.Equal(GetLayoutId<TDictionary>(), GetLayoutId<TPairs>());
 
-        Assert.Equal("[[\"a\",1],[\"b\",2]]", JsonNode.Parse(json)!["body"]!.ToJsonString());
-        Assert.Equal(2, BonSerializer.Deserialize<Dictionary<string, int>>(BonSerializer.JsonToBon(json))!.Count);
-    }
-
-    [Fact]
-    public void JsonOfNullableDictionary()
-    {
-        var json = BonSerializer.BonToJson(Serialize(RealDefaultDictionary).Bytes);
-
-        Assert.Null(JsonNode.Parse(json)!["body"]);
-        Assert.Null(BonSerializer.Deserialize<Dictionary<int, Dog>>(BonSerializer.JsonToBon(json)));
+        return BonSerializer.Serialize(value);
     }
 }
+
+[BonObject] public sealed record class WithPairsOfCats([property: BonMember(1)] (string?, Cat)[] Pairs);
+[BonObject] public sealed record class WithPairsOfNullableGuids([property: BonMember(1)] (Guid?, string)[] Pairs);
+[BonObject] public sealed record class WithPairsOfNullableDecimals([property: BonMember(1)] (decimal?, string)[] Pairs);
 
 // A nullable key type is flagged by the compiler (CS8714) because a dictionary can't contain a null key, but nothing stops bytes
 // containing one from reaching the deserializer.

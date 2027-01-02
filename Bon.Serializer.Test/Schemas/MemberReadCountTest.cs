@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Bon.Serializer.Test.Schemas;
 
 /// <summary>
@@ -63,7 +61,7 @@ public sealed class MemberReadCountTest
         var (union, members) = CreateUnion();
         var skip = new SkipperStore().GetSkipper(union);
 
-        RequireBinarySearch(members, (reader, _) => skip(new BonInput(reader)));
+        RequireBinarySearch(members, reader => skip(new BonInput(reader)));
     }
 
     /// <inheritdoc cref="SkipperUsesBinarySearch"/>
@@ -78,21 +76,16 @@ public sealed class MemberReadCountTest
         var store = new DeserializerStore(schemaStore, new TestBonSerializerContext().SourceGenerationContext);
         var read = store.GetDeserializer<IAnimal?>(union);
 
-        RequireBinarySearch(members, (reader, _) => Assert.Null(read(new BonInput(reader))));
+        RequireBinarySearch(members, reader => Assert.Null(read(new BonInput(reader))));
     }
 
     /// <inheritdoc cref="SkipperUsesBinarySearch"/>
     [Fact]
-    public void JsonConversionsUseBinarySearch()
+    public void BodyPrinterUsesBinarySearch()
     {
         var (union, members) = CreateUnion();
 
-        RequireBinarySearch(members, (reader, _) => BonToJsonDeserializer.Deserialize(reader, union));
-        RequireBinarySearch(members, (_, id) =>
-        {
-            using var writer = new BonWriter();
-            JsonToBonSerializer.Serialize(writer, new JsonArray(id, new JsonArray(5)), union);
-        });
+        RequireBinarySearch(members, reader => new BodyPrinter(reader, new System.Text.StringBuilder()).Print(union));
     }
 
     private static (Schema Union, CountingList Members) CreateUnion()
@@ -102,8 +95,8 @@ public sealed class MemberReadCountTest
         return (Schema.Create(SchemaType.Union, null, 1, members), members);
     }
 
-    /// <param name="action">Receives a reader for a value of the union, and the ID of the member that the value has.</param>
-    private static void RequireBinarySearch(CountingList members, Action<BonReader, int> action)
+    /// <param name="action">Receives a reader for a value of the union.</param>
+    private static void RequireBinarySearch(CountingList members, Action<BonReader> action)
     {
         foreach (var index in new[] { 0, 1234, MemberCount - 1 })
         {
@@ -114,7 +107,7 @@ public sealed class MemberReadCountTest
             var reader = new BonReader(writer.ToArray());
             members.ReadCount = 0;
 
-            action(reader, id);
+            action(reader);
 
             // The member that was found can be read once more, to get its schema.
             Assert.InRange(members.ReadCount, 1, MaxReadCount + 1);

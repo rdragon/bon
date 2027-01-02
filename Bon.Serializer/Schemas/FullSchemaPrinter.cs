@@ -30,6 +30,17 @@ internal sealed class FullSchemaPrinter
         return _output.ToString();
     }
 
+    /// <summary>
+    /// Prints the class of the given schema and those of all its inner schemas, except for the classes that this printer has already printed.
+    /// </summary>
+    public string PrintNewClasses(Schema schema)
+    {
+        _output.Clear();
+        GetTypeOfSchema(schema);
+        PrintSchemas();
+        return _output.ToString();
+    }
+
     public string Print(IEnumerable<KeyValuePair<Type, Schema>> schemas)
     {
         var table = schemas.Select(pair => (Type: pair.Key.ToCSharpName(), Schema: GetTypeOfSchema(pair.Value))).ToArray();

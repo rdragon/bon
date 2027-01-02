@@ -113,7 +113,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 | [Self-contained messages](https://github.com/rdragon/bon/blob/main/docs/self-contained-messages.md) | Working without a layout file: when to use it, and how such messages are read |
 | [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md) | Which changes are safe, conversion rules |
 | [Comparison with MessagePack](https://github.com/rdragon/bon/blob/main/docs/comparison.md) | When to choose Bon and when MessagePack for C#: speed, size, changing types, missing features |
-| [Troubleshooting](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md) | Compiler errors, exceptions, inspecting messages, converting to JSON |
+| [Troubleshooting](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md) | Compiler errors, exceptions, inspecting messages |
 | [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md) | The byte-level specification |
 | [How serialization works](https://github.com/rdragon/bon/blob/main/docs/serialization-internals.md) | Internals for contributors: generated and runtime writers |
 | [How deserialization works](https://github.com/rdragon/bon/blob/main/docs/deserialization-internals.md) | Internals for contributors: how deserializers are created and cached |
@@ -125,7 +125,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 - **No custom serialization.** The only way to control serialization is with attributes. You cannot add support for types that you do not own, except enums, and there is no hook into the process.
 - **The serializer context only searches its own project for `[BonObject]` types**, and adds the types that those refer to, also from other projects. For a type in another project that none of them refers to, add `[BonIncludeType(typeof(X))]` to the context.
 - **Generic types** are supported, but only closed types that occur in a non-generic `[BonObject]` type or in a `[BonIncludeType]` attribute on the context. If a serializable type has a member `Node<int>`, then `Node<int>` can be serialized, but `Node<long>` cannot without `[BonIncludeType(typeof(Node<long>))]`.
-- **Not human readable.** `BonSerializer` can convert messages to JSON and back (`BonToJson`, `JsonToBon`), but the JSON has no names.
+- **Not human readable.** `BonSerializer.Describe` shows the contents of a message as text, but without the names of your types and members.
 - **C# only.** There is no other implementation of BON, so all applications that exchange messages must use this library.
 - **Target framework.** The packages target .NET 11. The source generator emits C# 12 code.
 - **No NativeAOT.** Bon uses reflection and creates generic methods at run time, so it does not work in an application that is published with NativeAOT.

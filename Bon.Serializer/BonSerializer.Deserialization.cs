@@ -110,21 +110,17 @@ partial class BonSerializer
         }
     }
 
-    /// <param name="layouts">The layouts if the message contains them, otherwise null.</param>
-    private Schema ReadSchema(BonReader reader, out IReadOnlyList<Layout>? layouts)
+    private Schema ReadSchema(BonReader reader)
     {
         var firstByte = reader.ReadByte();
 
         if (firstByte != LayoutReader.SelfContainedMarker)
         {
-            layouts = null;
             return new LayoutReader(_layoutStore, reader).ReadSingleSchema(firstByte);
         }
 
         var header = LayoutReader.ReadSelfContainedHeader(reader).ToArray();
-        var result = new LayoutReader(_layoutStore, new BonReader(header)).ReadSelfContainedSchema();
-        layouts = result.Layouts;
 
-        return result.Schema;
+        return new LayoutReader(_layoutStore, new BonReader(header)).ReadSelfContainedSchema().Schema;
     }
 }

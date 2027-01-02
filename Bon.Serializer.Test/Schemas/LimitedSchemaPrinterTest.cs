@@ -10,9 +10,6 @@ public sealed class LimitedSchemaPrinterTest
 
     private static string Print(Schema schema) => LimitedSchemaPrinter.PrintSingleLine(schema);
 
-    private static string PrintMultiLine(Schema schema, string indentation = "") =>
-        LimitedSchemaPrinter.PrintMultiLine(schema, indentation).ReplaceLineEndings("\n");
-
     // Native schemas
 
     [Theory]
@@ -91,33 +88,4 @@ public sealed class LimitedSchemaPrinterTest
                     SchemaType.Tuple2,
                     Create(SchemaType.Tuple2, Schema.Int, Schema.Long),
                     Create(SchemaType.NullableTuple3, Schema.Byte, Schema.Short, Schema.Double)))));
-
-    // Multi-line
-
-    [Fact]
-    public void PrintsNativeSchemaOnOneLine() => Assert.Equal("Int\n", PrintMultiLine(Schema.Int));
-
-    [Fact]
-    public void PrintsCustomSchemaWithLayoutId() => Assert.Equal("NullableRecord_12\n", PrintMultiLine(NullableRecord(12)));
-
-    [Fact]
-    public void PrintsUnionWithLayoutId() => Assert.Equal("Union_12\n", PrintMultiLine(Union(12)));
-
-    [Fact]
-    public void PrintsSchemaArgumentsIndented() =>
-        Assert.Equal(
-            "Array\n    Tuple2\n        Int\n        NullableRecord_2\n",
-            PrintMultiLine(Create(SchemaType.Array, Create(SchemaType.Tuple2, Schema.Int, NullableRecord(2)))));
-
-    [Fact]
-    public void PrintsSchemaArgumentsOfTuple3InOrder() =>
-        Assert.Equal(
-            "Tuple3\n    Byte\n    String\n    Long\n",
-            PrintMultiLine(Create(SchemaType.Tuple3, Schema.Byte, Schema.String, Schema.Long)));
-
-    [Fact]
-    public void StartsWithTheProvidedIndentation() =>
-        Assert.Equal(
-            "  Array\n      Int\n",
-            PrintMultiLine(Create(SchemaType.Array, Schema.Int), "  "));
 }

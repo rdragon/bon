@@ -127,5 +127,5 @@ A MessagePack message can always be read on its own.
 - **Protection against hostile messages by default.** Bon rejects large element counts and deep nesting, but you have to limit [the number of hash collisions](troubleshooting.md#limiting-collisions) and [the number of different headers](troubleshooting.md#untrusted-messages) yourself. With both libraries you have to limit the size of a message.
 - **Streaming.** Bon can use a `Stream` or an `IBufferWriter<byte>`, but only synchronously and one message at a time. MessagePack can also read and write the elements of a collection one by one.
 - **Integrations.** MessagePack has packages for ASP.NET Core MVC and SignalR.
-- **Names in JSON.** Both can convert messages to JSON and back. Bon's JSON never has member names, and that of MessagePack has them if you use string keys.
+- **JSON.** MessagePack can convert messages to JSON and back, with member names if you use string keys. Bon can only [describe a message as text](troubleshooting.md#inspecting-messages), without member names.
 - **Maturity.** MessagePack has far more users, so more problems have been found and solved.

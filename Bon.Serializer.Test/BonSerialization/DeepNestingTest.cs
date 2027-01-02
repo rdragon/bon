@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Bon.Serializer.Test.BonSerialization;
 
 /// <summary>
@@ -29,9 +27,7 @@ public sealed class DeepNestingTest : BonSerializerTestBase
         var bytes = GetNestedArrays(depth);
 
         RequireFailure(() => BonSerializer.Deserialize<int>(bytes));
-        RequireFailure(() => BonSerializer.BonToJson(bytes));
-        RequireFailure(() => BonSerializer.DescribeHeader(bytes));
-        RequireFailure(() => BonSerializer.DescribeSchema(bytes));
+        Assert.StartsWith("Error   The schema is nested too deeply.", BonSerializer.Describe(bytes));
     }
 
     [Fact]
@@ -76,7 +72,7 @@ public sealed class DeepNestingTest : BonSerializerTestBase
         RequireFailure(() => BonSerializer.Deserialize<Turtle>(bytes)); // Generated reader.
         RequireFailure(() => BonSerializer.Deserialize<Tortoise>(bytes)); // Reader for another layout.
         RequireFailure(() => BonSerializer.Deserialize<int>(bytes)); // Skipper.
-        RequireFailure(() => BonSerializer.BonToJson(bytes));
+        Assert.EndsWith($"Error   The data is nested too deeply.{Environment.NewLine}", BonSerializer.Describe(bytes));
     }
 
     [Fact]
@@ -97,17 +93,12 @@ public sealed class DeepNestingTest : BonSerializerTestBase
         Assert.Equal(2_000, depth);
     }
 
+    /// <summary>
+    /// The indentation has a maximum. Otherwise the output would have a length of 16 million here.
+    /// </summary>
     [Fact]
-    public void JsonTextHasALowerMaximumDepth()
-    {
-        // The JSON object around the body is the first of the 1000 levels.
-        var deepest = GetNestedTurtles(999);
-        var tooDeep = GetNestedTurtles(1_000);
-
-        Assert.Equal(deepest, BonSerializer.JsonToBon(BonSerializer.BonToJson(deepest)));
-        RequireFailure(() => BonSerializer.BonToJson(tooDeep));
-        Assert.NotNull(BonSerializer.BonToJson(new MemoryStream(tooDeep))["body"]);
-    }
+    public void DescriptionOfDeepValueIsNotHuge() =>
+        Assert.InRange(BonSerializer.Describe(GetNestedTurtles(2_000)).Length, 100_000, 400_000);
 
     [Fact]
     public void SerializerStillWorksAfterAFailure()
@@ -131,24 +122,6 @@ public sealed class DeepNestingTest : BonSerializerTestBase
 
         var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.Serialize(turtle));
         Assert.Contains("nested too deeply", exception.Message);
-    }
-
-    [Fact]
-    public void JsonObjectThatIsTooDeepIsNotSerialized()
-    {
-        // The JSON is not parsed from text, so there is no maximum depth.
-        var jsonObject = BonSerializer.BonToJson(new MemoryStream(BonSerializer.Serialize<Turtle?>(null)));
-        JsonArray? body = null;
-
-        for (var i = 0; i < TooDeep; i++)
-        {
-            body = new JsonArray(i, body);
-        }
-
-        jsonObject["body"] = body;
-
-        var exception = Assert.Throws<InvalidOperationException>(() => BonSerializer.JsonToBon(new MemoryStream(), jsonObject));
-        Assert.Equal("The JSON is nested too deeply.", exception.Message);
     }
 
     private static void RequireFailure(Func<object?> action)

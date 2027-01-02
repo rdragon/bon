@@ -30,7 +30,7 @@ public sealed class WriteGuidAsByteArrayTest : BonSerializerTestBase
         var bytes = serializer.Serialize(new WithGuid(Value));
 
         Assert.Equal(serializer.Serialize(Value.ToByteArray()), serializer.Serialize(Value));
-        Assert.DoesNotContain("Guid", serializer.DescribeSchema(bytes));
+        Assert.DoesNotContain("Guid", serializer.Describe(bytes));
         Assert.Equal(new WithGuid(Value), serializer.Deserialize<WithGuid>(bytes));
         Assert.Equal(new WithGuid(Value), BonSerializer.Deserialize<WithGuid>(bytes));
     }

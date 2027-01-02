@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace Bon.Serializer;
@@ -212,16 +211,6 @@ internal static partial class ExtensionMethods
         return (T)method.MakeGenericMethod(typeArguments).InvokeUnwrapped(null, null)!;
     }
 
-    public static JsonNode GetPropertyValue(this JsonObject jsonObject, string propertyName)
-    {
-        if (jsonObject.TryGetPropertyValue(propertyName, out var jsonNode) && jsonNode is { })
-        {
-            return jsonNode;
-        }
-
-        throw new ArgumentException($"Property '{propertyName}' not found or null.", nameof(propertyName));
-    }
-
     // The reason for using extension methods is that you can then use the null-conditional operator "?.".
 
     public static ulong? ToNullableULong(this char value) => value;
@@ -374,8 +363,7 @@ internal static partial class ExtensionMethods
         TimeOnlyRegex().IsMatch(value) &&
         TimeSpan.TryParseExact(value.AsSpan().Trim(), "c", CultureInfo.InvariantCulture, out var time) ? TimeOnly.FromTimeSpan(time) : null;
 
-    public static string ToHexString(this byte[] bytes) =>
-        string.Join(" ", Convert.ToHexString(bytes).Chunk(2).Select(xs => new string(xs)));
+    public static string ToHexString(this byte[] bytes) => BitConverter.ToString(bytes).Replace('-', ' ');
 
     public static bool IsNullable(this SchemaType schemaType) => (schemaType.GetSchemaFlags() & SchemaFlags.IsNullable) != 0;
 

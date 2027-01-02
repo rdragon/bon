@@ -12,18 +12,18 @@ internal sealed class SelfContainedSchema
     /// </summary>
     public const int MaxChainLength = 10;
 
+    private readonly int _layoutCount;
+
     private readonly IReadOnlyList<Schema> _customSchemas;
 
-    private SelfContainedSchema(Schema schema, IReadOnlyList<Layout> layouts, IReadOnlyList<Schema> customSchemas)
+    private SelfContainedSchema(Schema schema, int layoutCount, IReadOnlyList<Schema> customSchemas)
     {
         Schema = schema;
-        Layouts = layouts;
+        _layoutCount = layoutCount;
         _customSchemas = customSchemas;
     }
 
     public Schema Schema { get; }
-
-    public IReadOnlyList<Layout> Layouts { get; }
 
     /// <param name="customSchemas">All custom schemas inside the schema and the layouts. They receive their members here.</param>
     public static SelfContainedSchema Create(Schema schema, IReadOnlyList<Layout> layouts, IReadOnlyList<Schema> customSchemas)
@@ -50,7 +50,7 @@ internal sealed class SelfContainedSchema
             throw new DeserializationFailedException("The members of a union must be records.");
         }
 
-        return new SelfContainedSchema(schema, layouts, customSchemas);
+        return new SelfContainedSchema(schema, layouts.Count, customSchemas);
     }
 
     /// <summary>
@@ -111,13 +111,12 @@ internal sealed class SelfContainedSchema
     /// <summary>
     /// Replaces the layout IDs by IDs that no other schema has, because deserializers are cached by layout ID.
     /// The new IDs are negative, so they are never equal to the ID of a layout from a layout file.
-    /// The IDs of <see cref="Layouts"/> do not change.
     /// </summary>
     /// <param name="usedLayoutIdCount">The number of IDs that the serializer has already used for this. Is increased.</param>
     /// <exception cref="OverflowException">The serializer has used all negative IDs, which takes gigabytes of headers.</exception>
     public Schema GetSchemaWithUniqueLayoutIds(ref long usedLayoutIdCount)
     {
-        var offset = Interlocked.Add(ref usedLayoutIdCount, Layouts.Count) - Layouts.Count;
+        var offset = Interlocked.Add(ref usedLayoutIdCount, _layoutCount) - _layoutCount;
 
         foreach (var schema in _customSchemas)
         {

@@ -26,8 +26,6 @@ public sealed class SerializationResult(BonSerializer bonSerializer, MemoryStrea
         return result;
     }
 
-    public string DeserializeToJson() => bonSerializer.BonToJson(Bytes);
-
     public IEnumerator<byte> GetEnumerator() => ((IEnumerable<byte>)Bytes).GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => Bytes.GetEnumerator();

@@ -146,11 +146,13 @@ public sealed class InvalidCountTest : BonSerializerTestBase
     }
 
     [Fact]
-    public void BonToJsonRejectsHugeCount()
+    public void DescribeRejectsHugeCount()
     {
         var bytes = WithCount(Serialize(System.Array.Empty<int>()), HugeCount);
 
-        Assert.Throws<EndOfStreamException>(() => BonSerializer.BonToJson(bytes));
+        Assert.EndsWith(
+            $"Error   There are not enough bytes for a collection with {HugeCount} elements.{Environment.NewLine}",
+            BonSerializer.Describe(bytes));
     }
 
     [Theory]

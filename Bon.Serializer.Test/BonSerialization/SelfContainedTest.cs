@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Bon.Serializer.Test.BonSerialization;
 
 /// <summary>
@@ -129,66 +127,41 @@ public sealed class SelfContainedTest : BonSerializerTestBase
         Assert.Equal(0, _serializer.LayoutCount);
     }
 
-    // JSON and descriptions
-
-    [Fact]
-    public void JsonContainsLayouts()
-    {
-        const string Json =
-            """{"body":[70],"schema":{"SchemaType":"NullableRecord","LayoutId":1},"layouts":[[{"Id":1,"Schema":{"SchemaType":"Int"}}]]}""";
-
-        foreach (var serializer in new[] { _serializer, BonSerializer })
-        {
-            Assert.Equal(Json, serializer.BonToJson(DogBytes));
-            Assert.Equal(DogBytes, serializer.JsonToBon(Json));
-        }
-    }
-
-    [Fact]
-    public void JsonRoundTripOfNestedTypes()
-    {
-        RequireJsonRoundTrip(Turtle3);
-        RequireJsonRoundTrip(Node3);
-    }
-
-    private void RequireJsonRoundTrip<T>(T value)
-    {
-        var bytes = _serializer.Serialize(value);
-
-        Assert.Equal(bytes, BonSerializer.JsonToBon(BonSerializer.BonToJson(bytes)));
-    }
-
-    [Theory]
-    [InlineData("[]")]
-    [InlineData("[[]]")]
-    [InlineData("[null]")]
-    [InlineData("[[null]]")]
-    public void JsonWithInvalidLayoutsIsRejected(string layouts)
-    {
-        var json = $$"""{"body":[70],"schema":{"SchemaType":"Record","LayoutId":1},"layouts":{{layouts}}}""";
-
-        Assert.Throws<DeserializationFailedException>(() => _serializer.JsonToBon(json));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(2)]
-    public void JsonWithInvalidLayoutIdIsRejected(int layoutId)
-    {
-        var json = JsonNode.Parse(_serializer.BonToJson(DogBytes))!;
-        json["schema"]!["LayoutId"] = layoutId;
-
-        Assert.Throws<DeserializationFailedException>(() => _serializer.JsonToBon(json.ToJsonString()));
-    }
-
     [Fact]
     public void MessageCanBeDescribed()
     {
-        Assert.Equal("Record_1?", BonSerializer.DescribeSchema(DogBytes, fullSchema: false));
-        Assert.Contains("class Record_1(\n    int Member_1\n);", BonSerializer.DescribeSchema(DogBytes).ReplaceLineEndings("\n"));
-        Assert.Contains("00 05 02 01 01 01 09", BonSerializer.DescribeHeader(DogBytes));
-        Assert.Contains("FE 46 00 00 00", BonSerializer.DescribeBody(DogBytes));
+        const string Expected = """
+            Header  7 bytes  00 05 02 01 01 01 09
+            Body    5 bytes
+            Type    Record_1?
+
+            Record_1 { Member_1 = 70 }
+
+            class Record_1(
+                int Member_1
+            );
+
+            """;
+
+        foreach (var serializer in new[] { _serializer, BonSerializer })
+        {
+            Assert.Equal(Expected.ReplaceLineEndings(), serializer.Describe(DogBytes));
+        }
+    }
+
+    /// <summary>
+    /// Both Dog and Cat have layout ID 1 in their own message.
+    /// </summary>
+    [Fact]
+    public void ClassesAreDescribedForEveryNewHeader()
+    {
+        var dog = _serializer.Serialize(Dog);
+        var cat = _serializer.Serialize(Cat);
+        var text = BonSerializer.Describe([.. dog, .. dog, .. cat, .. cat]);
+
+        Assert.Equal(3, text.Split("class Record_1(").Length);
+        Assert.Single(text.Split("int Member_1").Skip(1));
+        Assert.Single(text.Split("string? Member_1").Skip(1));
     }
 
     // Invalid headers. The body consists of zeros.
@@ -215,7 +188,7 @@ public sealed class SelfContainedTest : BonSerializerTestBase
         foreach (var serializer in new[] { _serializer, BonSerializer })
         {
             RequireFailure(() => serializer.Deserialize<int>(bytes));
-            RequireFailure(() => serializer.BonToJson(bytes));
+            Assert.EndsWith($"Error   {expectedMessage}{Environment.NewLine}", serializer.Describe(bytes));
         }
 
         void RequireFailure(Func<object?> action) =>
@@ -273,32 +246,35 @@ public sealed class SelfContainedTest : BonSerializerTestBase
     }
 
     /// <summary>
-    /// A union with the members 2, 4 and 6, which contain an int, a string and a byte.
+    /// Returns a message with a union that has the members 2, 4 and 6, which contain an int, a string and a byte.
     /// </summary>
-    private static string CreateUnionJson(int id, string value)
+    private static byte[] CreateUnionMessage(int id, byte[] value)
     {
-        static string Member(int id, string schema) => $$$"""{"Id":{{{id}}},"Schema":{{{{schema}}}}}""";
-        static string Record(int layoutId) => $"\"SchemaType\":\"Record\",\"LayoutId\":{layoutId}";
+        byte[] header =
+        [
+            Union, 1,
+            3, 2, Record, 2, 4, Record, 3, 6, Record, 4,
+            1, 1, IntType,
+            1, 1, (byte)SchemaType.String,
+            1, 1, (byte)SchemaType.Byte,
+        ];
 
-        var union = $"[{Member(2, Record(2))},{Member(4, Record(3))},{Member(6, Record(4))}]";
-        var records = string.Join(",", new[] { "Int", "String", "Byte" }.Select(type => $"[{Member(1, $"\"SchemaType\":\"{type}\"")}]"));
-
-        return $$$"""{"body":[{{{id}}},[{{{value}}}]],"schema":{"SchemaType":"Union","LayoutId":1},"layouts":[{{{union}}},{{{records}}}]}""";
+        return [Marker, (byte)header.Length, .. header, (byte)id, .. value];
     }
 
     [Theory]
-    [InlineData(2, "70")]
-    [InlineData(4, "\"a\"")]
-    [InlineData(6, "7")]
-    public void EveryMemberOfUnionIsFound(int id, string value)
+    [InlineData(2, new byte[] { 70, 0, 0, 0 }, "2: Record_2 { Member_1 = 70 }")]
+    [InlineData(4, new byte[] { NOT_NULL, 1, (byte)'a' }, "4: Record_3 { Member_1 = \"a\" }")]
+    [InlineData(6, new byte[] { 7 }, "6: Record_4 { Member_1 = 7 }")]
+    public void EveryMemberOfUnionIsFound(int id, byte[] value, string expected)
     {
-        var json = CreateUnionJson(id, value);
+        var bytes = CreateUnionMessage(id, value);
 
-        Assert.Equal(json, _serializer.BonToJson(_serializer.JsonToBon(json)));
+        Assert.Contains(expected, _serializer.Describe(bytes));
 
         // Every member is skipped in its own way, so all bytes are only read if the right one is found.
-        Assert.Equal(0, _serializer.Deserialize<int>(_serializer.JsonToBon(json)));
-        Assert.Null(_serializer.Deserialize<IUnionWithOtherIds>(_serializer.JsonToBon(json)));
+        Assert.Equal(0, _serializer.Deserialize<int>(bytes));
+        Assert.Null(_serializer.Deserialize<IUnionWithOtherIds>(bytes));
     }
 
     [Theory]
@@ -309,13 +285,11 @@ public sealed class SelfContainedTest : BonSerializerTestBase
     public void UnknownMemberOfUnionIsRejected(int id)
     {
         var expected = $"Unknown union ID {id}.";
-        var bytes = _serializer.JsonToBon(CreateUnionJson(2, "70"));
-        bytes[^5] = (byte)id; // The body is the ID, followed by the int.
+        var bytes = CreateUnionMessage(id, [70, 0, 0, 0]);
 
-        Assert.Equal(expected, Assert.Throws<DeserializationFailedException>(() => _serializer.BonToJson(bytes)).Message);
+        Assert.EndsWith($"Error   {expected}{Environment.NewLine}", _serializer.Describe(bytes));
         Assert.Equal(expected, Assert.Throws<DeserializationFailedException>(() => _serializer.Deserialize<int>(bytes)).Message);
         Assert.Equal(expected, Assert.Throws<DeserializationFailedException>(() => _serializer.Deserialize<IUnionWithOtherIds>(bytes)).Message);
-        Assert.Equal(expected, Assert.Throws<InvalidOperationException>(() => _serializer.JsonToBon(CreateUnionJson(id, "70"))).Message);
     }
 
     [Fact]
@@ -343,7 +317,7 @@ public sealed class SelfContainedTest : BonSerializerTestBase
             Try(() => _serializer.Deserialize<INode>(bytes));
             Try(() => _serializer.Deserialize<Tortoise>(bytes));
             Try(() => _serializer.Deserialize<Dog[]>(bytes));
-            Try(() => _serializer.BonToJson(bytes));
+            Try(() => _serializer.Describe(bytes));
         }
 
         static void Try(Func<object?> action)
@@ -390,11 +364,11 @@ public sealed class SelfContainedTest : BonSerializerTestBase
         return writer.ToArray();
     }
 
-    private static void RequireFewAllocations(Action action)
+    private static void RequireFewAllocations(Action action, int maxAllocatedBytes = 10_000_000)
     {
         var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         action();
-        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore, 0, 10_000_000);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore, 0, maxAllocatedBytes);
     }
 
     [Fact]
@@ -416,7 +390,10 @@ public sealed class SelfContainedTest : BonSerializerTestBase
         var bytes = CreateMessage(NullableRecord, [(10_000, [NullableRecord, 1])], [.. Enumerable.Repeat(NOT_NULL, 500)]);
 
         RequireFewAllocations(() => Assert.Throws<EndOfStreamException>(() => _serializer.Deserialize<int>(bytes)));
-        RequireFewAllocations(() => Assert.Throws<EndOfStreamException>(() => _serializer.BonToJson(bytes)));
+
+        // The header and the class with all its members are part of the description. Allocating the members for every value would take
+        // at least 40 MB.
+        RequireFewAllocations(() => Assert.Contains("Error   ", _serializer.Describe(bytes)), 20_000_000);
     }
 
     /// <summary>
@@ -439,7 +416,7 @@ public sealed class SelfContainedTest : BonSerializerTestBase
 
         RequireFailure(() => _serializer.Deserialize<Turtle[]>(bytes));
         RequireFailure(() => _serializer.Deserialize<int>(bytes));
-        RequireFailure(() => _serializer.BonToJson(bytes));
+        Assert.StartsWith("Error   Layout 1 starts a chain of more than 10 records", _serializer.Describe(bytes));
 
         static void RequireFailure(Func<object?> action) =>
             Assert.Contains("more than 10 records", Assert.Throws<DeserializationFailedException>(action).Message);
@@ -463,7 +440,7 @@ public sealed class SelfContainedTest : BonSerializerTestBase
 
         Assert.Equal(2, _serializer.Deserialize<Turtle[]>(bytes)!.Length);
         Assert.Equal(0, _serializer.Deserialize<int>(bytes));
-        Assert.StartsWith("""{"body":[[[[[[[[[[[0]]]]]]]]]],""", _serializer.BonToJson(bytes));
+        Assert.Contains("Record_10 { Member_1 = 0 }", _serializer.Describe(bytes));
     }
 
     [Fact]
@@ -486,7 +463,6 @@ public sealed class SelfContainedTest : BonSerializerTestBase
 
         Assert.Equal(default, _serializer.Deserialize<Chain10>(bytes));
         Assert.Equal(default, _serializer.Deserialize<Chain9>(bytes));
-        Assert.Equal(bytes, _serializer.JsonToBon(_serializer.BonToJson(bytes)));
     }
 
     [Fact]
@@ -502,7 +478,6 @@ public sealed class SelfContainedTest : BonSerializerTestBase
 
             Assert.Equal(value, _serializer.Deserialize<T>(bytes));
             Assert.Equal(0, _serializer.Deserialize<int>(bytes)); // This reads the layouts.
-            Assert.Equal(bytes, _serializer.JsonToBon(_serializer.BonToJson(bytes)));
         }
     }
 
@@ -511,22 +486,6 @@ public sealed class SelfContainedTest : BonSerializerTestBase
     {
         Assert.Equal(default, BonSerializer.Deserialize<Chain11>(BonSerializer.Serialize(default(Chain11))));
         Assert.Equal(default, BonSerializer.Deserialize<Chain11>(_serializer.Serialize(default(Chain10))));
-    }
-
-    [Fact]
-    public void WritingNullsFromJsonTakesLittleMemory()
-    {
-        // The members of the record are not needed for a value that is null.
-        var bytes = CreateMessage(NullableRecord, [(10_000, [IntType])], NULL);
-        var json = JsonNode.Parse(_serializer.BonToJson(bytes))!;
-        json["schema"] = JsonNode.Parse("""{"SchemaType":"Array","SchemaArguments":[{"SchemaType":"NullableRecord","LayoutId":1}]}""");
-        json["body"] = new JsonArray(new JsonNode?[2000]);
-        var stream = new MemoryStream();
-
-        // Reading the layouts from the JSON takes some memory too, so this limit is higher than the one of RequireFewAllocations.
-        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        _serializer.JsonToBon(stream, json.AsObject());
-        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore, 0, 80_000_000);
     }
 
     /// <summary>
@@ -553,12 +512,15 @@ public sealed class SelfContainedTest : BonSerializerTestBase
     [Fact]
     public void HeaderThatWouldBeTooLongIsNotWritten()
     {
-        var member = """{"Id":ID,"Schema":{"SchemaType":"Record","LayoutId":NEXT}}""";
-        var layouts = Enumerable.Range(2, 40).Select(next =>
-            $"[{string.Join(",", Enumerable.Range(1_000_000_000, 5000).Select(id => member.Replace("ID", id.ToString()).Replace("NEXT", next.ToString())))}]");
-        var json = $$$"""{"body":[],"schema":{"SchemaType":"NullableRecord","LayoutId":1},"layouts":[{{{string.Join(",", layouts)}}},[{"Id":1,"Schema":{"SchemaType":"Int"}}]]}""";
+        // Every layout has 5000 members that refer to the next layout.
+        var schema = Schema.Create(SchemaType.Record, null, 1, [new(1, Schema.Int)]);
 
-        var exception = Assert.Throws<InvalidOperationException>(() => _serializer.JsonToBon(json));
+        for (var layoutId = 2; layoutId <= 41; layoutId++)
+        {
+            schema = Schema.Create(SchemaType.Record, null, layoutId, [.. Enumerable.Range(1_000_000_000, 5000).Select(id => new SchemaMember(id, schema))]);
+        }
+
+        var exception = Assert.Throws<InvalidOperationException>(() => LayoutWriter.CreateHeader(schema, selfContained: true));
         Assert.Contains("too long", exception.Message);
     }
 

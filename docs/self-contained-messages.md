@@ -80,7 +80,7 @@ So the memory usage grows with the number of different headers.
 
 So `GetSchemaWithUniqueLayoutIds` replaces the IDs by IDs that the serializer has not used before. Every serializer has its own counter for them. If the first header has two layouts, these get the IDs -1 and -2. The layouts of the next header start at -3.
 
-The IDs are negative because the IDs from a layout file are positive, so they are never equal. They only exist in memory and are never written to a message. `BonToJson` and the describe methods do not use deserializers, so they show the IDs from the message.
+The IDs are negative because the IDs from a layout file are positive, so they are never equal. They only exist in memory and are never written to a message. `Describe` does not use deserializers, so it shows the IDs from the message.
 
 The source generator also uses negative IDs, as [temporary layout IDs](schema-loading-internals.md#temporary-layout-ids). These are replaced by positive IDs while the serializer is created, so the two never meet.
 

@@ -47,7 +47,7 @@ Every value is written by three serializers: with a layout file, with `WriteGuid
 - Writing to a stream and to an `IBufferWriter<byte>` gives the same bytes.
 - It can be read from the middle of a larger array.
 - Two messages after each other can be read from a `MemoryStream` and from slow streams with and without seeking, and no bytes are left.
-- For some messages: the value is the same after `BonToJson` and `JsonToBon`.
+- For some messages: `Describe` succeeds, and describes the message in the same way if it occurs twice after each other.
 - For some messages: a truncated message throws an exception, and the next message can still be read.
 - For messages smaller than 3000 bytes: if a few random bytes are changed, the message can be read, possibly with wrong values, or it throws one of the expected exceptions. It does not allocate a lot of memory, and the next message can still be read.
 

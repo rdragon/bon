@@ -25,31 +25,6 @@ internal static class LimitedSchemaPrinter
         };
     }
 
-    /// <summary>
-    /// Prints the schema using a multi-line format.
-    /// Prints schema types, schema arguments and layout IDs.
-    /// Instead of the members of a custom schema, only its layout ID is printed.
-    /// </summary>
-    public static string PrintMultiLine(Schema schema, string indentation = "")
-    {
-        var output = new StringBuilder();
-
-        Add(schema, indentation);
-
-        void Add(Schema schema, string indentation)
-        {
-            var suffix = schema.IsCustom ? $"_{schema.LayoutId}" : "";
-            output.AppendLine($"{indentation}{schema.SchemaType}{suffix}");
-
-            foreach (var schemaArgument in schema.SchemaArguments)
-            {
-                Add(schemaArgument, indentation + "    ");
-            }
-        }
-
-        return output.ToString();
-    }
-
     public static string PrintSchemaType(SchemaType schemaType)
     {
         var text = schemaType == SchemaType.NullableDecimal ? "decimal" : schemaType.ToString();

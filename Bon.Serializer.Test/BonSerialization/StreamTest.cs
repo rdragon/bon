@@ -50,17 +50,6 @@ public sealed class StreamTest : BonSerializerTestBase
     }
 
     [Theory, MemberData(nameof(StreamKinds))]
-    public void BonToJson(string kind)
-    {
-        var message = BonSerializer.Serialize(Longs);
-        var stream = CreateStream(kind, message);
-
-        Assert.Equal(BonSerializer.BonToJson(message), BonSerializer.BonToJson(stream).ToJsonString());
-        Assert.Equal(BonSerializer.BonToJson(message), BonSerializer.BonToJson(stream).ToJsonString());
-        CheckRest(stream);
-    }
-
-    [Theory, MemberData(nameof(StreamKinds))]
     public void Truncated(string kind)
     {
         var message = BonSerializer.Serialize(Strings);

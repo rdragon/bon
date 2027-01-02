@@ -69,7 +69,7 @@ The source generator reports problems with your types as compiler errors with an
 | `InvalidOperationException` | The layout file has decreased in size. | The [layout file](layout-file.md) was replaced by a smaller one. Restore the latest version. |
 | `InvalidOperationException` | Dictionary was modified. / Set was modified. | The collection changed while it was being serialized, for example because of another thread. |
 | `IOException` | Failed to save the new layouts to the storage. | Three attempts to append to the layout file lost the race against other writers. Retry. |
-| `DeserializationFailedException` | n bytes were not read. | The `byte[]` or `ReadOnlyMemory<byte>` contains more than one message, or trailing data. If the message is only a part of an array, pass only that part: `bytes.AsMemory(start, length)` to `Deserialize`, or the copy `bytes[start..end]` to `BonToJson`. If it contains several messages after each other and you do not know where each one ends, create one `var stream = new MemoryStream(bytes)` and call `Deserialize` or `BonToJson` on it until `stream.Position == stream.Length`. After an exception the position can be anywhere, also at the end. So if you want to try a message again, for example after `LoadLatestLayoutsAsync`, save the position before each call and restore it first. If the messages are small, `new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true)` is faster, because Bon can then access the array. |
+| `DeserializationFailedException` | n bytes were not read. | The `byte[]` or `ReadOnlyMemory<byte>` contains more than one message, or trailing data. If the message is only a part of an array, pass only that part: `bytes.AsMemory(start, length)`. If it contains several messages after each other and you do not know where each one ends, create one `var stream = new MemoryStream(bytes)` and call `Deserialize` on it until `stream.Position == stream.Length`. After an exception the position can be anywhere, also at the end. So if you want to try a message again, for example after `LoadLatestLayoutsAsync`, save the position before each call and restore it first. If the messages are small, `new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true)` is faster, because Bon can then access the array. |
 | `DeserializationFailedException` | Unknown schema type n. | The data is not a BON message, or it is corrupt. |
 | `DeserializationFailedException` | Unexpected layout ID n, expected m. | The layout file is corrupt. |
 | `DeserializationFailedException` | Unknown layout ID n. | The layout file or a [self-contained message](self-contained-messages.md) is corrupt: it refers to a layout that it does not contain. |
@@ -82,15 +82,12 @@ The source generator reports problems with your types as compiler errors with an
 | `DeserializationFailedException` | The header is too long. | The layouts in a [self-contained message](self-contained-messages.md) take up more than 1 MB. The data is corrupt or malicious. |
 | `InvalidOperationException` | The layouts are too long to include in the message. | The types that the message can contain have so many members that their layouts take up more than 1 MB. Use a [layout file](layout-file.md). |
 | `InvalidOperationException` | The message can contain a chain of more than 10 structs that each only contain the next one. A class that is written as an interface or abstract class counts too. | A [self-contained message](self-contained-messages.md) cannot contain such a chain. Remove some of the structs, or use a [layout file](layout-file.md). |
-| `DeserializationFailedException` | A member of a layout is null. | The `layouts` in the JSON passed to `JsonToBon` are invalid. |
 | `DeserializationFailedException` | The schema is nested too deeply. | The header contains more than 100 arrays or tuples inside each other. The data is corrupt or malicious. |
 | `DeserializationFailedException` | The data is nested too deeply. | A value of a recursive type, such as a linked list, is nested so deeply that reading it would overflow the stack. |
 | `InvalidOperationException` | The value is nested too deeply. Perhaps it refers to itself? | You serialized an object that contains itself (directly or via other objects), or a very deep structure. Bon does not support references, so store for example an ID instead. |
-| `InvalidOperationException` | The JSON is nested too deeply. | The `JsonObject` passed to `JsonToBon` is nested so deeply that converting it would overflow the stack. |
-| `DeserializationFailedException` | The data is nested too deeply to write it as JSON text. | The JSON text that `BonToJson` would return for this message is nested more than 1000 levels deep. Pass a stream to `BonToJson` to get a `JsonObject` instead, which does not have this limit. |
 | `EndOfStreamException` | | The message is truncated, or the data is corrupt: the collections in the message together claim more elements than there are bytes. |
 
-When data cannot be converted to the type you asked for (see [Evolving your types](evolving-types.md#changing-the-type-of-a-member)), you do not get an exception. You get `default`, which is `null` or `0`. A member with an incompatible type keeps the default that you declared. If `Deserialize<T>` returns something unexpected, look at the header of the message as described below.
+When data cannot be converted to the type you asked for (see [Evolving your types](evolving-types.md#changing-the-type-of-a-member)), you do not get an exception. You get `default`, which is `null` or `0`. A member with an incompatible type keeps the default that you declared. If `Deserialize<T>` returns something unexpected, look at the message with [`Describe`](#describe).
 
 ## Untrusted messages
 
@@ -101,7 +98,7 @@ Messages that come from an untrusted source, such as a public endpoint, can be c
 
 You still have to do the following yourself:
 
-- **Limit the size of a message** before you pass it to Bon. The result can take up much more memory than the message, because a single byte in the message can become an object. In a [self-contained message](self-contained-messages.md) it can even become 10 objects inside each other, if your type can contain itself. So 1 MB can become 10 million objects, which is 1 GB if each of them takes up 100 bytes. Collections that your own constructors and initializers create come on top of that. For a message of 1 MB, `BonToJson` needs up to about 1.7 GB, and the `Describe` methods up to about 3 GB.
+- **Limit the size of a message** before you pass it to Bon. The result can take up much more memory than the message, because a single byte in the message can become an object. In a [self-contained message](self-contained-messages.md) it can even become 10 objects inside each other, if your type can contain itself. So 1 MB can become 10 million objects, which is 1 GB if each of them takes up 100 bytes. Collections that your own constructors and initializers create come on top of that. For 1 MB of messages, `Describe` needs up to about 5 GB. It throws an `OutOfMemoryException` if the text would be longer than about 1 billion characters, which is the maximum length of a string in .NET.
 - **Be careful with your own recursive code.** Bon stops before the stack is full, but the result can still be thousands of levels deep if a type can contain itself. A method of your own that follows these levels, such as an `Equals`, `GetHashCode` or `ToString`, can then cause a stack overflow, which terminates the process. The methods that C# generates for a `record` are recursive as well. Bon itself calls `GetHashCode` and `Equals` for the elements of a set and the keys of a dictionary. Check the depth with a loop first, or do not use recursive types in these messages.
 - **Limit collisions in sets and dictionaries.** A sender can choose elements or keys that all end up in the same bucket of the hash table, for example numbers, `Guid`s or structs that contain them. Reading them then takes time that grows with the square of their number: 100,000 `long`s (800 KB) can take 10 seconds. To prevent this, set the option [`MaxCollisions`](#limiting-collisions).
 - **Catch all exceptions**, not only `DeserializationFailedException`. Invalid data can also result in an `EndOfStreamException`, or in an exception from your own code, such as constructors and setters.
@@ -132,62 +129,49 @@ BonSerializer serializer = BonSerializer.Create(new BonSerializerContext(), new(
 
 All of these methods are on `BonSerializer`.
 
-### `BonToJson` and `JsonToBon`
+### `Describe`
 
-Converts a message to JSON, without needing the type. The JSON contains no names, only the member values in order of member ID, and the schema:
-
-```cs
-Console.WriteLine(serializer.BonToJson(bytes));
-// {"body":[42],"schema":{"SchemaType":"NullableRecord","LayoutId":1}}
-
-byte[] copy = serializer.JsonToBon(json);   // and back
-```
-
-The copy contains the same values, but not always the same bytes: a `float?` is written back as a `double?`, because the JSON does not tell them apart. If you then read it as a `string`, you get `"3.700000047683716"` instead of `"3.7"`.
-
-A `decimal` zero loses its minus sign, so `-0.00` becomes `0.00`. These are equal.
-
-A `char` is written as its character code: `'A'` is `65`. A JSON string cannot represent half of a surrogate pair, so a string would not keep every `char`. A date or time is written as its number of ticks, and a `DateOnly` as its day number. A `Guid` is written as text.
-
-The JSON of a [self-contained message](self-contained-messages.md) also contains the layouts, and `JsonToBon` then writes a self-contained message again. The first layout has ID 1:
+Shows the contents of a message as text, without needing the type:
 
 ```cs
-// {"body":[42],"schema":{"SchemaType":"NullableRecord","LayoutId":1},"layouts":[[{"Id":1,"Schema":{"SchemaType":"Int"}}]]}
-```
-
-If the serializer does not know a layout, both methods throw a `LayoutNotFoundException`. Call `LoadLatestLayoutsAsync` first if the message comes from another application.
-
-### `DescribeHeader`, `DescribeBody`, `DescribeSchema`
-
-These methods return a description as a string:
-
-```cs
-Console.WriteLine(serializer.DescribeHeader(bytes));
-// Header
-// Length       2
-// Hexadecimal  02 01
-// Formatted    Record_1?
-
-Console.WriteLine(serializer.DescribeBody(bytes));
-// Body
-// Length       5
-// Hexadecimal  FE 2A 00 00 00
-
-Console.WriteLine(serializer.DescribeSchema(bytes));
-// // ---------
-// // Record_1?
-// // ---------
+Console.WriteLine(serializer.Describe(bytes));
+// Header  2 bytes  02 03
+// Body    31 bytes
+// Type    Record_3?
+//
+// Record_3 {
+//     Member_1 = "Rex",
+//     Member_2 = 5: Record_1 { Member_1 = 42 },
+//     Member_4 = [1.5, NaN, null]
+// }
+//
+// class Record_3(
+//     string? Member_1,
+//     Union_2? Member_2,
+//     FractionalNumber?[]? Member_4
+// );
+//
+// class Union_2(
+//     Record_1 Member_5
+// );
 //
 // class Record_1(
 //     int Member_1
 // );
 ```
 
-- `DescribeHeader(bytes, multiLineFormatting: true)` spreads the schema over multiple lines.
-- `DescribeSchema(bytes, fullSchema: false)` returns only the top-level schema on one line (`Record_1?`), without the classes it refers to.
-- `DescribeSchema<T>()` describes the schema that the serializer uses for type `T`.
+- **Names.** The real names are not stored in a message. `Record_3` is a class or struct with layout 3, and `Union_2` an interface or abstract class with layout 2. `Member_4` is the member with ID 4. A class or struct without members is shown with the member `Member_2147483647 = null`, which Bon adds itself.
+- **Types.** The message does not contain the exact type of every member. `FractionalNumber?` is a `float?` or `double?`, `WholeNumber?` is a nullable unsigned integer or `bool?`, and `SignedWholeNumber?` is a nullable signed integer, `DateTime?`, `DateTimeOffset?`, `TimeSpan?` or `TimeOnly?`. See [all types](format.md#schema-types).
+- **Interfaces and abstract classes.** The value starts with the ID of the implementation, which is `5` here.
+- **Types that are stored as a number.** A `bool`, an enum, a `DateTime`, a `TimeSpan` and similar types are shown as a number, because the message does not tell them apart from numbers. For a date with a time or a `TimeSpan` this is the number of ticks.
+- **Several messages.** If the array contains more messages after each other, then all of them are described. A class that was already shown for an earlier message is not shown again. In a [self-contained message](self-contained-messages.md) the names only have a meaning together with the header, so look for its classes at the first message with the same header. Bytes that do not belong to a message are also read as a message, so they give an extra message or an error.
+- **Errors.** If a message cannot be read, `Describe` does not throw an exception. The text then ends with the part of the message that could be read, followed by a line such as `Error   Unknown union ID 7.` The length of the body is then the number of bytes that were read. If the header cannot be read, for example because of an unknown layout, only the error is shown for that message. The messages after it are not shown, because it is not known where they start.
 
-`Record_1?` means: the schema type `Record`, layout 1, nullable. Names are generated, because the real names are not stored.
+If the error is that a layout is not found, call `LoadLatestLayoutsAsync` and try again. The message probably comes from another application.
+
+### `DescribeSchema`
+
+`serializer.DescribeSchema<T>()` describes the schema that the serializer uses for type `T`, as C# classes like the ones above. With `fullSchema: false` it returns only the type on one line, such as `Record_3?`.
 
 ### `DescribeKnownLayouts`, `DescribeKnownSchemas`, `DescribeLayouts`
 
@@ -195,4 +179,4 @@ Console.WriteLine(serializer.DescribeSchema(bytes));
 - `serializer.DescribeKnownSchemas()` describes the schemas that the serializer has built for your types. It accepts an optional filter.
 - `BonSerializer.DescribeLayouts(byte[] layoutFile)` describes the contents of a layout file without needing a serializer.
 
-The hexadecimal output of `DescribeHeader` and `DescribeBody` can be decoded with [the BON format](format.md).
+See [the BON format](format.md) if you want to decode the bytes of a message by hand.
