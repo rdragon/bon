@@ -8,6 +8,7 @@ namespace Bon.Fuzz.Test;
 internal static class ValueDescriber
 {
     private const int MaxLength = 300;
+    private const int HashLength = 16;
 
     /// <summary>
     /// The text is on one line. The last part of a long text is replaced by a hash.
@@ -18,7 +19,7 @@ internal static class ValueDescriber
         Append(builder, type, value);
         var text = builder.ToString();
 
-        return text.Length <= MaxLength ? text : $"{text[..MaxLength]}... {Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))}";
+        return text.Length <= MaxLength ? text : $"{text[..MaxLength]}... {Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..HashLength]}";
     }
 
     private static void Append(StringBuilder builder, Type type, object? value)

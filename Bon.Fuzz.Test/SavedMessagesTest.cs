@@ -3,7 +3,8 @@ namespace Bon.Fuzz.Test;
 /// <summary>
 /// Reads the messages in the directory SavedMessages. These files must stay the same, because they show that messages and layout files
 /// that already exist can still be read. A change of the format needs a new directory. To create one, set the environment variable
-/// BON_SAVE_MESSAGES to its full path and run <see cref="SaveMessages"/>. The README in SavedMessages tells which version wrote each directory.
+/// BON_SAVE_MESSAGES to its full path and run <see cref="SaveMessages"/>. It writes messages with a layout file, with Guids as byte arrays,
+/// and self-contained messages. The README in SavedMessages tells which version wrote each directory.
 /// </summary>
 public sealed class SavedMessagesTest
 {
@@ -30,12 +31,17 @@ public sealed class SavedMessagesTest
         await layoutFile.TryAppendAsync(layouts, layoutFile.GetEntityTagNow());
         var serializer = await BonSerializer.CreateAsync(assembly.CreateContext(), layoutFile);
 
-        foreach (var line in await File.ReadAllLinesAsync(Path.Combine(path, MessagesFile)))
+        foreach (var (index, line) in (await File.ReadAllLinesAsync(Path.Combine(path, MessagesFile))).Index())
         {
             var parts = line.Split('\t');
-            var description = assembly.Pairs[int.Parse(parts[0], CultureInfo.InvariantCulture)]
-                .ReadMessage(serializer, Convert.FromBase64String(parts[1]));
-            Assert.Equal(parts[2], description);
+            var exception = Record.Exception(() =>
+            {
+                var description = assembly.Pairs[int.Parse(parts[0], CultureInfo.InvariantCulture)]
+                    .ReadMessage(serializer, Convert.FromBase64String(parts[1]));
+                Assert.Equal(parts[2], description);
+            });
+
+            Assert.True(exception is null, $"Line {index + 1} of {directory}/{MessagesFile}:\n{exception}");
         }
     }
 
@@ -43,7 +49,10 @@ public sealed class SavedMessagesTest
     public async Task SaveMessages()
     {
         const int Seed = 1;
-        const int MaxMessageLength = 500;
+        const int AttemptCount = 100;
+
+        // Keeps the files in the repository small.
+        const int PreferredMessageLength = 500;
 
         if (Environment.GetEnvironmentVariable("BON_SAVE_MESSAGES") is not { Length: > 0 } path)
         {
@@ -54,26 +63,39 @@ public sealed class SavedMessagesTest
 
         var code = RandomTypes.CreateCode(Seed);
         var assembly = TypeCompiler.Compile(code);
-        Directory.CreateDirectory(path);
-        var serializer = await BonSerializer.CreateAsync(assembly.CreateContext(), new FileSystemLayoutFile(Path.Combine(path, LayoutsFile)));
+        var context = assembly.CreateContext();
+        var layoutFile = new InMemoryLayoutFile();
+        var defaultSerializer = await BonSerializer.CreateAsync(context, layoutFile);
+        var byteArraySerializer = await BonSerializer.CreateAsync(context, layoutFile, new() { WriteGuidAsByteArray = true });
+        BonSerializer[] serializers = [defaultSerializer, byteArraySerializer, BonSerializer.Create(context)];
         var random = new Random(Seed);
         var lines = new List<string>();
 
-        for (var i = 0; i < assembly.Pairs.Count; i++)
+        foreach (var (serializer, i) in serializers.SelectMany(_ => Enumerable.Range(0, assembly.Pairs.Count), (x, i) => (x, i)))
         {
-            for (var attempt = 0; attempt < 20; attempt++)
+            // If a type contains no Guid, then the option changes nothing. The message starts with the schema, so any value shows this.
+            if (serializer == byteArraySerializer && CreateMessage(defaultSerializer).AsSpan().SequenceEqual(CreateMessage(byteArraySerializer)))
             {
-                var (message, description) = assembly.Pairs[i].CreateMessage(serializer, random);
-
-                // A message with only null or an empty collection contains little to check.
-                if (message.Length <= MaxMessageLength && description is not ("null" or "{}"))
-                {
-                    lines.Add($"{i}\t{Convert.ToBase64String(message)}\t{description}");
-                    break;
-                }
+                continue;
             }
+
+            // A message with only null, an empty collection or a collection with only one null contains little to check. The longest message
+            // that is short enough is saved, because it contains the most to check. If there is none, because the type or its layouts are
+            // too large, then the shortest one.
+            var (message, description) = Enumerable.Range(0, AttemptCount)
+                .Select(_ => assembly.Pairs[i].CreateMessage(serializer, random))
+                .Where(x => x.Description is not ("null" or "{}" or "{null }"))
+                .MaxBy(x => x.Message.Length <= PreferredMessageLength ? x.Message.Length : -x.Message.Length);
+
+            lines.Add($"{i}\t{Convert.ToBase64String(message)}\t{description}");
+
+            byte[] CreateMessage(BonSerializer serializer) => assembly.Pairs[i].CreateMessage(serializer, new Random(Seed)).Message;
         }
 
+        // Nothing is saved before this, so that a failure does not leave a directory with only a part of the files.
+        Directory.CreateDirectory(path);
+        using var layouts = File.Create(Path.Combine(path, LayoutsFile));
+        await layoutFile.LoadToAsync(layouts);
         await File.WriteAllTextAsync(Path.Combine(path, TypesFile), code);
         await File.WriteAllLinesAsync(Path.Combine(path, MessagesFile), lines);
     }
