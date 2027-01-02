@@ -59,7 +59,7 @@ internal static class ReportCommand
             RuntimeInformation.OSDescription,
             GetProcessorName(),
             roundCount,
-            ValueCycle.Count);
+            ValueCycle.TotalBytes);
     }
 
     private static string GetVersion(Assembly assembly) =>
@@ -187,7 +187,7 @@ internal sealed record Report(ReportEnvironment Environment, ScenarioResult[] Sc
 
 internal sealed record ReportEnvironment(
     string Date, string BonCommit, string MessagePackVersion, string Runtime, string OperatingSystem, string Processor, int RoundCount,
-    int ValueCount);
+    int ValueBytes);
 
 internal sealed record ScenarioResult(
     string Group, string Name, string Description, int BonSize, int MessagePackSize, OperationResult? Write, OperationResult Read);

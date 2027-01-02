@@ -31,7 +31,7 @@ Choose **MessagePack** if any of these apply:
 
 | | Bon | MessagePack |
 | --- | --- | --- |
-| Speed | Faster in most scenarios | Faster at writing very small objects and some collections of nullable numbers |
+| Speed | Faster in most scenarios | Faster at writing very small objects, collections of small numbers and some collections of nullable numbers, and at reading classes with mostly nullable members |
 | Size of small integers | Fixed: an `int` is 4 bytes | Variable: an `int` is 1 to 5 bytes |
 | Structure of your types | In a layout file, or once per message | In every object: an array, or a map with names |
 | Rename a member | Always safe | Safe with integer keys. With string keys the data is lost |
@@ -54,10 +54,11 @@ Bon is usually faster, and for collections of objects or numbers it is often two
 
 MessagePack is faster in these cases:
 
-- **Writing very small objects**, such as a class with five numbers. Bon is faster at reading them, except for a class with mostly nullable members, which MessagePack also reads slightly faster.
+- **Writing very small objects**, such as a class with five numbers. Bon is faster at reading them, except for a class with mostly nullable members, which MessagePack reads about 30% faster.
+- **Writing collections of small numbers**, such as an `int[]` with only numbers below 100. The difference is small, and Bon is faster at reading them.
 - **Writing some collections of nullable numbers**, such as an `int?[]` with only small numbers and almost no nulls. Bon is usually faster for other collections of nullable numbers.
 
-For text there is little difference, except that Bon writes many short ASCII strings about 25% faster.
+For text there is little difference, except that Bon writes many short ASCII strings about 30% faster.
 
 By default MessagePack writes `Guid` and `decimal` as text, which is slow. With its option `DotNetOptimized` it uses binary formats, and the difference with Bon becomes small for these types, except that Bon is still about 35% faster at reading `Guid`. MessagePack is then faster at reading `decimal`, and usually slightly faster at writing `DateTime`.
 

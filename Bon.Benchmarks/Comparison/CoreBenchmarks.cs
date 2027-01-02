@@ -7,7 +7,7 @@ namespace Bon.Benchmarks.Comparison;
 /// A small set of benchmarks that together cover the code that matters most for the performance.
 /// They are used by <see cref="CompareCommand"/>, which requires that every benchmark returns an object.
 /// 
-/// Every call uses the next of <see cref="ValueCycle.Count"/> different values, see <see cref="ValueCycle{T}"/>.
+/// Every call uses the next of the different values of <see cref="ValueCycle.CreateValues"/>, see <see cref="ValueCycle{T}"/>.
 /// 
 /// The collections have 1000 elements. With many more elements the garbage collector dominates the results and makes them unreliable.
 /// </summary>
@@ -16,12 +16,7 @@ public class CoreBenchmarks
 {
     private const int N = 1000;
 
-    /// <summary>
-    /// The number of messages in the file of <see cref="ReadFromFile"/>. The file contains each value equally often.
-    /// </summary>
-    private const int PersonsFileCount = 32 * ValueCycle.Count;
-
-    private readonly Random _random = new(1);
+    private Random _random = null!;
     private readonly MemoryStream[] _outputs = CreateOutputs();
     private int _outputIndex;
     private BonSerializer _serializer = null!;
@@ -42,7 +37,7 @@ public class CoreBenchmarks
     private ValueCycle<byte[]> _selfContainedPersonsBytes = null!;
     private ValueCycle<(MemoryStream Inner, NotSeekableStream Stream)> _notSeekablePersonsData = null!;
     private FileStream _personsFile = null!;
-    private int _personsFileIndex;
+    private ValueCycle<bool> _isStartOfPersonsFile = null!;
     private ValueCycle<MemoryStream> _intsData = null!;
     private ValueCycle<MemoryStream> _nullableIntsData = null!;
     private ValueCycle<MemoryStream> _profilesData = null!;
@@ -63,15 +58,16 @@ public class CoreBenchmarks
         _serializer = await BonSerializer.CreateAsync(new BonSerializerContext(), new InMemoryLayoutFile());
         _selfContainedSerializer = BonSerializer.Create(new BonSerializerContext());
 
-        var persons = ValueCycle.CreateValues(CreatePerson);
+        var persons = CreateValues(CreatePerson);
         _persons = new(persons);
         _personsData = new([.. persons.Select(Serialize)]);
         _personsBytes = new([.. persons.Select(person => _serializer.Serialize(person))]);
         _selfContainedPersonsBytes = new([.. persons.Select(person => _selfContainedSerializer.Serialize(person))]);
         _notSeekablePersonsData = new([.. persons.Select(Serialize).Select(stream => (stream, new NotSeekableStream(stream)))]);
-        _personsFile = CreatePersonsFile(new(persons));
+        _personsFile = CreatePersonsFile(persons);
+        _isStartOfPersonsFile = new([.. persons.Select((_, i) => i == 0)]);
 
-        (_ints, _intsData) = Create(_random.Next);
+        (_ints, _intsData) = Create(() => _random.Next());
         (_nullableInts, _nullableIntsData) = Create(CreateNullableInt);
         (_nullableDoubles, _) = Create(() => _random.Next(4) == 0 ? (double?)null : _random.NextDouble());
         (_profiles, _profilesData) = Create(() => new Profile { Age = CreateNullableInt(), Score = CreateNullableInt(), LastLogin = CreateNullableInt() });
@@ -79,7 +75,7 @@ public class CoreBenchmarks
         (_structs, _structsData) = Create(CreateStruct);
         (_, _objectsData) = Create(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() });
         (_products, _productsData) = Create(CreateProduct);
-        _dictionariesData = new(ValueCycle.CreateValues(() => Serialize(Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()))));
+        _dictionariesData = new([.. CreateValues(() => Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next())).Select(Serialize)]);
         (_, _shapesData) = Create(CreateShape);
         (_, _oldItemsData) = Create(() => new OldItem { A = _random.Next(), B = _random.Next() });
         (_guids, _guidsData) = Create(CreateGuid);
@@ -92,8 +88,18 @@ public class CoreBenchmarks
     /// </summary>
     private (ValueCycle<T[]> Values, ValueCycle<MemoryStream> Data) Create<T>(Func<T> createElement)
     {
-        var values = ValueCycle.CreateValues(() => N.CreateValues(createElement));
+        var values = CreateValues(() => N.CreateValues(createElement));
         return (new(values), new([.. values.Select(Serialize)]));
+    }
+
+    /// <summary>
+    /// The number of values can differ between two versions of Bon. So the random numbers start again for every type, because otherwise
+    /// all types after it would get different values, and <see cref="CompareCommand"/> would show differences that do not exist.
+    /// </summary>
+    private T[] CreateValues<T>(Func<T> createValue)
+    {
+        _random = new(1);
+        return ValueCycle.CreateValues(_serializer, createValue);
     }
 
     // The fixed costs of a message, such as finding the deserializer, are only visible in the benchmarks with a single object.
@@ -132,7 +138,7 @@ public class CoreBenchmarks
     [Benchmark]
     public Person ReadFromFile()
     {
-        if (_personsFileIndex++ % PersonsFileCount == 0)
+        if (_isStartOfPersonsFile.Next())
         {
             _personsFile.Position = 0;
         }
@@ -255,15 +261,15 @@ public class CoreBenchmarks
     /// <summary>
     /// The file is deleted when the process ends. It is read-only, because otherwise getting its length takes most of the time.
     /// </summary>
-    private FileStream CreatePersonsFile(ValueCycle<Person> persons)
+    private FileStream CreatePersonsFile(Person[] persons)
     {
         var path = Path.GetTempFileName();
 
         using (var file = File.Create(path))
         {
-            for (var i = 0; i < PersonsFileCount; i++)
+            foreach (var person in persons)
             {
-                _serializer.Serialize(file, persons.Next());
+                _serializer.Serialize(file, person);
             }
         }
 

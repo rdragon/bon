@@ -46,8 +46,7 @@ internal static class MeasureCommand
 
     private static (double Nanoseconds, long Bytes) Measure(Func<object> run)
     {
-        // Every batch uses each value equally often.
-        var count = ValueCycle.Count;
+        var count = GetValueCount(run);
 
         while (RunBatch(run, count) < BatchTime)
         {
@@ -60,6 +59,16 @@ internal static class MeasureCommand
         var batches = Enumerable.Range(0, BatchCount).Select(_ => RunBatch(run, count).TotalNanoseconds / count).ToArray();
 
         return (batches.Median(), bytes);
+    }
+
+    /// <summary>
+    /// Returns the number of different values that the benchmark uses. Every batch is a multiple of this, so that it uses each value
+    /// equally often.
+    /// </summary>
+    public static int GetValueCount(Func<object> run)
+    {
+        run();
+        return ValueCycle.LastCount;
     }
 
     public static void UseHighPriority()

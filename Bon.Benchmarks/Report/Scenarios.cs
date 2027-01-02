@@ -12,6 +12,10 @@ internal sealed class Scenarios(BonSerializer bon)
     /// </summary>
     private const int N = 1000;
 
+    /// <summary>
+    /// The time to write 10,000 elements is not reliable: it can be 150 or 270 microseconds in the same process. The message is so large
+    /// that it depends on when the garbage collector runs. That is accepted, because it affects both serializers.
+    /// </summary>
     public static readonly int[] ScalingCounts = [1, 10, 100, 1000, 10_000];
 
     private static readonly string[] Words = "delta harbor violet summit copper meadow lantern orbit pepper willow anchor marble canyon ember".Split(' ');
@@ -29,8 +33,8 @@ internal sealed class Scenarios(BonSerializer bon)
         const string Streams = "Streams";
         const string Optimized = "MessagePack with DotNetOptimized";
 
-        var orders = ValueCycle.CreateValues(() => CreateOrder(5));
-        var orderArrays = ValueCycle.CreateValues(() => 100.CreateValues(() => CreateOrder(_random.Next(1, 10))));
+        var orders = CreateValues(() => CreateOrder(5));
+        var orderArrays = CreateValues(() => 100.CreateValues(() => CreateOrder(_random.Next(1, 10))));
         var readingArrays = CreateArrays(CreateSensorReading);
         var guidArrays = CreateArrays(CreateGuid);
         var decimalArrays = CreateArrays(CreatePrice);
@@ -39,32 +43,32 @@ internal sealed class Scenarios(BonSerializer bon)
 
         return
         [
-            _factory.Create(Objects, "Counters", "A class with 5 small integers", ValueCycle.CreateValues(CreateCounters)),
-            _factory.Create(Objects, "SensorReading", "A class with 6 numbers", ValueCycle.CreateValues(CreateSensorReading)),
-            _factory.Create(Objects, "Customer", "A class with text and a nested class", ValueCycle.CreateValues(CreateCustomer)),
+            _factory.Create(Objects, "Counters", "A class with 5 small integers", CreateValues(CreateCounters)),
+            _factory.Create(Objects, "SensorReading", "A class with 6 numbers", CreateValues(CreateSensorReading)),
+            _factory.Create(Objects, "Customer", "A class with text and a nested class", CreateValues(CreateCustomer)),
             _factory.Create(Objects, "Order", "An order with a customer and 5 lines", orders),
-            _factory.Create(Objects, "Profile", "A class with nullable members, about half of them null", ValueCycle.CreateValues(CreateProfile)),
+            _factory.Create(Objects, "Profile", "A class with nullable members, about half of them null", CreateValues(CreateProfile)),
 
             _factory.Create(ObjectCollections, "Order[100]", "Orders with 1 to 9 lines", orderArrays),
             _factory.Create(ObjectCollections, "SensorReading[1000]", "Classes with 6 numbers", readingArrays),
             _factory.Create(ObjectCollections, "Counters[1000]", "Classes with 5 small integers", CreateArrays(CreateCounters)),
             _factory.Create(ObjectCollections, "Vector[1000]", "Structs with 3 floats", CreateArrays(CreateVector)),
             _factory.Create(ObjectCollections, "IMessage[1000]", "Interfaces with 3 implementations", CreateArrays(CreateMessage)),
-            _factory.Create(ObjectCollections, "Tree", "A tree with 1365 nodes, 4 children per node", ValueCycle.CreateValues(() => CreateTree(5))),
+            _factory.Create(ObjectCollections, "Tree", "A tree with 1365 nodes, 4 children per node", CreateValues(() => CreateTree(5))),
             _factory.Create<OrderLine[], OrderLineV2[]>(ObjectCollections, "Other version [1000]", "Data of a type that has since lost a member and gained another", CreateArrays(CreateOrderLine)),
 
             _factory.Create(Numbers, "int[1000], small", "Numbers below 100", CreateArrays(() => _random.Next(100))),
             _factory.Create(Numbers, "int[1000], large", "Any positive number", CreateArrays(_random.Next)),
             _factory.Create(Numbers, "double[1000]", "Random numbers", CreateArrays(_random.NextDouble)),
-            _factory.Create(Numbers, "byte[10000]", "Random bytes", ValueCycle.CreateValues(() => CreateBytes(10_000))),
+            _factory.Create(Numbers, "byte[10000]", "Random bytes", CreateValues(() => CreateBytes(10_000))),
             _factory.Create(Numbers, "int?[1000]", "Numbers below 10,000, a quarter is null", CreateArrays(() => _random.Next(4) == 0 ? (int?)null : _random.Next(10_000))),
             _factory.Create(Numbers, "double?[1000]", "Random numbers, a quarter is null", CreateArrays(() => _random.Next(4) == 0 ? (double?)null : _random.NextDouble())),
-            _factory.Create(Numbers, "Dictionary<int, int>", "1000 entries", ValueCycle.CreateValues(() => Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()))),
+            _factory.Create(Numbers, "Dictionary<int, int>", "1000 entries", CreateValues(() => Enumerable.Range(0, N).ToDictionary(i => i, _ => _random.Next()))),
 
             _factory.Create(Text, "string[1000], short", "ASCII, 1 to 3 words", CreateArrays(() => CreateText(_random.Next(1, 4)))),
             _factory.Create(Text, "string[1000], accents", "Not only ASCII, about 15 characters", CreateArrays(() => CreateText(2).Replace('e', 'é'))),
-            _factory.Create(Text, "string, 10,000 characters", "ASCII", ValueCycle.CreateValues(() => CreateLongText(10_000))),
-            _factory.Create(Text, "Dictionary<string, int>", "1000 entries", ValueCycle.CreateValues(() => Enumerable.Range(0, N).ToDictionary(i => $"{CreateText(1)}-{i}", _ => _random.Next()))),
+            _factory.Create(Text, "string, 10,000 characters", "ASCII", CreateValues(() => CreateLongText(10_000))),
+            _factory.Create(Text, "Dictionary<string, int>", "1000 entries", CreateValues(() => Enumerable.Range(0, N).ToDictionary(i => $"{CreateText(1)}-{i}", _ => _random.Next()))),
 
             _factory.Create(OtherValues, "DateTime[1000]", "Any time in 10 years", dateTimeArrays),
             _factory.Create(OtherValues, "Guid[1000]", "MessagePack writes these as text", guidArrays),
@@ -86,10 +90,12 @@ internal sealed class Scenarios(BonSerializer bon)
     /// Returns the same kind of array for each of the <see cref="ScalingCounts"/>.
     /// </summary>
     public IReadOnlyList<Scenario> CreateAllForScaling() => ScalingCounts
-        .Select(count => _factory.Create("Scaling", count.ToString(), "", ValueCycle.CreateValues(() => count.CreateValues(CreateOrderLine))))
+        .Select(count => _factory.Create("Scaling", count.ToString(), "", CreateValues(() => count.CreateValues(CreateOrderLine))))
         .ToArray();
 
-    private static T[][] CreateArrays<T>(Func<T> createElement) => ValueCycle.CreateValues(() => N.CreateValues(createElement));
+    private T[][] CreateArrays<T>(Func<T> createElement) => CreateValues(() => N.CreateValues(createElement));
+
+    private T[] CreateValues<T>(Func<T> createValue) => ValueCycle.CreateValues(bon, createValue);
 
     public Order CreateOrder(int lineCount) => new()
     {

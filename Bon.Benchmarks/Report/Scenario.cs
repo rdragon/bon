@@ -12,7 +12,7 @@ internal sealed record Scenario(
     string Group, string Name, string Description, int BonSize, int MessagePackSize, Operation? Write, Operation Read);
 
 /// <summary>
-/// Every scenario gets <see cref="ValueCycle.Count"/> values, see <see cref="ValueCycle{T}"/>.
+/// Every scenario gets the values of <see cref="ValueCycle.CreateValues"/>, see <see cref="ValueCycle{T}"/>.
 /// </summary>
 internal sealed class ScenarioFactory(BonSerializer bon)
 {

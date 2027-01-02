@@ -70,8 +70,7 @@ internal static class ReportMeasureCommand
     /// </summary>
     private static (int Count, long Bytes) Prepare(Func<object> run)
     {
-        // Every batch uses each value equally often.
-        var count = ValueCycle.Count;
+        var count = MeasureCommand.GetValueCount(run);
 
         while (MeasureCommand.RunBatch(run, count) < BatchTime)
         {
