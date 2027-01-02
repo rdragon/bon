@@ -1,10 +1,10 @@
 # Bon
 
-A fast and compact binary serializer for C#.
+A fast binary serializer for C#, for types that change over time.
 
-- **Compact.** Messages contain raw values only. No member names, no type tags, no member IDs. A small class with one `int` is 7 bytes.
-- **Fast.** The (de)serialization code is generated at compile time by a source generator.
+- **Fast.** The (de)serialization code is generated at compile time by a source generator, and most numbers are written as they are in memory.
 - **Versioning built in.** Add, remove and rename members, or change their types, and old data can still be read by new code and the other way around.
+- **No overhead per object for names or types.** An object is written as its values, without member names, member types or member IDs.
 - **Simple model.** You mark types and members with attributes and give each member a number.
 
 ## Quick start
@@ -41,6 +41,8 @@ A fast and compact binary serializer for C#.
    ```
 
    You can also use a `Stream`, write to an `IBufferWriter<byte>` such as a `PipeWriter`, or read from a `ReadOnlyMemory<byte>` if the message is a part of a larger array.
+
+   Reading is fastest from a `byte[]` or `ReadOnlyMemory<byte>`. If you already have the bytes of a single message, do not wrap them in `new MemoryStream(bytes)`: Bon cannot access the array behind such a stream, which can make reading a small message a few times as slow.
 
    Create the serializer once and reuse it. It is the only part that is asynchronous, because it loads the layout file.
 
@@ -110,6 +112,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 | [The layout file](https://github.com/rdragon/bon/blob/main/docs/layout-file.md) | What it is, where to store it, concurrency, running several applications or versions |
 | [Self-contained messages](https://github.com/rdragon/bon/blob/main/docs/self-contained-messages.md) | Working without a layout file: when to use it, and how such messages are read |
 | [Evolving your types](https://github.com/rdragon/bon/blob/main/docs/evolving-types.md) | Which changes are safe, conversion rules |
+| [Comparison with MessagePack](https://github.com/rdragon/bon/blob/main/docs/comparison.md) | When to choose Bon and when MessagePack for C#: speed, size, changing types, missing features |
 | [Troubleshooting](https://github.com/rdragon/bon/blob/main/docs/troubleshooting.md) | Compiler errors, exceptions, inspecting messages, converting to JSON |
 | [The BON format](https://github.com/rdragon/bon/blob/main/docs/format.md) | The byte-level specification |
 | [How serialization works](https://github.com/rdragon/bon/blob/main/docs/serialization-internals.md) | Internals for contributors: generated and runtime writers |
@@ -119,7 +122,7 @@ See [Defining serializable types](https://github.com/rdragon/bon/blob/main/docs/
 ## Limitations
 
 - **Messages do not stand on their own.** You need the layout file to read your own types, unless you accept larger messages, see above.
-- **No custom serialization.** The only way to control serialization is with attributes. You cannot add support for types that you do not own, and there is no hook into the process.
+- **No custom serialization.** The only way to control serialization is with attributes. You cannot add support for types that you do not own, except enums, and there is no hook into the process.
 - **The serializer context only searches its own project for `[BonObject]` types**, and adds the types that those refer to, also from other projects. For a type in another project that none of them refers to, add `[BonIncludeType(typeof(X))]` to the context.
 - **Generic types** are supported, but only closed types that occur in a non-generic `[BonObject]` type or in a `[BonIncludeType]` attribute on the context. If a serializable type has a member `Node<int>`, then `Node<int>` can be serialized, but `Node<long>` cannot without `[BonIncludeType(typeof(Node<long>))]`.
 - **Not human readable.** `BonSerializer` can convert messages to JSON and back (`BonToJson`, `JsonToBon`), but the JSON has no names.

@@ -116,6 +116,22 @@ class Settings { [BonMember(1)] public bool Enabled { get; set; } }             
 
 The `property:` target in `[property: BonMember(1)]` only works on records, where the primary constructor creates properties. The primary constructor of a plain class does not create properties, so declare them yourself and put the attribute on the property.
 
+### Initializers of collections
+
+Bon creates a new collection for every collection that it reads. It never fills the collection that an initializer or constructor created:
+
+```cs
+[BonMember(3)] public List<Address> Addresses { get; set; } = [];
+```
+
+This initializer also runs during deserialization. It creates an empty list, which is replaced if the data contains the member. That costs 32 bytes per object. This is usually not worth avoiding, but it can matter if you read many small objects. Then leave out the initializer:
+
+```cs
+[BonMember(3)] public required List<Address> Addresses { get; set; }
+```
+
+The difference is that the member is then `null` instead of an empty list if it is [missing from the data](evolving-types.md#added-members-keep-your-default).
+
 ## `[BonReservedMembers]`
 
 After you remove a member you must not reuse its ID, because old data may still contain it and would end up in the new member. Reserve the ID to make that a compile error:
