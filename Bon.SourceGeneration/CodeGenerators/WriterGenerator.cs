@@ -309,7 +309,8 @@ namespace Bon.SourceGeneration.CodeGenerators
             }
 
             var dotValue = definition.IsNullable ? ".Value" : "";
-            WriteValues(method, definition.GetInnerDefinitions().Select((item, i) => ($"tuple{dotValue}.Item{i + 1}", item)).ToArray());
+            var items = definition.ItemNames.Zip(definition.GetInnerDefinitions(), (name, item) => ($"tuple{dotValue}.{name}", item));
+            WriteValues(method, items.ToArray());
 
             AddMethod(method);
         }

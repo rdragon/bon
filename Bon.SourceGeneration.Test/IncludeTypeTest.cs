@@ -26,6 +26,8 @@ public sealed class IncludeTypeTest
     [InlineData("Color", "TestNamespace.Color")]
     [InlineData("Node<long>", "TestNamespace.Node<long>")]
     [InlineData("List<Inner>", "TestNamespace.Inner")]
+    [InlineData("KeyValuePair<int, Inner>", "TestNamespace.Inner")]
+    [InlineData("KeyValuePair<int, Inner>?", "TestNamespace.Inner")]
     public void TypeOfOtherProjectIsIncluded(string type, string expected)
     {
         var code = GetCode(RequireSuccess(GetContext(type), Library));

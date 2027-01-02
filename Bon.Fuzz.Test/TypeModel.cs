@@ -36,7 +36,7 @@ internal static class TypeModel
     public static bool IsDictionary(Type type) => type.Name is "Dictionary`2" or "IDictionary`2" or "IReadOnlyDictionary`2";
 
     /// <summary>
-    /// Whether the type is a tuple or the element of a dictionary. These are interchangeable.
+    /// Whether the type is a tuple or a KeyValuePair. These are interchangeable.
     /// </summary>
     public static bool IsTuple(Type type) => type.Name is "ValueTuple`2" or "ValueTuple`3" or "KeyValuePair`2";
 

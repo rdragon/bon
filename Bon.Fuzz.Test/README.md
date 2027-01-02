@@ -25,7 +25,8 @@ Version B of a type is a copy of version A with some of these changes:
 | Integer, enum | Any integer type, or a `string`. As a dictionary key or set element, an integer only becomes a larger type and an enum its underlying type, because different keys could otherwise become the same key. |
 | Other simple types | `float` to `double`, or `DateTime` to `DateTimeOffset`. |
 | Value type | Nullable becomes non-nullable, or the other way around. |
-| Collection | Another collection type, such as `List<T>` to `T[]`, or a dictionary to a list of tuples. The elements, keys and values change too. |
+| Collection | Another collection type, such as `List<T>` to `T[]`, or a dictionary to a list of tuples or `KeyValuePair`s. The elements, keys and values change too. |
+| Tuple | A tuple with two items becomes a `KeyValuePair`, or the other way around. The items change too. |
 | Any member | An incompatible type, so that the member must keep its default. |
 
 Messages of version B are also read as version A. This tests the opposite changes, such as an integer or a `string` that becomes an enum, or a `double` that becomes a `float`.

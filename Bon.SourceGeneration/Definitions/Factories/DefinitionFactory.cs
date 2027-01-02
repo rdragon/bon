@@ -226,15 +226,19 @@ namespace Bon.SourceGeneration.Definitions.Factories
         private IDefinition TryGetTupleDefinition(SymbolInfo symbolInfo)
         {
             SchemaType schemaType;
+            var isKeyValuePair = false;
 
             switch (symbolInfo.FullName)
             {
+                case "System.Collections.Generic.KeyValuePair`2": isKeyValuePair = true; goto case "System.ValueTuple`2";
                 case "System.ValueTuple`2": schemaType = symbolInfo.IsNullable ? SchemaType.NullableTuple2 : SchemaType.Tuple2; break;
                 case "System.ValueTuple`3": schemaType = symbolInfo.IsNullable ? SchemaType.NullableTuple3 : SchemaType.Tuple3; break;
                 default: return null;
             }
 
-            return new TupleDefinition(symbolInfo.Type, schemaType, symbolInfo.TypeArguments.Select(GetDefinition).ToArray());
+            var itemDefinitions = symbolInfo.TypeArguments.Select(GetDefinition).ToArray();
+
+            return new TupleDefinition(symbolInfo.Type, schemaType, itemDefinitions, isKeyValuePair);
         }
 
         private IDefinition TryGetEnumDefinition(SymbolInfo symbolInfo)

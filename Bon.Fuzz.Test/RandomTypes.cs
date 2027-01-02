@@ -127,10 +127,15 @@ internal sealed class RandomTypes
 
     private RandomType CreateTuple(int index, int depth)
     {
-        var tuple = new TupleType([.. Enumerable.Range(0, Pick([2, 3])).Select(_ => CreateMemberType(index, depth + 1))]);
+        var tuple = CreateTuple([.. Enumerable.Range(0, Pick([2, 3])).Select(_ => CreateMemberType(index, depth + 1))]);
 
         return Chance(0.3) ? new NullableType(tuple) : tuple;
     }
+
+    /// <summary>
+    /// Returns a tuple, or sometimes a KeyValuePair if there are two items. These are interchangeable.
+    /// </summary>
+    private TupleType CreateTuple(RandomType[] items) => new(items, IsKeyValuePair: items.Length == 2 && Chance(0.4));
 
     private RandomType CreateScalar()
     {
@@ -153,7 +158,7 @@ internal sealed class RandomTypes
         < 6 => String,
         < 7 => new ScalarType($"E{_random.Next(EnumCount)}"),
         < 9 => new ScalarType(Pick(["Guid", "DateOnly", "char", "DateTime", "decimal", "TimeSpan", "bool"])),
-        _ => new TupleType([new ScalarType(Pick(Integers)), String]),
+        _ => CreateTuple([new ScalarType(Pick(Integers)), String]),
     };
 
     /// <summary>
@@ -238,13 +243,13 @@ internal sealed class RandomTypes
 
             // A list can contain a null key, which cannot be read as a dictionary.
             case DictionaryType dictionary when dictionary.Key != String && Chance(0.25):
-                return new CollectionType(PickSequence(), new TupleType([Change(dictionary.Key, isKey: true), Change(dictionary.Value)]));
+                return new CollectionType(PickSequence(), CreateTuple([Change(dictionary.Key, isKey: true), Change(dictionary.Value)]));
 
             case DictionaryType dictionary:
                 return new DictionaryType(Pick(Dictionaries), Change(dictionary.Key, isKey: true), Change(dictionary.Value));
 
             case TupleType tuple:
-                var newTuple = new TupleType([.. tuple.Items.Select(item => Change(item, isKey))]);
+                var newTuple = CreateTuple([.. tuple.Items.Select(item => Change(item, isKey))]);
                 return !isKey && Chance(0.15) ? new NullableType(newTuple) : newTuple;
 
             case GenericType generic:
@@ -386,7 +391,7 @@ internal sealed class RandomTypes
             {
                 0 => new CollectionType(PickSequence(), type),
                 1 => new DictionaryType(Dictionaries[0], CreateKey(), type),
-                2 => new TupleType([type, String]),
+                2 => CreateTuple([type, String]),
                 3 => type with { IsNullable = true },
                 _ => new GenericType(new ScalarType("int")),
             };
@@ -420,7 +425,7 @@ internal sealed class RandomTypes
                 4 => Pair(new CollectionType(PickSequence(), nullable), new CollectionType(PickSequence(), nullable)),
                 5 => Pair(new CollectionType(PickSet(), type), new CollectionType(PickSet(), type)),
                 6 => Pair(new DictionaryType(Dictionaries[0], type, String), new DictionaryType(Dictionaries[0], newKey, String)),
-                _ => Pair(new TupleType([type, nullable]), new TupleType([nullable, newType])),
+                _ => Pair(CreateTuple([type, nullable]), CreateTuple([nullable, newType])),
             };
         }
 
@@ -462,9 +467,14 @@ internal sealed class RandomTypes
         public override string GetName(string version) => string.Format(Format, Key.GetName(version), Value.GetName(version));
     }
 
-    private sealed record TupleType(RandomType[] Items) : RandomType
+    private sealed record TupleType(RandomType[] Items, bool IsKeyValuePair = false) : RandomType
     {
-        public override string GetName(string version) => $"({string.Join(", ", Items.Select(item => item.GetName(version)))})";
+        public override string GetName(string version)
+        {
+            var items = string.Join(", ", Items.Select(item => item.GetName(version)));
+
+            return IsKeyValuePair ? $"KeyValuePair<{items}>" : $"({items})";
+        }
     }
 
     private sealed record GenericType(RandomType Argument) : RandomType

@@ -214,7 +214,7 @@ class Shelf
 | Category | Types |
 | --- | --- |
 | Basic | `string`, `bool`, `char`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal` |
-| Library | `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `ValueTuple<T1,T2>`, `ValueTuple<T1,T2,T3>` |
+| Library | `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `ValueTuple<T1,T2>`, `ValueTuple<T1,T2,T3>`, `KeyValuePair<TKey,TValue>` |
 | Collections | `T[]` (also jagged, but not multidimensional), `List<T>`, `IList<T>`, `IReadOnlyList<T>`, `ICollection<T>`, `IReadOnlyCollection<T>`, `IEnumerable<T>`, `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>`, `Dictionary<TKey,TValue>`, `IDictionary<TKey,TValue>`, `IReadOnlyDictionary<TKey,TValue>` |
 | Your types | Classes, structs, records, interfaces and abstract classes marked `[BonObject]`; enums |
 

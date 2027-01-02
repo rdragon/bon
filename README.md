@@ -85,7 +85,7 @@ Never change the ID of a member, and never reuse the ID of a removed member. Use
 ## Supported types
 
 - `string`, `bool`, `char`, all integer types, `float`, `double`, `decimal`
-- `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `ValueTuple<T1,T2>`, `ValueTuple<T1,T2,T3>`
+- `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `ValueTuple<T1,T2>`, `ValueTuple<T1,T2,T3>`, `KeyValuePair<TKey,TValue>`
 - `T[]`, `List<T>`, `HashSet<T>`, `Dictionary<TKey, TValue>` and their interfaces (`IList<T>`, `IReadOnlyList<T>`, `IEnumerable<T>`, `ISet<T>`, `IReadOnlySet<T>`, `IDictionary<,>`, ...)
 - Enums
 - Your own classes, structs, records, interfaces and abstract classes marked with `[BonObject]`

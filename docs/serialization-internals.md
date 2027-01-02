@@ -93,7 +93,7 @@ How it fits together:
 - **Members are written in order of ascending ID.** Each member is written by the native method for its type, or by a call to the generated method of its type. The format has no separators, so this is all there is to a record.
 - **Fixed widths.** If a type or tuple has multiple members in a row that always take up the same number of bytes (such as `int`, `bool`, `double` and `DateTime`, but not `string` or `int?`), then `BonWriter.Take` returns the room for the bytes of all of them at once. Each member is then written by the `Span<byte>` method for its type. An enum is written by the method for its underlying type, not by its own generated method.
 - **Recursion.** The generated methods call each other directly by name, so a type that contains itself just works. The deserializer needs factories for this, the serializer does not. The `Write` method of a class or struct that can contain itself, directly or via other types, starts with a call to `BonWriter.EnsureSufficientStack()`. It throws an exception if a value is nested so deeply that writing it would overflow the stack.
-- **What gets a method.** Every class, struct, interface and enum with `[BonObject]`, plus enums that are used as a member type. A generic `[BonObject]` type gets a method for every combination of type arguments that occurs, such as `Box<int>` and `Box<string>`. Arrays, dictionaries and tuples get a method when they are the type of a member (or of an element of one). A `List<int>` that does not occur in any `[BonObject]` type has no generated writer and falls back to a [runtime writer](#runtime-writers).
+- **What gets a method.** Every class, struct, interface and enum with `[BonObject]`, plus enums that are used as a member type. A generic `[BonObject]` type gets a method for every combination of type arguments that occurs, such as `Box<int>` and `Box<string>`. Arrays, dictionaries, tuples and `KeyValuePair<,>` get a method when they are the type of a member (or of an element of one). A `List<int>` that does not occur in any `[BonObject]` type has no generated writer and falls back to a [runtime writer](#runtime-writers).
 - **What is registered in the store.** Everything, except for the non-nullable version of a reference type. A class is registered as its nullable writer (`typeof(Person)` is the same type as `Person?` at runtime), and `Write1` is only called by `WriteNullable1` and by other generated code. A struct is registered twice, for `Point` and for `Point?`, because these are different types.
 
 What each kind of type generates:
@@ -105,7 +105,7 @@ What each kind of type generates:
 | Enum | `Write` and `WriteNullable` | The underlying value, using the writer of the underlying type. |
 | Array, `List<T>`, other collections | one | `FF` for `null`, otherwise the count and the elements. |
 | Dictionary | one | `FF` for `null`, otherwise the count and for every entry the key and the value. |
-| Tuple | one per form (`(T1, T2)` and `(T1, T2)?`) | The items. The nullable form starts with `FE`, or is `FF`. |
+| Tuple, `KeyValuePair<,>` | one per form (`(T1, T2)` and `(T1, T2)?`) | The items. The nullable form starts with `FE`, or is `FF`. |
 
 Some less obvious points:
 

@@ -59,7 +59,7 @@ Examples (a `Person` class with one `int` member `Age` has layout 1):
 | 17 | `SignedWholeNumber` | `sbyte?`, `short?`, `int?`, `long?`, `DateTime?`, `DateTimeOffset?`, `TimeSpan?`, `TimeOnly?` | 1, 2, 3, 5 or 9 |
 | 18 | `FractionalNumber` | `float?`, `double?` | 1, 5 or 9 |
 | 19 | `Array` | arrays, lists, dictionaries and the other collection types | see [below](#arrays-and-dictionaries) |
-| 20 / 21 | `Tuple2` / `NullableTuple2` | `(T1, T2)` / `(T1, T2)?` | |
+| 20 / 21 | `Tuple2` / `NullableTuple2` | `(T1, T2)` / `(T1, T2)?`, `KeyValuePair<T1, T2>` / `KeyValuePair<T1, T2>?` | |
 | 22 / 23 | `Tuple3` / `NullableTuple3` | `(T1, T2, T3)` / `(T1, T2, T3)?` | |
 | 24 | `Char` | `char`, `char?` | 1, 2 or 3 |
 | 25 | `Date` | `DateOnly`, `DateOnly?` | 1, 2, 3 or 5 |
@@ -145,7 +145,7 @@ Example: `new Dictionary<int, int> { [1] = 2 }` is `13 14 09 09` (header) + `01`
 
 ### Tuples
 
-A `ValueTuple` is written like a struct: the items one after the other. A nullable tuple starts with `FE` (or is `FF`).
+A `ValueTuple` is written like a struct: the items one after the other. A nullable tuple starts with `FE` (or is `FF`). A `KeyValuePair<K, V>` is written like a `(K, V)`.
 
 ### Numbers
 

@@ -340,7 +340,7 @@ namespace Bon.SourceGeneration.CodeGenerators
             ReadValues(method, items);
 
             method.AddEmptyLine();
-            method.Add($"return ({string.Join(", ", items.Select(item => item.Name))});");
+            method.Add($"return {definition.GetConstructor(string.Join(", ", items.Select(item => item.Name)))};");
 
             AddMethod(method);
         }

@@ -70,6 +70,17 @@
 [BonObject] public sealed record class WithTuple2OfNullables([property: BonMember(1)] (Dog?, int?) Tuple);
 [BonObject] public sealed record class WithAlternativeTuple2([property: BonMember(1)] (Cat, string) Tuple);
 
+[BonObject] public sealed record class WithKeyValuePair([property: BonMember(1)] KeyValuePair<Dog, int> Pair);
+[BonObject] public sealed record class WithNullableKeyValuePair([property: BonMember(1)] KeyValuePair<Dog, int>? Pair);
+[BonObject] public sealed record class WithAlternativeKeyValuePair([property: BonMember(1)] KeyValuePair<Cat, string> Pair);
+[BonObject] public sealed record class WithNestedKeyValuePair([property: BonMember(1)] KeyValuePair<KeyValuePair<int, bool>, string?[]> Pair);
+
+[BonObject]
+public sealed class WithKeyValuePairs
+{
+    [BonMember(1)] public List<KeyValuePair<int, Dog>> Pairs { get; set; } = [];
+}
+
 [BonObject] public sealed record class WithTuple3([property: BonMember(1)] (Dog, int, IAnimal) Tuple);
 [BonObject] public sealed record class WithNullableTuple3([property: BonMember(1)] (Dog, int, IAnimal)? Tuple);
 [BonObject] public sealed record class WithTuple3OfNullables([property: BonMember(1)] (Dog?, int?, IAnimal?) Tuple);

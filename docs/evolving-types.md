@@ -81,7 +81,7 @@ When the type in the message differs from the type of the member, Bon converts t
 | Non-nullable | Nullable | The value is kept. |
 | Collection of `A` | Collection of `B` | Every element is converted with these rules. If the target is a set, elements that are or become the same are stored once. |
 | Dictionary | Dictionary | Every key and value is converted with these rules. If several keys become the same key, the last one wins. For example, `300` and `400` both become `255` as a `byte`. |
-| Tuple | Tuple | Every item is converted with these rules. |
+| Tuple | Tuple | Every item is converted with these rules. A `KeyValuePair<K,V>` is the same as a `(K, V)`. |
 | Class or struct | Class or struct | Members are matched by ID, see above. A member with an [incompatible type](#incompatible-types) keeps your default. |
 | `List<T>`, `T[]`, `IEnumerable<T>`, ... | each other | Always compatible. |
 | `Dictionary<K,V>` | `(K, V)[]` or a list of those, and back | Compatible, because a dictionary is stored as an array of key/value tuples. `(K, V)?[]` also works. A `null` in it becomes an entry with the default key and value. |
