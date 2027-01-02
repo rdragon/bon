@@ -91,7 +91,7 @@ Practical advice:
 
 - **Old and new versions can exchange messages in both directions.** An old application can read messages written by a new version, as soon as it has loaded the new layouts. It ignores the members it does not know. See [Evolving your types](evolving-types.md).
 - **Do not keep the layout file in source control** if multiple branches can add layouts. Layout IDs are assigned one after the other, so two branches would assign the same ID to different layouts. Use one shared storage instead, or generate the file at build time and deploy it read-only.
-- Use `serializer.LayoutCount` and `serializer.DescribeKnownLayouts()` to see what the serializer knows.
+- Use `serializer.LayoutCount` and `serializer.DescribeKnownLayouts()` to see what the serializer knows and which of your types use each layout.
 
 ## Without a layout file
 
@@ -105,7 +105,7 @@ Practical advice:
 Console.WriteLine(BonSerializer.DescribeLayouts(File.ReadAllBytes("layouts")));
 ```
 
-The output looks like this (names are generated, the real names are not stored):
+The output looks like this (names are generated, the real names are not stored in the file):
 
 ```
 class Layout_1(

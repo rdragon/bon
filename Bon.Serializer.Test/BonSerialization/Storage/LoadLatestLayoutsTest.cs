@@ -40,6 +40,17 @@ public sealed class LoadLatestLayoutsTest : StorageTestBase
     }
 
     [Fact]
+    public async Task LayoutThatIsNotUsedByATypeIsDescribedWithoutTypeNames()
+    {
+        LayoutFile.Bytes = [.. LayoutFile.Bytes, .. NextLayoutBytes()];
+        await _serializer.LoadLatestLayoutsAsync();
+
+        var text = _serializer.DescribeKnownLayouts().ReplaceLineEndings("\n");
+
+        Assert.Contains($");\n\nclass Layout_{_serializer.LayoutCount}(\n", text);
+    }
+
+    [Fact]
     public async Task DoesNotDownloadAgainAfterTheLatestLayoutsWereLoaded()
     {
         LayoutFile.Bytes = [.. LayoutFile.Bytes, .. NextLayoutBytes()];

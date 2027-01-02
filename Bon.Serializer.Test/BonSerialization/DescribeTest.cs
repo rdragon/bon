@@ -11,39 +11,39 @@ public sealed class DescribeTest : BonSerializerTestBase
     // DescribeSchema
 
     [Fact]
-    public void DescribesFullSchema()
+    public void DescribesTypeAndClasses()
     {
         var text = Normalize(BonSerializer.DescribeSchema<WithIDog>());
 
-        Assert.StartsWith($"// {new string('-', $"Record_{WithIDogLayoutId}?".Length)}\n// Record_{WithIDogLayoutId}?\n", text);
-        Assert.Contains($"class Record_{WithIDogLayoutId}(\n    Union_{IDogLayoutId}? Member_1\n);\n", text);
+        Assert.StartsWith($"Record_{WithIDogLayoutId}?\n\nclass Record_{WithIDogLayoutId}(\n    Union_{IDogLayoutId}? Member_1\n);\n", text);
         Assert.Contains($"class Union_{IDogLayoutId}(\n    Record_{DogLayoutId} Member_86\n);\n", text);
         Assert.Contains($"class Record_{DogLayoutId}(\n    int Member_1\n);\n", text);
     }
 
     [Fact]
-    public void LimitedSchemaDoesNotContainMembers()
+    public void FirstLineIsTheTypeOfCollectionsAndTuples()
     {
-        var text = BonSerializer.DescribeSchema<WithIDog>(false);
-
-        Assert.DoesNotContain("Member_", text);
-        Assert.DoesNotContain("class", text);
+        Assert.Equal($"(int, string?, Record_{DogLayoutId}?)?", DescribeType<(int, string, Dog?)?>());
+        Assert.Equal($"(int, Record_{DogLayoutId}?)[]?", DescribeType<(int, Dog)[]>());
     }
 
-    [Fact]
-    public void DescribesLimitedSchemaOfCollectionsAndTuples()
-    {
-        Assert.Equal("(int, string?, Record_" + DogLayoutId + "?)?", BonSerializer.DescribeSchema<(int, string, Dog?)?>(false));
-        Assert.Equal($"(int, Record_{DogLayoutId}?)[]?", BonSerializer.DescribeSchema<(int, Dog)[]>(false));
-        Assert.Equal("(int, long, string?)", BonSerializer.DescribeSchema<(int, long, string)>(false));
-        Assert.Equal("string?[]?", BonSerializer.DescribeSchema<List<string>>(false));
-    }
+    private string DescribeType<T>() => Normalize(BonSerializer.DescribeSchema<T>()).Split('\n')[0];
 
     [Fact]
-    public void DescribesSchemaOfNativeTypes()
+    public void DescribesClassesInsideCollectionsAndTuples() =>
+        Assert.Equal(
+            $"(int, Record_{DogLayoutId}?)[]?\n\nclass Record_{DogLayoutId}(\n    int Member_1\n);\n",
+            Normalize(BonSerializer.DescribeSchema<(int, Dog)[]>()));
+
+    [Fact]
+    public void SchemaWithoutClassesIsOneLine()
     {
-        Assert.Equal("string?", BonSerializer.DescribeSchema<string>(false));
-        Assert.Equal("SignedWholeNumber?[]?", BonSerializer.DescribeSchema<int?[]>(false));
+        Assert.Equal("int\n", Normalize(BonSerializer.DescribeSchema<int>()));
+        Assert.Equal("ulong\n", Normalize(BonSerializer.DescribeSchema<ulong>()));
+        Assert.Equal("string?\n", Normalize(BonSerializer.DescribeSchema<string>()));
+        Assert.Equal("string?[]?\n", Normalize(BonSerializer.DescribeSchema<List<string>>()));
+        Assert.Equal("SignedWholeNumber?[]?\n", Normalize(BonSerializer.DescribeSchema<int?[]>()));
+        Assert.Equal("(int, long, string?)\n", Normalize(BonSerializer.DescribeSchema<(int, long, string)>()));
     }
 
     [Fact]
@@ -64,8 +64,7 @@ public sealed class DescribeTest : BonSerializerTestBase
     {
         var text = Normalize(BonSerializer.DescribeKnownLayouts());
 
-        Assert.StartsWith("// -------------\n// KNOWN LAYOUTS\n// -------------\n\n", text);
-        Assert.Equal(BonSerializer.LayoutCount, CountOccurrences(text, "\nclass Layout_"));
+        Assert.Equal(BonSerializer.LayoutCount, CountOccurrences("\n" + text, "\nclass Layout_"));
         Assert.Contains($"class Layout_{DogLayoutId}(\n    int Member_1\n);", text);
         Assert.Contains($"class Layout_{IDogLayoutId}(\n    Record_{DogLayoutId} Member_{DogId}\n);", text);
     }
@@ -76,7 +75,8 @@ public sealed class DescribeTest : BonSerializerTestBase
         var text = Normalize(BonSerializer.DescribeLayouts(LayoutFile.Bytes));
 
         Assert.Equal(BonSerializer.LayoutCount, CountOccurrences("\n" + text, "\nclass Layout_"));
-        Assert.Contains(text, Normalize(BonSerializer.DescribeKnownLayouts()));
+        Assert.DoesNotContain("//", text);
+        Assert.Equal(text, RemoveTypeNames(Normalize(BonSerializer.DescribeKnownLayouts())));
     }
 
     [Fact]
@@ -86,47 +86,51 @@ public sealed class DescribeTest : BonSerializerTestBase
     public void LayoutFileWithUnexpectedLayoutIdCannotBeDescribed() =>
         Assert.Throws<DeserializationFailedException>(() => BonSerializer.DescribeLayouts([1, 2, 3]));
 
-    // Schemas
+    // Type names of the known layouts
 
     [Fact]
-    public void DescribesKnownSchemas()
+    public void ShowsTheTypesOfEachKnownLayout()
     {
-        var text = Normalize(BonSerializer.DescribeKnownSchemas());
-
-        Assert.StartsWith("// -------------\n// KNOWN SCHEMAS\n// -------------\n\n", text);
-        Assert.Contains(typeof(Dog).ToString(), text);
-        Assert.Contains(typeof(IAnimal).ToString(), text);
+        Assert.Contains(typeof(Dog).ToCSharpName(), GetTypeNames<Dog>());
+        Assert.Contains(typeof(IDog).ToCSharpName(), GetTypeNames<IDog>());
+        Assert.Contains(typeof(HoldsInt).ToCSharpName(), GetTypeNames<HoldsInt>());
     }
 
     [Fact]
-    public void DescribesTypesOfKnownSchemasInCSharpSyntax()
+    public void TypesWithTheSameLayoutAreShownTogetherInAlphabeticalOrder()
     {
-        BonSerializer.Serialize(new WithList([Dog]));
-        BonSerializer.Serialize<List<Dog>>([Dog]);
+        Assert.Equal(DogLayoutId, GetLayoutId<HoldsInt>());
 
-        var text = Normalize(BonSerializer.DescribeKnownSchemas());
+        var names = GetTypeNames<Dog>();
 
-        Assert.Contains("System.Collections.Generic.List<Bon.Serializer.Test.BonObjects.Dog>", text);
-        Assert.DoesNotContain("`", text);
-        Assert.DoesNotContain("[Bon.", text);
+        Assert.Contains(typeof(HoldsInt).ToCSharpName(), names);
+        Assert.Equal(names.Order(StringComparer.Ordinal), names);
     }
 
     [Fact]
-    public void FiltersKnownSchemas()
+    public void EveryTypeIsShownOnce()
     {
-        var text = Normalize(BonSerializer.DescribeKnownSchemas(schema => schema.IsUnion));
+        var text = BonSerializer.DescribeKnownLayouts();
 
-        Assert.Contains(typeof(IAnimal).ToString(), text);
-        Assert.DoesNotContain(typeof(Dog).ToString(), text);
+        Assert.DoesNotContain("NotNull<", text);
+        Assert.DoesNotContain(typeof(HoldsInt).ToCSharpName() + "?", text);
     }
 
-    [Fact]
-    public void ReturnsNothingForAnEmptyFilter()
+    /// <summary>
+    /// Returns the names above the layout of the type.
+    /// </summary>
+    private string[] GetTypeNames<T>()
     {
-        var text = Normalize(BonSerializer.DescribeKnownSchemas(_ => false));
+        var lines = Normalize(BonSerializer.DescribeKnownLayouts()).Split('\n');
+        var line = lines[System.Array.IndexOf(lines, $"class Layout_{GetLayoutId<T>()}(") - 1];
 
-        Assert.Equal("// -------------\n// KNOWN SCHEMAS\n// -------------\n\n\n", text);
+        Assert.StartsWith("// ", line);
+
+        return line[3..].Split(", ");
     }
+
+    private static string RemoveTypeNames(string text) =>
+        string.Join('\n', text.Split('\n').Where(line => !line.StartsWith("//", StringComparison.Ordinal)));
 
     private static int CountOccurrences(string text, string value)
     {

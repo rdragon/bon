@@ -125,6 +125,7 @@ public sealed class SelfContainedTest : BonSerializerTestBase
 
         Assert.False(_serializer.FoundNewLayouts);
         Assert.Equal(0, _serializer.LayoutCount);
+        Assert.Equal("", _serializer.DescribeKnownLayouts());
     }
 
     [Fact]

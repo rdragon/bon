@@ -29,8 +29,8 @@ public sealed class LimitedSchemaPrinterTest
     [InlineData(SchemaType.SignedWholeNumber, "SignedWholeNumber?")]
     [InlineData(SchemaType.FractionalNumber, "FractionalNumber?")]
     [InlineData(SchemaType.Char, "char?")]
-    [InlineData(SchemaType.Date, "date?")]
-    [InlineData(SchemaType.Guid, "guid?")]
+    [InlineData(SchemaType.Date, "DateOnly?")]
+    [InlineData(SchemaType.Guid, "Guid?")]
     public void PrintsNativeSchemaTypes(SchemaType schemaType, string expected)
     {
         Assert.Equal(expected, LimitedSchemaPrinter.PrintSchemaType(schemaType));

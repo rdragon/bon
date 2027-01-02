@@ -27,6 +27,5 @@ public class UpdateStorageTest : BonSerializerTestBase
         // If we create a new serializer that now uses the updated layout file, it should be identical to the original one.
         var secondSerializer = await BonSerializer.CreateAsync(new TestBonSerializerContext(), LayoutFile);
         Assert.Equal(BonSerializer.DescribeKnownLayouts(), secondSerializer.DescribeKnownLayouts());
-        Assert.Equal(BonSerializer.DescribeKnownSchemas(), secondSerializer.DescribeKnownSchemas());
     }
 }

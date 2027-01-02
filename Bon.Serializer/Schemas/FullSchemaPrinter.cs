@@ -1,169 +1,94 @@
-﻿
-namespace Bon.Serializer.Schemas;
+﻿namespace Bon.Serializer.Schemas;
 
 /// <summary>
-/// Prints schemas in C# syntax.
+/// Prints schemas and layouts as classes in C# syntax.
 /// </summary>
 internal sealed class FullSchemaPrinter
 {
-    private readonly StringBuilder _output = new();
-
     private readonly Queue<Schema> _yetToPrint = [];
 
     private readonly HashSet<string> _printedNames = [];
 
-    private readonly HashSet<SchemaType> _schemaTypesToPrint = [];
-
-    /// <summary>
-    /// Prints the given schema and all its inner schemas.
-    /// Every schema is printed as a C# class.
-    /// The class names include the schema type and the layout ID.
-    /// </summary>
-    public string Print(Schema schema)
-    {
-        var type = GetTypeOfSchema(schema);
-        AppendLine("// " + new string('-', type.Length));
-        AppendLine($"// {type}");
-        AppendLine("// " + new string('-', type.Length));
-        PrintSchemas();
-        PrintSchemaTypes();
-        return _output.ToString();
-    }
-
     /// <summary>
     /// Prints the class of the given schema and those of all its inner schemas, except for the classes that this printer has already printed.
+    /// There is an empty line before every class.
     /// </summary>
     public string PrintNewClasses(Schema schema)
     {
-        _output.Clear();
-        GetTypeOfSchema(schema);
-        PrintSchemas();
-        return _output.ToString();
-    }
+        var output = new StringBuilder();
+        EnqueueCustomSchemas(schema);
 
-    public string Print(IEnumerable<KeyValuePair<Type, Schema>> schemas)
-    {
-        var table = schemas.Select(pair => (Type: pair.Key.ToCSharpName(), Schema: GetTypeOfSchema(pair.Value))).ToArray();
-        if (table.Length == 0)
+        while (_yetToPrint.TryDequeue(out var customSchema))
         {
-            return "";
-        }
+            var name = LimitedSchemaPrinter.GetNameOfCustomSchema(customSchema);
 
-        var columnWidth = table.Max(tuple => tuple.Type.Length);
-        foreach (var (type, schema) in table.OrderBy(tuple => tuple.Type))
-        {
-            AppendLine("// " + type.PadLeft(columnWidth) + "  " + schema);
-        }
-
-        PrintSchemas();
-        PrintSchemaTypes();
-        return _output.ToString();
-    }
-
-    public string Print(IEnumerable<Layout> layouts)
-    {
-        PrintLayouts(layouts);
-        PrintSchemaTypes();
-
-        return _output.ToString();
-    }
-
-    private void PrintLayouts(IEnumerable<Layout> layouts)
-    {
-        var first = true;
-        foreach (var layout in layouts)
-        {
-            if (first)
+            if (_printedNames.Add(name))
             {
-                first = false;
+                output.AppendLine();
+                PrintClass(output, name, customSchema.Members);
+
+                foreach (var member in customSchema.Members)
+                {
+                    EnqueueCustomSchemas(member.Schema);
+                }
             }
-            else
-            {
-                AppendLine();
-            }
-            PrintLayout(layout);
         }
+
+        return output.ToString();
     }
 
-    private void PrintSchemas()
+    private void EnqueueCustomSchemas(Schema schema)
     {
-        while (_yetToPrint.TryDequeue(out var otherSchema))
+        if (schema.IsCustom)
         {
-            PrintSchema(otherSchema);
-        }
-    }
-
-    private void PrintSchema(Schema schema)
-    {
-        var name = LimitedSchemaPrinter.GetNameOfCustomSchema(schema);
-
-        if (!_printedNames.Add(name))
-        {
+            _yetToPrint.Enqueue(schema);
             return;
         }
 
-        AppendLine();
-        AppendLine($"class {name}(");
-        PrintMembers(schema.Members);
-        AppendLine(");");
+        foreach (var argument in schema.SchemaArguments)
+        {
+            EnqueueCustomSchemas(argument);
+        }
     }
 
-    private void PrintLayout(Layout layout)
+    /// <summary>
+    /// Prints the given layouts with an empty line between them.
+    /// </summary>
+    /// <param name="typeNames">For each layout ID the names of the types to print above the layout.</param>
+    // The name is Layout_1, although members refer to it as Record_1 or Union_1. A layout does not contain which of the two it is.
+    public static string PrintLayouts(IEnumerable<Layout> layouts, ILookup<int, string>? typeNames = null)
     {
-        AppendLine($"class Layout_{layout.Id}(");
-        PrintMembers(layout.Members);
-        AppendLine(");");
+        var output = new StringBuilder();
+
+        foreach (var layout in layouts)
+        {
+            if (output.Length > 0)
+            {
+                output.AppendLine();
+            }
+
+            if (typeNames?.Contains(layout.Id) == true)
+            {
+                output.AppendLine($"// {string.Join(", ", typeNames[layout.Id].Order(StringComparer.Ordinal))}");
+            }
+
+            PrintClass(output, $"Layout_{layout.Id}", layout.Members);
+        }
+
+        return output.ToString();
     }
 
-    private void PrintMembers(IReadOnlyList<SchemaMember> members)
+    private static void PrintClass(StringBuilder output, string name, IReadOnlyList<SchemaMember> members)
     {
+        output.AppendLine($"class {name}(");
+
         for (int i = 0; i < members.Count; i++)
         {
             var member = members[i];
             var suffix = i < members.Count - 1 ? "," : "";
-            AppendLine($"    {GetTypeOfSchema(member.Schema)} Member_{member.Id}{suffix}");
-        }
-    }
-
-    private string GetTypeOfSchema(Schema schema)
-    {
-        if (LimitedSchemaPrinter.IsSpecialNativeType(schema.SchemaType))
-        {
-            _schemaTypesToPrint.Add(schema.SchemaType);
+            output.AppendLine($"    {LimitedSchemaPrinter.PrintSingleLine(member.Schema)} Member_{member.Id}{suffix}");
         }
 
-        var suffix = schema.IsNullable ? "?" : "";
-
-        return schema switch
-        {
-            { IsNative: true } => LimitedSchemaPrinter.PrintSchemaType(schema.SchemaType),
-            { IsArray: true } => $"{GetTypeOfSchema(schema.SchemaArguments[0])}[]?",
-            { IsTuple: true } => $"({string.Join(", ", schema.SchemaArguments.Select(GetTypeOfSchema))}){suffix}",
-            { IsCustom: true } => GetTypeOfCustomSchema(schema) + suffix,
-        };
+        output.AppendLine(");");
     }
-
-    private string GetTypeOfCustomSchema(Schema schema)
-    {
-        _yetToPrint.Enqueue(schema);
-
-        return LimitedSchemaPrinter.GetNameOfCustomSchema(schema);
-    }
-
-    private void PrintSchemaTypes()
-    {
-        if (_schemaTypesToPrint.Count == 0)
-        {
-            return;
-        }
-
-        AppendLine();
-
-        foreach (var schemaType in _schemaTypesToPrint)
-        {
-            AppendLine($"class {schemaType};");
-        }
-    }
-
-    private void AppendLine(string line = "") => _output.AppendLine(line);
 }

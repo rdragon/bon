@@ -269,8 +269,9 @@ public sealed class FileSystemLayoutFileTest : StorageTestBase, IDisposable
 
         Assert.True(serializer.FoundNewLayouts);
         Assert.NotEmpty(await File.ReadAllBytesAsync(_path));
-        Assert.Equal(serializer.DescribeKnownLayouts(), "// -------------\n// KNOWN LAYOUTS\n// -------------\n\n".ReplaceLineEndings() +
-            BonSerializer.DescribeLayouts(await File.ReadAllBytesAsync(_path)).ReplaceLineEndings() + Environment.NewLine);
+        Assert.Equal(
+            FullSchemaPrinter.PrintLayouts(serializer.KnownLayouts),
+            BonSerializer.DescribeLayouts(await File.ReadAllBytesAsync(_path)));
     }
 
     [Fact]

@@ -40,11 +40,4 @@ public sealed class EdgeCasesTest : BonSerializerTestBase
         SerializationFailure(new SortedDictionary<int, int> { [1] = 1 });
         SerializationFailure(new List<Queue<int>>());
     }
-
-    [Fact]
-    public void DescribeSchemaOfNumbersReturnsTheirOwnSchema()
-    {
-        Assert.Equal("int", BonSerializer.DescribeSchema<int>(false));
-        Assert.Equal("ulong", BonSerializer.DescribeSchema<ulong>(false));
-    }
 }

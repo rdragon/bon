@@ -171,12 +171,45 @@ If the error is that a layout is not found, call `LoadLatestLayoutsAsync` and tr
 
 ### `DescribeSchema`
 
-`serializer.DescribeSchema<T>()` describes the schema that the serializer uses for type `T`, as C# classes like the ones above. With `fullSchema: false` it returns only the type on one line, such as `Record_3?`.
+Shows how the serializer writes a type. The first line is the type, followed by the classes that it refers to:
 
-### `DescribeKnownLayouts`, `DescribeKnownSchemas`, `DescribeLayouts`
+```cs
+Console.WriteLine(serializer.DescribeSchema<List<Dog>>());
+// Record_1?[]?
+//
+// class Record_1(
+//     string? Member_1,
+//     int Member_2
+// );
+```
 
-- `serializer.DescribeKnownLayouts()` describes all layouts that the serializer has loaded.
-- `serializer.DescribeKnownSchemas()` describes the schemas that the serializer has built for your types. It accepts an optional filter.
-- `BonSerializer.DescribeLayouts(byte[] layoutFile)` describes the contents of a layout file without needing a serializer.
+The numbers in the names are those of the layout file. A [self-contained message](self-contained-messages.md) has its own numbers, so there the same class can have another name. If the serializer does not use a layout file, the numbers only have a meaning inside this text.
+
+### `DescribeKnownLayouts`
+
+Shows all layouts that the serializer has loaded, with the names of your types. Use it to find out which type the `Record_1` in the output of `Describe` is:
+
+```cs
+Console.WriteLine(serializer.DescribeKnownLayouts());
+// // MyApp.Cat, MyApp.Dog
+// class Layout_1(
+//     string? Member_1,
+//     int Member_2
+// );
+//
+// class Layout_2(
+//     Record_1?[]? Member_1
+// );
+```
+
+- **Several names.** Types with the same member IDs and member types share a layout, so the message does not tell which of them was written.
+- **No names.** None of your current types are written with this layout. It belongs for example to an older version of a type, or to another application.
+- **`Layout_1`, `Record_1` and `Union_1`** are the same layout. A layout does not contain whether it belongs to a class or to an interface, but the members that refer to it do.
+- **Self-contained messages.** Do not look up the names from a [self-contained message](self-contained-messages.md) here. It has its own numbers, so its `Record_1` can be another type than `Layout_1`.
+- The text is empty if the serializer does not use a layout file.
+
+### `DescribeLayouts`
+
+`BonSerializer.DescribeLayouts(byte[] layoutFile)` shows the contents of a layout file in the same way, but without needing a serializer and without the names of your types. See [Looking inside the file](layout-file.md#looking-inside-the-file).
 
 See [the BON format](format.md) if you want to decode the bytes of a message by hand.

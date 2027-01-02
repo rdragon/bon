@@ -2,35 +2,30 @@
 
 partial class BonSerializer
 {
+    /// <summary>
+    /// Returns all layouts that this serializer has loaded, as C# classes. Above each layout are the names of the types that are
+    /// serialized with it. A layout without names is not used by the current types, for example because it belongs to an older version of
+    /// a type. Returns an empty string if the serializer does not use a layout file.
+    /// </summary>
     public string DescribeKnownLayouts()
     {
-        var builder = new StringBuilder();
-        builder.AppendLine("// -------------");
-        builder.AppendLine("// KNOWN LAYOUTS");
-        builder.AppendLine("// -------------");
-        builder.AppendLine();
-        builder.AppendLine(new FullSchemaPrinter().Print(_layoutStore.Layouts));
-        return builder.ToString();
+        // The store also contains Dog? for a struct and NotNull<Dog> for a class. They always have the same layout as Dog itself.
+        var typeNames = _schemaStore.Schemas
+            .Where(pair => pair.Value.IsCustom && !pair.Key.IsNullableValueType() && pair.Key.TryGetGenericTypeDefinition() != typeof(NotNull<>))
+            .ToLookup(pair => pair.Value.LayoutId, pair => pair.Key.ToCSharpName());
+
+        return FullSchemaPrinter.PrintLayouts(_layoutStore.Layouts, typeNames);
     }
 
-    public string DescribeKnownSchemas(Predicate<Schema>? filter = null)
-    {
-        var schemas = _schemaStore.Schemas.Where(pair => filter is null || filter(pair.Value));
-        var builder = new StringBuilder();
-        builder.AppendLine("// -------------");
-        builder.AppendLine("// KNOWN SCHEMAS");
-        builder.AppendLine("// -------------");
-        builder.AppendLine();
-        builder.AppendLine(new FullSchemaPrinter().Print(schemas));
-        return builder.ToString();
-    }
-
+    /// <summary>
+    /// Returns the layouts in the provided contents of a layout file, as C# classes.
+    /// </summary>
     public static string DescribeLayouts(byte[] layoutFile)
     {
         var store = new LayoutStore();
         var reader = new LayoutReader(store, new BonReader(layoutFile));
         reader.ReadManyLayouts();
-        return new FullSchemaPrinter().Print(store.Layouts);
+        return FullSchemaPrinter.PrintLayouts(store.Layouts);
     }
 
     /// <summary>
@@ -120,18 +115,13 @@ partial class BonSerializer
     }
 
     /// <summary>
-    /// Returns a description of the schema corresponding to the given type.
+    /// Returns a description of the schema that is used when serializing the given type. The first line is the type, followed by the
+    /// classes that it refers to, in C# syntax.
     /// </summary>
-    /// <param name="fullSchema">
-    /// Whether to also include all inner schemas found in the schema.
-    /// If false then the description stops at custom schemas.
-    /// Instead of their members, only their layout IDs are included.
-    /// If true then the schemas are written in C# syntax (with class names including the schema type and layout ID).
-    /// </param>
-    public string DescribeSchema<T>(bool fullSchema = true)
+    public string DescribeSchema<T>()
     {
         var schema = _schemaStore.GetOrAddSchema(typeof(T));
 
-        return fullSchema ? new FullSchemaPrinter().Print(schema) : LimitedSchemaPrinter.PrintSingleLine(schema);
+        return LimitedSchemaPrinter.PrintSingleLine(schema) + Environment.NewLine + new FullSchemaPrinter().PrintNewClasses(schema);
     }
 }

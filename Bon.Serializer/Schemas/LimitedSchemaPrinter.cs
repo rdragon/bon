@@ -27,18 +27,26 @@ internal static class LimitedSchemaPrinter
 
     public static string PrintSchemaType(SchemaType schemaType)
     {
-        var text = schemaType == SchemaType.NullableDecimal ? "decimal" : schemaType.ToString();
+        var text = schemaType switch
+        {
+            SchemaType.NullableDecimal => "decimal",
+            SchemaType.Date => "DateOnly",
+            _ => schemaType.ToString(),
+        };
+
         var suffix = schemaType.IsNullable() ? "?" : "";
 
-        return IsSpecialNativeType(schemaType) ? text + suffix : text.ToLowerInvariant() + suffix;
+        return IsKeyword(schemaType) ? text.ToLowerInvariant() + suffix : text + suffix;
     }
 
     /// <summary>
-    /// Whether the schema type does not have the name of a C# type.
+    /// Whether the native schema type is printed as a C# keyword, such as <c>int</c>. The others are printed as the name of a .NET type,
+    /// or as their own name if they stand for several types.
     /// </summary>
-    public static bool IsSpecialNativeType(SchemaType schemaType)
+    private static bool IsKeyword(SchemaType schemaType)
     {
-        return schemaType is SchemaType.WholeNumber or SchemaType.SignedWholeNumber or SchemaType.FractionalNumber;
+        return schemaType is not (SchemaType.WholeNumber or SchemaType.SignedWholeNumber or SchemaType.FractionalNumber or
+            SchemaType.Date or SchemaType.Guid);
     }
 
     /// <summary>
