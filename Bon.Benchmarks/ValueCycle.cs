@@ -7,11 +7,6 @@ namespace Bon.Benchmarks;
 /// the types occur. An application that handles different values does not have that advantage. It can make an operation look more than
 /// twice as fast, and not by the same amount for every serializer. So the core benchmarks and the scenarios of the report
 /// all use the different values of <see cref="ValueCycle.CreateValues"/>, also if it makes no difference for their type or size.
-/// 
-/// The benchmarks that derive from <see cref="Deserialization.BenchmarkBase{TIn, TOut}"/> use a single value. They do not need this,
-/// because the processor cannot learn the pattern of an array of 100,000 elements. It already cannot with 10,000 objects, but it still
-/// can with 10,000 nullable numbers. The other benchmarks with a single value do not need this either, because all their elements
-/// have the same size and none is null, so there is no pattern to learn.
 /// </summary>
 internal sealed class ValueCycle<T>(T[] values)
 {

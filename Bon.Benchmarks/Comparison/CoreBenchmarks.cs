@@ -1,4 +1,4 @@
-using Bon.Benchmarks.Deserialization.Benchmarks;
+using System.Globalization;
 using Bon.Benchmarks.Report;
 
 namespace Bon.Benchmarks.Comparison;
@@ -41,9 +41,12 @@ public class CoreBenchmarks
     private ValueCycle<bool> _isStartOfPersonsFile = null!;
     private ValueCycle<MemoryStream> _intsData = null!;
     private ValueCycle<MemoryStream> _nullableIntsData = null!;
+    private ValueCycle<MemoryStream> _nullableDoublesData = null!;
     private ValueCycle<MemoryStream> _profilesData = null!;
     private ValueCycle<MemoryStream> _visitsData = null!;
     private ValueCycle<MemoryStream> _stringsData = null!;
+    private ValueCycle<MemoryStream> _numberStringsData = null!;
+    private ValueCycle<MemoryStream> _dateTimeStringsData = null!;
     private ValueCycle<MemoryStream> _structsData = null!;
     private ValueCycle<MemoryStream> _objectsData = null!;
     private ValueCycle<MemoryStream> _productsData = null!;
@@ -71,10 +74,12 @@ public class CoreBenchmarks
 
         (_ints, _intsData) = Create(() => _random.Next());
         (_nullableInts, _nullableIntsData) = Create(CreateNullableInt);
-        (_nullableDoubles, _) = Create(() => _random.Next(4) == 0 ? (double?)null : _random.NextDouble());
+        (_nullableDoubles, _nullableDoublesData) = Create(() => _random.Next(4) == 0 ? (double?)null : _random.NextDouble());
         (_profiles, _profilesData) = Create(() => new Profile { Age = CreateNullableInt(), Score = CreateNullableInt(), LastLogin = CreateNullableInt() });
         (_visits, _visitsData) = Create(CreateVisit);
         (_strings, _stringsData) = Create(CreateString);
+        (_, _numberStringsData) = Create(() => _random.Next().ToString(CultureInfo.InvariantCulture));
+        (_, _dateTimeStringsData) = Create(() => DateTime.UnixEpoch.AddSeconds(_random.Next()).ToString("o", CultureInfo.InvariantCulture));
         (_structs, _structsData) = Create(CreateStruct);
         (_, _objectsData) = Create(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() });
         (_products, _productsData) = Create(CreateProduct);
@@ -156,6 +161,9 @@ public class CoreBenchmarks
     public int?[] ReadNullableInts() => Deserialize<int?[]>(_nullableIntsData);
 
     [Benchmark]
+    public double?[] ReadNullableDoubles() => Deserialize<double?[]>(_nullableDoublesData);
+
+    [Benchmark]
     public Profile[] ReadNullableMembers() => Deserialize<Profile[]>(_profilesData);
 
     /// <summary>
@@ -166,6 +174,12 @@ public class CoreBenchmarks
 
     [Benchmark]
     public string[] ReadStrings() => Deserialize<string[]>(_stringsData);
+
+    [Benchmark]
+    public int[] ReadStringsAsInts() => Deserialize<int[]>(_numberStringsData);
+
+    [Benchmark]
+    public DateTime[] ReadStringsAsDateTimes() => Deserialize<DateTime[]>(_dateTimeStringsData);
 
     [Benchmark]
     public NumberStruct[] ReadStructs() => Deserialize<NumberStruct[]>(_structsData);
@@ -184,6 +198,13 @@ public class CoreBenchmarks
 
     [Benchmark]
     public SameItem[] ReadOtherSchema() => Deserialize<SameItem[]>(_oldItemsData);
+
+    /// <summary>
+    /// The message does not contain all members. The others have an init accessor, which C# does not allow to be called after the object
+    /// was created. So the generated code sets them with UnsafeAccessor methods.
+    /// </summary>
+    [Benchmark]
+    public ItemWithNewMember[] ReadMissingMembers() => Deserialize<ItemWithNewMember[]>(_oldItemsData);
 
     [Benchmark]
     public DocumentId[] ReadRemovedMembers() => Deserialize<DocumentId[]>(_documentsData);
@@ -325,6 +346,62 @@ public class CoreBenchmarks
 
     private IShape CreateShape() =>
         _random.Next(2) == 0 ? new Circle(_random.Next()) : new Rectangle(_random.Next(), _random.Next());
+}
+
+[BonObject]
+public sealed record class Person(
+    [property: BonMember(1)] string String1,
+    [property: BonMember(2)] string String2,
+    [property: BonMember(3)] DateTime DateTime1,
+    [property: BonMember(4)] DateTime DateTime2,
+    [property: BonMember(5)] int Int1,
+    [property: BonMember(6)] int Int2);
+
+[BonObject]
+public readonly record struct NumberStruct(
+    [property: BonMember(1)] long Long,
+    [property: BonMember(2)] int Int,
+    [property: BonMember(3)] short Short,
+    [property: BonMember(4)] byte Byte,
+    [property: BonMember(5)] bool Bool);
+
+[BonObject]
+public sealed class WithTwoInts
+{
+    [BonMember(1)] public required int Int1 { get; init; }
+    [BonMember(2)] public required int Int2 { get; init; }
+}
+
+[BonObject]
+public sealed record class Product(
+    [property: BonMember(1)] int Int,
+    [property: BonMember(2)] int[] IntArray,
+    [property: BonMember(3)] Feature[] Features);
+
+[BonObject]
+public readonly record struct Feature([property: BonMember(1)] int Int, [property: BonMember(2)] float Float);
+
+[BonObject]
+public sealed class OldItem
+{
+    [BonMember(1)] public int A { get; set; }
+    [BonMember(2)] public int B { get; set; }
+}
+
+// The member type differs from that of OldItem, so that this is read with another schema.
+[BonObject]
+public sealed class SameItem
+{
+    [BonMember(1)] public long A { get; set; }
+    [BonMember(2)] public long B { get; set; }
+}
+
+[BonObject]
+public sealed class ItemWithNewMember
+{
+    [BonMember(1)] public int A { get; init; }
+    [BonMember(2)] public int B { get; init; }
+    [BonMember(3)] public int C { get; init; } = 3;
 }
 
 [BonObject]

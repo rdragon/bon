@@ -18,14 +18,6 @@ dotnet_diagnostic.CS8846.severity = none
 dotnet_diagnostic.CS8509.severity = none
 dotnet_diagnostic.CS8524.severity = none
 
-# PBN3013: protobuf-net contracts without a [ProtoModel].
-# Reason: The benchmarks measure protobuf-net as it is used without compile-time serializers.
-dotnet_diagnostic.PBN3013.severity = none
-
 # IDE0305 and the other collection expression suggestions: only when the type of the collection stays the same.
 # Reason: For an interface such as IReadOnlyList<T>, a collection expression creates a wrapper around the array, which is slower.
 dotnet_style_prefer_collection_expression = when_types_exactly_match:suggestion
-
-# BDN1302: Providing a single value to the [Params] attribute is unnecessary.
-# Reason: The value is then shown in the results.
-dotnet_diagnostic.BDN1302.severity = none
