@@ -55,6 +55,7 @@ public sealed class TypePair<TOld, TNew> : TypePair
         CheckMemory(serializer, value, message, random);
         CheckStreams(serializer, value, message, random);
         CheckTruncatedMessage(serializer, value, message, random);
+        CheckCorruptMessages<T, TOther>(serializer, reader, value, message, random);
 
         if (message.Length < 3000 && random.Next(4) == 0)
         {
@@ -108,18 +109,47 @@ public sealed class TypePair<TOld, TNew> : TypePair
             return;
         }
 
-        try
+        var truncated = message[..random.Next(message.Length)];
+
+        if (CorruptData.TryRead(truncated, () => serializer.Deserialize<T>(truncated)))
         {
-            serializer.Deserialize<T>(message[..random.Next(message.Length)]);
+            throw new UnexpectedValueException("A truncated message is read without an error.");
         }
-        catch (Exception exception) when (exception is EndOfStreamException or DeserializationFailedException or InvalidOperationException)
+
+        // The next message must not be affected by the failure.
+        Check<T, T>(value, serializer.Deserialize<T>(message));
+    }
+
+    private static void CheckCorruptMessages<T, TOther>(
+        BonSerializer serializer, BonSerializer? reader, T value, byte[] message, Random random)
+    {
+        if (message.Length >= 3000)
         {
-            // The next message must not be affected by the failure.
-            Check<T, T>(value, serializer.Deserialize<T>(message));
             return;
         }
 
-        throw new UnexpectedValueException("A truncated message is read without an error.");
+        for (var i = 0; i < 3; i++)
+        {
+            var corrupt = CorruptData.Create(message, random);
+            CorruptData.TryRead(corrupt, () => serializer.Deserialize<T>(corrupt));
+            CorruptData.TryRead(corrupt, () => serializer.Deserialize<TOther>(corrupt));
+            // A stream that cannot seek is not used, because Bon then does not know how many bytes are left and can allocate gigabytes.
+            CorruptData.TryRead(corrupt, () => serializer.Deserialize<T>(new SlowStream(corrupt, true, random)));
+            CorruptData.TryRead(corrupt, () => serializer.BonToJson(corrupt));
+
+            if (reader is not null)
+            {
+                CorruptData.TryRead(corrupt, () => reader.Deserialize<T>(corrupt));
+            }
+        }
+
+        // The next message must not be affected by the failures.
+        Check<T, T>(value, serializer.Deserialize<T>(message));
+
+        if (reader is not null)
+        {
+            Check<T, T>(value, reader.Deserialize<T>(message));
+        }
     }
 
     private static void RequireEqual(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)

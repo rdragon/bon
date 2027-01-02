@@ -49,6 +49,9 @@ Every value is written by three serializers: with a layout file, with `WriteGuid
 - Two messages after each other can be read from a `MemoryStream` and from slow streams with and without seeking, and no bytes are left.
 - For some messages: the value is the same after `BonToJson` and `JsonToBon`.
 - For some messages: a truncated message throws an exception, and the next message can still be read.
+- For messages smaller than 3000 bytes: if a few random bytes are changed, the message can be read, possibly with wrong values, or it throws one of the expected exceptions. It does not allocate a lot of memory, and the next message can still be read.
+
+For every seed a serializer is also created with truncated layout files and with layout files in which a few bytes were changed. This must succeed or throw one of the expected exceptions as well.
 
 "Can be read" means that `Expectation` compares every member and element with the value that was written, except for what is listed [below](#what-is-not-checked).
 
@@ -66,9 +69,19 @@ dotnet test Bon.Fuzz.Test -c Release --filter SeedsFromEnvironment
 $env:BON_FUZZ_SECONDS = $null
 ```
 
+To run all tests of Bon and then use random seeds for 10 minutes, for example before a release, run [test.ps1](../test.ps1). Windows does not allow scripts by default, and this command allows only this one:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File test.ps1
+```
+
 ## If a test fails
 
-The message contains the seed, the path to the code of the types, and the member with the wrong value. To run only that seed:
+The message contains the seed, the path to the code of the types, and the member with the wrong value. For corrupt data it contains the data as Base64 instead of a member.
+
+If the test run crashes or does not end, there is no such message. Then look for the newest files `bon-fuzz-<seed>-<process ID>.cs` in the directory for temporary files. They contain the types of the seeds that were running. A file is deleted when its seed succeeds, so files of earlier runs that failed or were stopped can still be there as well.
+
+To run only one seed:
 
 ```powershell
 $env:BON_FUZZ_SEED = 123
@@ -91,3 +104,5 @@ Then find out which side is wrong. It can be a bug in Bon, but also in `Expectat
 - Types in other projects, `OnDeserialized`, and required members.
 
 `Bon.Serializer.Test` and `Bon.SourceGeneration.Test` contain tests for these.
+
+Corrupt messages are not read from a stream that cannot seek, because these can [allocate a lot of memory](../docs/troubleshooting.md#untrusted-messages).

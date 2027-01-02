@@ -58,23 +58,28 @@ public sealed class FuzzTest
         var code = RandomTypes.CreateCode(seed);
         string[] failures;
 
+        // The file is written first, so that the seed can still be found if the process hangs or crashes.
+        // The name contains the process ID, because another test run can use the same seed at the same time.
+        var path = Path.Combine(Path.GetTempPath(), $"bon-fuzz-{seed}-{Environment.ProcessId}.cs");
+        await File.WriteAllTextAsync(path, code);
+
         try
         {
             failures = await GetFailuresAsync(code, seed);
         }
         catch (Exception exception)
         {
-            failures = [$"The types cannot be used:\n{exception}"];
+            failures = [$"The types cannot be used, or a corrupt layout file is not handled well:\n{exception}"];
         }
 
         TypeModel.Clear();
 
         if (failures.Length > 0)
         {
-            var path = Path.Combine(Path.GetTempPath(), $"bon-fuzz-{seed}.cs");
-            await File.WriteAllTextAsync(path, code);
             Assert.Fail($"{failures.Length} failures with seed {seed}. The types are in {path}.\n\n{string.Join("\n\n", failures.Take(5))}");
         }
+
+        File.Delete(path);
     }
 
     private static async Task<string[]> GetFailuresAsync(string code, int seed)
@@ -83,6 +88,7 @@ public sealed class FuzzTest
 
         var assembly = TypeCompiler.Compile(code);
         var context = assembly.CreateContext();
+        await CheckCorruptLayoutFilesAsync(context, new Random(seed));
 
         (string Name, BonSerializer Serializer, BonSerializer? Reader)[] serializers =
         [
@@ -99,6 +105,29 @@ public sealed class FuzzTest
             .SelectMany(i => serializers.Select(x => GetFailure(assembly.Pairs[i % assembly.Pairs.Count], x.Name, x.Serializer, x.Reader, seed, i)))
             .OfType<string>()
             .ToArray();
+    }
+
+    /// <summary>
+    /// A serializer must either load the layout file or throw an exception.
+    /// </summary>
+    private static async Task CheckCorruptLayoutFilesAsync(IBonSerializerContext context, Random random)
+    {
+        var layoutFile = new InMemoryLayoutFile();
+        await BonSerializer.CreateAsync(context, layoutFile);
+        var stream = new MemoryStream();
+        await layoutFile.LoadToAsync(stream);
+        var bytes = stream.ToArray();
+
+        for (var i = 0; i < 300; i++)
+        {
+            // A part of the file is what remains if the process stops while it writes the file.
+            var corrupt = i % 3 == 0 ? bytes[..random.Next(bytes.Length)] : CorruptData.Create(bytes, random);
+            var corruptFile = new InMemoryLayoutFile();
+            await corruptFile.TryAppendAsync(new MemoryStream(corrupt), corruptFile.GetEntityTagNow());
+
+            // This does not block, because all methods of the in-memory layout file return a completed task.
+            CorruptData.TryRead(corrupt, () => BonSerializer.CreateAsync(context, corruptFile).GetAwaiter().GetResult());
+        }
     }
 
     private static string? GetFailure(TypePair pair, string name, BonSerializer serializer, BonSerializer? reader, int seed, int index)
