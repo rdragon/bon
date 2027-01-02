@@ -11,9 +11,9 @@
 
         /// <summary>
         /// The name of the file with the generated code. Contains the namespace, because the name has to be unique within the project.
-        /// The @ of a namespace that is a keyword is not allowed in the name.
+        /// The @ of a namespace or class that is a keyword is not allowed in the name.
         /// </summary>
-        public string FileName => (NamespaceName is null ? "" : NamespaceName.Replace("@", "") + ".") + ClassName + ".g.cs";
+        public string FileName => ((NamespaceName is null ? "" : NamespaceName + ".") + ClassName + ".g.cs").Replace("@", "");
 
         /// <summary>
         /// Whether the class is a record class.

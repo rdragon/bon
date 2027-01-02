@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Bon.Serializer.Test.BonSerialization;
 
 public sealed class HashSetTest : BonSerializerTestBase

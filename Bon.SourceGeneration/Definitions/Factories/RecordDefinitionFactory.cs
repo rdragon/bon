@@ -26,9 +26,7 @@ namespace Bon.SourceGeneration.Definitions.Factories
 
             return new RecordDefinition(
                 symbolInfo.Type,
-                Array.Empty<Member>(),
                 isValueType,
-                false,
                 hasOnDeserialized,
                 isNullable);
         }

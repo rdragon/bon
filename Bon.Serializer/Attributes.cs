@@ -25,7 +25,7 @@ public sealed class BonMemberAttribute : Attribute
     /// </param>
     public BonMemberAttribute(int id)
     {
-        BonHelper.Ignore(id);
+        _ = id;
     }
 }
 
@@ -55,7 +55,7 @@ public sealed class BonDerivedTypeAttribute : Attribute
     /// </param>
     public BonDerivedTypeAttribute(int id, Type type)
     {
-        BonHelper.Ignore((id, type));
+        _ = (id, type);
     }
 }
 
@@ -78,7 +78,7 @@ public sealed class BonIncludeTypeAttribute : Attribute
     /// </param>
     public BonIncludeTypeAttribute(Type type)
     {
-        BonHelper.Ignore(type);
+        _ = type;
     }
 }
 
@@ -95,6 +95,6 @@ public sealed class BonReservedMembersAttribute : Attribute
     /// </param>
     public BonReservedMembersAttribute(params int[] ids)
     {
-        BonHelper.Ignore(ids);
+        _ = ids;
     }
 }

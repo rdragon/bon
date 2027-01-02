@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Bon.SourceGeneration.Definitions
@@ -61,14 +62,12 @@ namespace Bon.SourceGeneration.Definitions
 
         public RecordDefinition(
             string type,
-            IReadOnlyList<Member> members,
             bool isValueType,
-            bool hasValidConstructor,
             bool hasOnDeserialized,
             bool isNullable) :
             this(
                 type,
-                new Contents { Members = members, HasValidConstructor = hasValidConstructor },
+                new Contents(),
                 isValueType,
                 hasOnDeserialized,
                 isNullable)
@@ -152,7 +151,7 @@ namespace Bon.SourceGeneration.Definitions
 
         private sealed class Contents
         {
-            public IReadOnlyList<Member> Members { get; set; }
+            public IReadOnlyList<Member> Members { get; set; } = Array.Empty<Member>();
 
             public bool HasValidConstructor { get; set; }
 

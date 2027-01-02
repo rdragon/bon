@@ -70,6 +70,16 @@ public sealed class ContextDiagnosticTest : DiagnosticTestBase
     }
 
     [Fact]
+    public void ContextCanBeNamedAfterKeyword()
+    {
+        var result = GeneratorRunner.Run("[BonSerializerContext] public partial class @class : IBonSerializerContext { }");
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Empty(result.CompilationErrors);
+        Assert.Equal("TestNamespace.class.g.cs", Assert.Single(result.GeneratedSources).Key);
+    }
+
+    [Fact]
     public void ContextCanBeInGlobalNamespace()
     {
         var result = GeneratorRunner.Run("""

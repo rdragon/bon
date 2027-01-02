@@ -149,7 +149,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
                 var namespaceName = symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToString();
 
-                return new ContextClass(namespaceName, symbol.Name, symbol.IsRecord);
+                return new ContextClass(namespaceName, symbol.Name.EscapeKeyword(), symbol.IsRecord);
             });
         }
 

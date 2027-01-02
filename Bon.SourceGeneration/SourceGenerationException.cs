@@ -1,11 +1,9 @@
 ﻿using Microsoft.CodeAnalysis;
 using System;
-using System.Runtime.Serialization;
 
 namespace Bon.SourceGeneration
 {
-    [Serializable]
-    public sealed class SourceGenerationException : Exception
+    internal sealed class SourceGenerationException : Exception
     {
         public Diagnostic Diagnostic { get; }
 
@@ -13,8 +11,6 @@ namespace Bon.SourceGeneration
         /// The type or member at which the error is reported. This can change, see <see cref="ShouldMoveTo"/>.
         /// </summary>
         private readonly ISymbol _symbol;
-
-        public SourceGenerationException(string message) : base(message) { }
 
         public SourceGenerationException(Diagnostic diagnostic) : base(diagnostic.GetMessage())
         {
@@ -52,7 +48,5 @@ namespace Bon.SourceGeneration
             // uses Node<Uri>. This is accepted, because it is rare and the message names the wrong type.
             return (tree is null || !compilation.ContainsSyntaxTree(tree)) && !type.Contains(_symbol);
         }
-
-        private SourceGenerationException(SerializationInfo info, StreamingContext context) : base(info, context) { }
     }
 }

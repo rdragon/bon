@@ -103,6 +103,18 @@ public sealed class GeneratedCodeTest : DiagnosticTestBase
         "[BonObject] public sealed class A { [BonMember(1)] public int[,] X { get; set; } = null!; }",
         "int[*,*]");
 
+    /// <summary>
+    /// The generated code copies these collections to an array, and must not use an extension method of the user for that.
+    /// </summary>
+    [Theory]
+    [InlineData("IEnumerable<string>")]
+    [InlineData("ICollection<string>")]
+    [InlineData("IReadOnlyCollection<string>")]
+    public void UserHasToArrayExtensionMethod(string type) => RequireSuccess($$"""
+        [BonObject] public sealed class A { [BonMember(1)] public {{type}}? X { get; set; } }
+        internal static class Extensions { public static int ToArray<T>(this IEnumerable<T> values) => 1; }
+        """);
+
     [Fact]
     public void MembersNamedAfterKeywords() => RequireSuccess("""
         [BonObject] public sealed class A { [BonMember(1)] public int @class { get; set; } [BonMember(2)] public int @int; }

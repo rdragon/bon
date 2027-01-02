@@ -258,7 +258,7 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             if (definition.CollectionType == CollectionType.IEnumerable)
             {
-                method.Add("var array = values.ToArray();");
+                method.Add("var array = global::System.Linq.Enumerable.ToArray(values);");
                 values = "array";
             }
 
