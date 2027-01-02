@@ -6,14 +6,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- The directory that contains the projects to benchmark. The compare command sets this for the baseline. -->
+    <!-- The directory that contains the projects to benchmark. The compare command sets this for both versions. -->
     <BonRoot Condition="'$(BonRoot)' == ''">..</BonRoot>
   </PropertyGroup>
-
-  <!-- These use internals of Bon that can differ in the baseline of the compare command. -->
-  <ItemGroup Condition="'$(BonRoot)' != '..'">
-    <Compile Remove="NumberBenchmarks/**" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.16.0-preview.2" />

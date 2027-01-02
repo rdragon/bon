@@ -3,11 +3,6 @@ using Bon.Benchmarks.Deserialization;
 using Bon.Benchmarks.Deserialization.Benchmarks;
 using Bon.Benchmarks.Report;
 
-//new Bon.Benchmarks.NumberBenchmarks.WholeNumberBenchmark().SanityCheck();
-//new Bon.Benchmarks.NumberBenchmarks.WholeNumberNullableBenchmark().SanityCheck();
-//new Bon.Benchmarks.NumberBenchmarks.WholeNumberSignedBenchmark().SanityCheck();
-//new Bon.Benchmarks.NumberBenchmarks.Read7BitEncodedIntBenchmark().SanityCheck();
-//new Bon.Benchmarks.NumberBenchmarks.Read7BitEncodedInt64Benchmark().SanityCheck();
 //await OutputSizeMeasurer.Measure("ArrayOfNumberStruct", () => new DeserializeArrayOfNumberStruct { N = 100_000 });
 //await OutputSizeMeasurer.Measure("ArrayOfProduct", () => new DeserializeArrayOfProduct { N = 100_000 });
 //await OutputSizeMeasurer.Measure("ArrayOfPerson", () => new DeserializeArrayOfPerson { N = 100_000 });

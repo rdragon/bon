@@ -26,6 +26,7 @@ public class CoreBenchmarks
     private ValueCycle<int?[]> _nullableInts = null!;
     private ValueCycle<double?[]> _nullableDoubles = null!;
     private ValueCycle<Profile[]> _profiles = null!;
+    private ValueCycle<Visit[]> _visits = null!;
     private ValueCycle<string[]> _strings = null!;
     private ValueCycle<NumberStruct[]> _structs = null!;
     private ValueCycle<Product[]> _products = null!;
@@ -41,6 +42,7 @@ public class CoreBenchmarks
     private ValueCycle<MemoryStream> _intsData = null!;
     private ValueCycle<MemoryStream> _nullableIntsData = null!;
     private ValueCycle<MemoryStream> _profilesData = null!;
+    private ValueCycle<MemoryStream> _visitsData = null!;
     private ValueCycle<MemoryStream> _stringsData = null!;
     private ValueCycle<MemoryStream> _structsData = null!;
     private ValueCycle<MemoryStream> _objectsData = null!;
@@ -71,6 +73,7 @@ public class CoreBenchmarks
         (_nullableInts, _nullableIntsData) = Create(CreateNullableInt);
         (_nullableDoubles, _) = Create(() => _random.Next(4) == 0 ? (double?)null : _random.NextDouble());
         (_profiles, _profilesData) = Create(() => new Profile { Age = CreateNullableInt(), Score = CreateNullableInt(), LastLogin = CreateNullableInt() });
+        (_visits, _visitsData) = Create(CreateVisit);
         (_strings, _stringsData) = Create(CreateString);
         (_structs, _structsData) = Create(CreateStruct);
         (_, _objectsData) = Create(() => new WithTwoInts { Int1 = _random.Next(), Int2 = _random.Next() });
@@ -155,6 +158,12 @@ public class CoreBenchmarks
     [Benchmark]
     public Profile[] ReadNullableMembers() => Deserialize<Profile[]>(_profilesData);
 
+    /// <summary>
+    /// The nullable numbers of the other benchmarks take up at most three bytes. These take up five or nine bytes.
+    /// </summary>
+    [Benchmark]
+    public Visit[] ReadLargeNullables() => Deserialize<Visit[]>(_visitsData);
+
     [Benchmark]
     public string[] ReadStrings() => Deserialize<string[]>(_stringsData);
 
@@ -205,6 +214,9 @@ public class CoreBenchmarks
 
     [Benchmark]
     public Stream WriteNullableMembers() => Write(_profiles);
+
+    [Benchmark]
+    public Stream WriteLargeNullables() => Write(_visits);
 
     [Benchmark]
     public Stream WriteStrings() => Write(_strings);
@@ -289,6 +301,10 @@ public class CoreBenchmarks
 
     private int? CreateNullableInt() => _random.Next(4) == 0 ? null : _random.Next(10_000);
 
+    private Visit CreateVisit() => new() { Start = CreateNullableDateTime(), End = CreateNullableDateTime(), VisitorId = _random.Next(4) == 0 ? null : _random.Next() };
+
+    private DateTime? CreateNullableDateTime() => _random.Next(4) == 0 ? null : DateTime.UnixEpoch.AddSeconds(_random.Next());
+
     private string CreateString() => new('a', _random.Next(1, 20));
 
     private Guid CreateGuid()
@@ -321,6 +337,14 @@ public sealed record class Circle([property: BonMember(1)] int Radius) : IShape;
 
 [BonObject]
 public sealed record class Rectangle([property: BonMember(1)] int Width, [property: BonMember(2)] int Height) : IShape;
+
+[BonObject]
+public sealed class Visit
+{
+    [BonMember(1)] public DateTime? Start { get; set; }
+    [BonMember(2)] public DateTime? End { get; set; }
+    [BonMember(3)] public int? VisitorId { get; set; }
+}
 
 [BonObject]
 public sealed class Document

@@ -27,5 +27,5 @@ dotnet_diagnostic.PBN3013.severity = none
 dotnet_style_prefer_collection_expression = when_types_exactly_match:suggestion
 
 # BDN1302: Providing a single value to the [Params] attribute is unnecessary.
-# Reason: The value is then shown in the results. Some benchmarks also set it to a smaller value in SanityCheck.
+# Reason: The value is then shown in the results.
 dotnet_diagnostic.BDN1302.severity = none
