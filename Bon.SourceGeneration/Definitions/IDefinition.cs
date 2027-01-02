@@ -5,13 +5,12 @@ namespace Bon.SourceGeneration.Definitions
     /// <summary>
     /// Represents a type that can be serialized.
     /// </summary>
-    internal interface IDefinition : IRecursiveEquatable
+    internal interface IDefinition
     {
         /// <summary>
         /// The type that this definition represents.
         /// A value like "global::ExampleNamespace.ExampleClass" or "int?" or "global::System.Collections.Generic.List&lt;string&gt;".
-        /// Two definitions with the same <see cref="Type"/> are considered equal (assuming they were created from the same version
-        /// of the code).
+        /// Two definitions with the same <see cref="Type"/> represent the same type, but they can be different instances.
         /// Only nullable value types end with a question mark.
         /// </summary>
         string Type { get; }
@@ -24,7 +23,6 @@ namespace Bon.SourceGeneration.Definitions
         /// <summary>
         /// The schema type that will be used when serializing this type.
         /// This property is only used when obtaining the schema corresponding to this definition, and to determine nullability.
-        /// (And it is used when comparing two definitions.)
         /// Therefore, if you have a custom way to obtain the schema, you can set this property to anything you like.
         /// </summary>
         SchemaType SchemaType { get; }
@@ -72,18 +70,10 @@ namespace Bon.SourceGeneration.Definitions
     /// <summary>
     /// A <see cref="Member"/> or <see cref="UnionMember"/>.
     /// </summary>
-    internal interface IMember : IRecursiveEquatable
+    internal interface IMember
     {
         int Id { get; }
 
         IDefinition Definition { get; }
-    }
-
-    /// <summary>
-    /// Defines an equality method that keeps track of ancestors to prevent infinite recursion.
-    /// </summary>
-    internal interface IRecursiveEquatable
-    {
-        bool Equals(object obj, AncestorCollection ancestors);
     }
 }

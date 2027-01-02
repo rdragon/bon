@@ -19,13 +19,9 @@ namespace Bon.SourceGeneration.Definitions
             Members = members;
         }
 
-        // No need to override Equals because the base implementation is sufficient.
-
         IReadOnlyList<IMember> ICustomDefinition.Members => Members;
 
         public override IEnumerable<IDefinition> GetInnerDefinitions() => Members.Select(member => member.Definition);
-
-        protected override IEnumerable<IRecursiveEquatable> GetInnerObjects() => Members;
 
         public IGeneratedOnlyDefinition SwapNullability() => this;
     }
@@ -46,13 +42,5 @@ namespace Bon.SourceGeneration.Definitions
         }
 
         public override string ToString() => Definition.Type;
-
-        public bool Equals(object obj, AncestorCollection ancestors)
-        {
-            return
-                obj is UnionMember other &&
-                Id == other.Id &&
-                Definition.Equals(other.Definition, ancestors);
-        }
     }
 }

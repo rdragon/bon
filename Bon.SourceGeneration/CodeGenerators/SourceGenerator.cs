@@ -30,6 +30,11 @@ namespace Bon.SourceGeneration.CodeGenerators
                 (_, _1) => true,
                 TransformBonSerializerContext));
 
+            // The definitions have no Equals method, so an IDE generates the code again after every edit. Only the output is compared.
+            // Comparing the definitions would save at most about 10 ms per run in an IDE for 50 classes. If hundreds of types are connected
+            // it would be slower, because every definition is compared together with all types that it refers to. A build from the command
+            // line starts without earlier definitions, so there it would save nothing. It is not worth the code, and a property that is
+            // forgotten in the comparison would lead to outdated generated code.
             var outputs = ReportErrors(context, contextClasses
                 .Combine(definitions.Collect().Combine(includedDefinitions.Collect()))
                 .Select(TryGetOutput));

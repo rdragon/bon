@@ -33,8 +33,6 @@ namespace Bon.SourceGeneration.Definitions
                 new[] { keyDefinition, valueDefinition });
         }
 
-        // No need to override Equals because the base implementation is sufficient.
-
         public string GetConstructor(string count)
         {
             return $"new global::System.Collections.Generic.Dictionary<{KeyDefinition.Type}, {ValueDefinition.Type}>({count})";

@@ -72,20 +72,6 @@ namespace Bon.SourceGeneration
             HasSetter = hasSetter;
         }
 
-        public bool Equals(object obj, AncestorCollection ancestors)
-        {
-            return
-                obj is Member member &&
-                member.Name == Name &&
-                member.Id == Id &&
-                member.ConstructorIndex == ConstructorIndex &&
-                member.HasSetter == HasSetter &&
-                member.RequiresInitializer == RequiresInitializer &&
-                member.DefaultArgument == DefaultArgument &&
-                Equals(member.InitAccessor, InitAccessor) &&
-                member.Definition.Equals(Definition, ancestors);
-        }
-
         public override string ToString() => Name;
 
         public static Member CreateVirtualMember()

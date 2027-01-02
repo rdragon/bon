@@ -21,13 +21,5 @@ namespace Bon.SourceGeneration
             HasData = false;
             Diagnostic = diagnostic;
         }
-
-        public override bool Equals(object obj) =>
-            HasData &&
-            obj is Maybe<T> other &&
-            other.HasData &&
-            Equals(Data, other.Data);
-
-        public override int GetHashCode() => Data?.GetHashCode() ?? 0;
     }
 }

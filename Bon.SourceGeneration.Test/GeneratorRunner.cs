@@ -68,9 +68,6 @@ internal static class GeneratorRunner
         GeneratorDriver driver = CSharpGeneratorDriver.Create([CreateGenerator().AsSourceGenerator()], parseOptions: parseOptions);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics);
 
-        // Run the generator again after an unrelated change. This compares the new definitions to the cached ones.
-        driver = driver.RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("class Unrelated;", parseOptions)));
-
         var diagnostics = outputCompilation.GetDiagnostics();
 
         return new GeneratorResult(
@@ -116,6 +113,33 @@ internal static class GeneratorRunner
             .RunGenerators(compilation.ReplaceSyntaxTree(oldTree, newTree));
 
         return Assert.Single(driver.GetRunResult().GeneratedTrees).ToString();
+    }
+
+    /// <summary>
+    /// Runs the generator on the code, and then runs the same generator again after an unrelated edit.
+    /// Returns for each output of the second run whether it is new or the same as in the first run.
+    /// </summary>
+    public static IReadOnlyList<IncrementalStepRunReason> GetOutputReasonsAfterUnrelatedEdit(string code)
+    {
+        var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
+        var compilation = CSharpCompilation.Create(
+            "GeneratorInput",
+            [CSharpSyntaxTree.ParseText(Header + code, parseOptions)],
+            References.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        var driver = CSharpGeneratorDriver.Create(
+                [CreateGenerator().AsSourceGenerator()],
+                parseOptions: parseOptions,
+                driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true))
+            .RunGenerators(compilation)
+            .RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("class Unrelated;", parseOptions)));
+
+        return Assert.Single(driver.GetRunResult().Results).TrackedOutputSteps
+            .SelectMany(pair => pair.Value)
+            .SelectMany(step => step.Outputs)
+            .Select(output => output.Reason)
+            .ToArray();
     }
 
     /// <summary>

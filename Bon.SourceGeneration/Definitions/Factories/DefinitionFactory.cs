@@ -188,8 +188,8 @@ namespace Bon.SourceGeneration.Definitions.Factories
             Add(recordDefinition);
             _genericDepth += isGeneric ? 1 : 0;
             // The depth of this recursion can be as large as the longest chain of types that refer to each other. A chain of roughly 700 types
-            // causes a stack overflow, which terminates the compiler or IDE. The recursion in the code generators and in the comparison of
-            // definitions has the same limitation. This is accepted, because such a chain is very rare, no data can be lost, and avoiding
+            // causes a stack overflow, which terminates the compiler or IDE. The recursion in the code generators has the
+            // same limitation. This is accepted, because such a chain is very rare, no data can be lost, and avoiding
             // the recursion would make all of that code more complex.
             _recordDefinitionFactory.AddMembers(recordDefinition, symbol);
             _genericDepth -= isGeneric ? 1 : 0;

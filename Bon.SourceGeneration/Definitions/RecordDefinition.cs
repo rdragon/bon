@@ -89,24 +89,6 @@ namespace Bon.SourceGeneration.Definitions
         private static SchemaType GetSchemaType(bool isNullable) =>
             isNullable ? SchemaType.NullableRecord : SchemaType.Record;
 
-        public override bool Equals(object obj, AncestorCollection ancestors)
-        {
-            if (!(obj is RecordDefinition other))
-            {
-                return false;
-            }
-
-            if (HasValidConstructor != other.HasValidConstructor ||
-                HasOnDeserialized != other.HasOnDeserialized ||
-                CreatesDefaultValue != other.CreatesDefaultValue ||
-                !Equals(ConstructorAccessor, other.ConstructorAccessor))
-            {
-                return false;
-            }
-
-            return base.Equals(obj, ancestors);
-        }
-
         IReadOnlyList<IMember> ICustomDefinition.Members => Members;
 
         /// <summary>
@@ -128,8 +110,6 @@ namespace Bon.SourceGeneration.Definitions
         }
 
         public override IEnumerable<IDefinition> GetInnerDefinitions() => Members.Select(member => member.Definition);
-
-        protected override IEnumerable<IRecursiveEquatable> GetInnerObjects() => Members;
 
         public override string TypeForWriter => IsReferenceType && !IsNullable ? $"global::Bon.Serializer.NotNull<{Type}>" : Type;
 

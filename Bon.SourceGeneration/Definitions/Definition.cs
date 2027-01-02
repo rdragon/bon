@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Bon.SourceGeneration.Definitions
 {
@@ -38,67 +37,9 @@ namespace Bon.SourceGeneration.Definitions
             TypeNonNullable = isNullable && isValueType ? Helper.SwapNullability(type, isValueType) : type;
         }
 
-        // Equality is important for incremental source generators.
-        public override bool Equals(object obj)
-        {
-            return Equals(obj, new AncestorCollection());
-        }
-
-        public override int GetHashCode() => Type.GetHashCode();
-
-        public virtual bool Equals(object obj, AncestorCollection ancestors)
-        {
-            if (!(obj is Definition other))
-            {
-                return false;
-            }
-
-            if (ancestors.FirstCheck(this, other) is bool result)
-            {
-                return result;
-            }
-
-            // We also compare the IsValueType because a struct can become a class and vice versa.
-            if (SchemaType != other.SchemaType ||
-                Type != other.Type ||
-                IsValueType != other.IsValueType)
-            {
-                return false;
-            }
-
-            var innerObjects = GetInnerObjects().ToArray();
-            var otherInnerObjects = other.GetInnerObjects().ToArray();
-
-            if (innerObjects.Length != otherInnerObjects.Length)
-            {
-                return false;
-            }
-
-            if (innerObjects.Length == 0)
-            {
-                return true;
-            }
-
-            // The definitions are not removed afterwards. If they are encountered again, there is no need to compare them again.
-            // Otherwise the comparison would follow every path, and the number of paths can grow factorially.
-            ancestors.Add(this, other);
-
-            for (int i = 0; i < innerObjects.Length; i++)
-            {
-                if (!innerObjects[i].Equals(otherInnerObjects[i], ancestors))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
         public override string ToString() => Type;
 
         public virtual IEnumerable<IDefinition> GetInnerDefinitions() => Array.Empty<IDefinition>();
-
-        protected virtual IEnumerable<IRecursiveEquatable> GetInnerObjects() => GetInnerDefinitions();
 
         public bool IsReferenceType => !IsValueType;
 

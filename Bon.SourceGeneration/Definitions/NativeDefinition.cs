@@ -99,8 +99,6 @@ namespace Bon.SourceGeneration.Definitions
         public static NativeDefinition TryGetNativeDefinition(string type) =>
             _definitions.TryGetValue(type, out var definition) ? definition : null;
 
-        // No need to override Equals because the base implementation is sufficient.
-
         public string GetWriteMethodName() => "global::Bon.Serializer.Serialization.NativeSerializer.Write" + TypeAlphanumeric;
 
         public NativeDefinition SwapNullability() => IsReferenceType ? this : GetNativeDefinition(Helper.SwapNullability(Type, IsValueType));

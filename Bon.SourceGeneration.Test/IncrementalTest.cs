@@ -1,8 +1,10 @@
+using Microsoft.CodeAnalysis;
+
 namespace Bon.SourceGeneration.Test;
 
 /// <summary>
-/// An IDE runs the generator again after every edit. The output is only updated if the definitions of the types are not equal to the
-/// previous definitions, so every difference that matters for the generated code must make the definitions unequal.
+/// An IDE runs the generator again after every edit. The output must then be the same as when the
+/// generator runs on the new code for the first time.
 /// </summary>
 public sealed class IncrementalTest : DiagnosticTestBase
 {
@@ -31,7 +33,7 @@ public sealed class IncrementalTest : DiagnosticTestBase
     }
 
     /// <summary>
-    /// A nullable int and a nullable long have the same schema type.
+    /// A nullable int and a nullable long have the same schema type, but not the same generated code.
     /// </summary>
     [Fact]
     public void ChangeOfUnderlyingTypeOfEnumUpdatesTheGeneratedCode()
@@ -43,6 +45,18 @@ public sealed class IncrementalTest : DiagnosticTestBase
 
         Assert.Equal(expected, GeneratorRunner.RunAfterEdit(oldCode, newCode));
         Assert.NotEqual(expected, GeneratorRunner.Run(oldCode).GeneratedSources["TestNamespace.Context.g.cs"]);
+    }
+
+    /// <summary>
+    /// The code is generated again after every edit, but an unchanged file must not be added to the compilation again.
+    /// </summary>
+    [Fact]
+    public void UnrelatedEditDoesNotAddTheGeneratedCodeAgain()
+    {
+        var reasons = GeneratorRunner.GetOutputReasonsAfterUnrelatedEdit(GetCode("[BonMember(2)] public A? Y { get; set; }", "sealed class"));
+
+        Assert.NotEmpty(reasons);
+        Assert.All(reasons, reason => Assert.Equal(IncrementalStepRunReason.Cached, reason));
     }
 
     /// <summary>
