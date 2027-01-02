@@ -246,6 +246,43 @@ public static class NativeSerializer
     }
 
     /// <summary>
+    /// Writes a collection of nullable numbers of type byte, sbyte, short, ushort, int, uint, long, ulong, float or double.
+    /// </summary>
+    public static void WriteNullableNumbers<T>(BonWriter writer, IEnumerable<T?>? collection)
+        where T : struct, INumber<T>, IMinMaxValue<T>
+    {
+        // See bookmark 791351735 for all places where an array is serialized/deserialized.
+
+        if (collection is null)
+        {
+            IntSerializer.WriteNull(writer);
+            return;
+        }
+
+        var numbers = GetSpan(collection);
+        IntSerializer.Write(writer, numbers.Length);
+
+        if (typeof(T) == typeof(float) || typeof(T) == typeof(double))
+        {
+            FractionalNumberSerializer.WriteNullableNumbers(writer, numbers);
+        }
+        else
+        {
+            WholeNumberSerializer.WriteNullableNumbers(writer, numbers);
+        }
+    }
+
+    /// <summary>
+    /// Fills the span with the elements that were written by <see cref="WriteNullableNumbers"/>, for any of the integer types.
+    /// The number of elements must already have been read.
+    /// </summary>
+    public static void ReadNullableIntegers<T>(BonReader reader, Span<T?> elements) where T : struct, IBinaryInteger<T>, IMinMaxValue<T>
+    {
+        // The argument is a constant for the JIT compiler.
+        WholeNumberSerializer.ReadNullableNumbers(reader, elements, isSigned: T.MinValue != T.Zero);
+    }
+
+    /// <summary>
     /// Returns the elements of the collection. Anything other than an array or list is copied.
     /// </summary>
     internal static ReadOnlySpan<T> GetSpan<T>(IEnumerable<T> collection)

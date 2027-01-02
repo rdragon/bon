@@ -25,6 +25,11 @@ namespace Bon.SourceGeneration.Definitions
         /// </summary>
         public bool IsFixedWidthNumber { get; }
 
+        /// <summary>
+        /// Whether this is the nullable form of a number type other than decimal.
+        /// </summary>
+        public bool IsNullableNumber { get; }
+
         static NativeDefinition()
         {
             // Bookmark 659516266 (native serialization)
@@ -61,11 +66,13 @@ namespace Bon.SourceGeneration.Definitions
             SchemaType schemaType,
             bool isValueType,
             int? fixedWidth = null,
-            bool isFixedWidthNumber = false) : base(type, schemaType, isValueType, !isValueType || type.EndsWith("?"))
+            bool isFixedWidthNumber = false,
+            bool isNullableNumber = false) : base(type, schemaType, isValueType, !isValueType || type.EndsWith("?"))
         {
             TypeAlphanumeric = typeAlphanumeric;
             FixedWidth = fixedWidth;
             IsFixedWidthNumber = isFixedWidthNumber;
+            IsNullableNumber = isNullableNumber;
         }
 
         /// <summary>
@@ -80,7 +87,7 @@ namespace Bon.SourceGeneration.Definitions
             bool isNumber = false)
         {
             Add(new NativeDefinition(type, name, schemaType, true, fixedWidth, isNumber));
-            Add(new NativeDefinition(type + "?", "Nullable" + name, nullableSchemaType, true));
+            Add(new NativeDefinition(type + "?", "Nullable" + name, nullableSchemaType, true, isNullableNumber: isNumber));
         }
 
         private static void Add(NativeDefinition definition) => _definitions.Add(definition.Type, definition);

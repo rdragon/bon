@@ -179,6 +179,11 @@ namespace Bon.SourceGeneration.CodeGenerators
             ReadValues(method, definition.Members.Select(member => ($"arg{member.ConstructorIndex}", member.Definition)).ToArray());
 
             method.AddEmptyLine();
+
+            // If a member has an initializer such as "= []", then the list of the initializer is created and immediately replaced, which
+            // costs 32 bytes. Filling that list instead would avoid this, and would help most for objects with many empty or short lists.
+            // It is not done because the list can already contain elements or be shared with other objects, and because always setting
+            // a new value is a simpler rule. A type can avoid the cost by not having the initializer.
             method.Add($"{result} = {definition.GetConstructorCall()};");
 
             if (definition.HasOnDeserialized)
@@ -208,9 +213,16 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private void AddReadMethod(ArrayDefinition definition, int id)
         {
+            // See bookmark 791351735 for all places where an array is serialized/deserialized.
+
             var method = StartReadMethod(id, definition);
 
             method.Add($"if (global::Bon.Serializer.Serialization.IntSerializer.ReadCount(input.Reader) is not int count) return null;");
+
+            // An empty array is also allocated, which costs 24 bytes. Returning Array.Empty if the count is 0 would avoid this, and makes
+            // reading objects of which all arrays are empty about 25% faster. It is not done because the extra check makes reading objects
+            // with short arrays that are not empty about 4% slower, and those are more common. It would be faster if at least about a third
+            // of the arrays are empty.
 
             if (FixedWidth.IsNumber(definition.ElementDefinition) && definition.ReadCollectionType != ReadCollectionType.HashSet)
             {
@@ -233,7 +245,14 @@ namespace Bon.SourceGeneration.CodeGenerators
 
             method.Add($"var values = {definition.GetConstructor("count")};");
 
-            if (IsNonNullableStruct(definition.ElementDefinition) && definition.ReadCollectionType != ReadCollectionType.HashSet)
+            // This makes reading many unpredictable integers much faster. Reading them one by one would be faster for a collection with only
+            // a few elements, if almost all integers are null, and if almost all have the same size from two to five bytes and almost none
+            // are null.
+            // Doing the same for float? and double? is about 5% slower, because these are not read without branches.
+            var nullableInteger = definition.ElementDefinition is NativeDefinition native && native.IsNullableNumber &&
+                native.SchemaType != SchemaType.FractionalNumber ? native : null;
+
+            if ((IsNonNullableStruct(definition.ElementDefinition) || nullableInteger != null) && definition.ReadCollectionType != ReadCollectionType.HashSet)
             {
                 var elements = "values";
 
@@ -243,7 +262,9 @@ namespace Bon.SourceGeneration.CodeGenerators
                     elements = "global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(values)";
                 }
 
-                method.Add($"ReadElements{GetId(definition.ElementDefinition)}(input, {elements});");
+                method.Add(nullableInteger is null
+                    ? $"ReadElements{GetId(definition.ElementDefinition)}(input, {elements});"
+                    : $"global::Bon.Serializer.Serialization.NativeSerializer.ReadNullableIntegers<{nullableInteger.TypeNonNullable}>(input.Reader, {elements});");
                 method.Add("return values;");
                 AddMethod(method);
 
@@ -306,6 +327,8 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private void AddReadMethod(TupleDefinition definition, int id)
         {
+            // See bookmark 747115664 for all places where a tuple is serialized/deserialized.
+
             var method = StartReadMethod(id, definition);
 
             if (definition.IsNullable)
@@ -324,6 +347,8 @@ namespace Bon.SourceGeneration.CodeGenerators
 
         private void AddReadMethod(UnionDefinition definition, int id)
         {
+            // See bookmark 628227999 for all places where a union is serialized/deserialized.
+
             var method = StartReadMethod(id, definition);
 
             method.Add($"return (global::Bon.Serializer.Serialization.IntSerializer.Read(input.Reader) is int id) ? ReadNow{id}(input, id) : null;");

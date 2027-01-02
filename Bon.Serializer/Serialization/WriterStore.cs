@@ -114,6 +114,11 @@ internal sealed class WriterStore : IUseReflection
 
     private Delegate CreateArrayWriter(Type elementType)
     {
+        if (Nullable.GetUnderlyingType(elementType) is { IsEnum: false } type && type.IsNumberOrEnum())
+        {
+            return this.CallPrivateMethod(nameof(CreateNullableNumbersWriterFor), [type]);
+        }
+
         var methodName = elementType.IsNumberOrEnum() ? nameof(CreateNumbersWriterFor) : nameof(CreateArrayWriterFor);
 
         return this.CallPrivateMethod(methodName, [elementType]);
@@ -121,6 +126,9 @@ internal sealed class WriterStore : IUseReflection
 
     private static Delegate CreateNumbersWriterFor<T>() where T : unmanaged =>
         (Action<BonWriter, IEnumerable<T>?>)NativeSerializer.WriteNumbers;
+
+    private static Delegate CreateNullableNumbersWriterFor<T>() where T : struct, INumber<T>, IMinMaxValue<T> =>
+        (Action<BonWriter, IEnumerable<T?>?>)NativeSerializer.WriteNullableNumbers;
 
     private Delegate CreateArrayWriterFor<TElement>()
     {

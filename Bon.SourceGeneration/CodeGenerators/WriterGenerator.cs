@@ -236,6 +236,14 @@ namespace Bon.SourceGeneration.CodeGenerators
                 return;
             }
 
+            if (definition.ElementDefinition is NativeDefinition native && native.IsNullableNumber && definition.CollectionType != CollectionType.Set)
+            {
+                method.Add($"global::Bon.Serializer.Serialization.NativeSerializer.WriteNullableNumbers<{native.TypeNonNullable}>(writer, values);");
+                AddMethod(method);
+
+                return;
+            }
+
             AddNullCheck(method, "values");
 
             if (definition.CollectionType == CollectionType.Set)

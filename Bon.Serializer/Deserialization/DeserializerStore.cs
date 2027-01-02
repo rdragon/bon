@@ -93,9 +93,9 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// </summary>
     private static ReadElements<T?>? TryCreateNullableNumbersReader<T>(Schema sourceSchema) where T : struct, INumber<T> => sourceSchema.SchemaType switch
     {
-        SchemaType.WholeNumber => ReadNullableNumbers<NumberSource<WholeNumberReader, ulong>, T>,
-        SchemaType.SignedWholeNumber => ReadNullableNumbers<NumberSource<SignedWholeNumberReader, long>, T>,
-        SchemaType.FractionalNumber => ReadNullableNumbers<FractionalNumberSource, T>,
+        SchemaType.WholeNumber => static (input, elements) => WholeNumberSerializer.ReadNullableNumbers(input.Reader, elements, isSigned: false),
+        SchemaType.SignedWholeNumber => static (input, elements) => WholeNumberSerializer.ReadNullableNumbers(input.Reader, elements, isSigned: true),
+        SchemaType.FractionalNumber => ReadNullableFractionalNumbers,
         _ => null,
     };
 
@@ -103,14 +103,17 @@ internal sealed partial class DeserializerStore : IUseReflection
     /// This is about three times as fast as calling a <see cref="Read{T}"/> method for each number. Returning a nullable number from such a
     /// method is slow, because the processor has to wait until both parts of it (the number and whether there is one) have been stored.
     /// </summary>
+    /// <remarks>
+    /// Reading without branches, like <see cref="WholeNumberSerializer.ReadNullableNumbers"/> does, is not used here. It is about 20% faster
+    /// if a quarter of the numbers is null in an unpredictable order, and more if there are also many zeros. But without nulls it takes more
+    /// than twice as long, because the processor then cannot start with the next number before it knows the size of the current one.
+    /// </remarks>
     [SuppressMessage("Performance", "CA1517", Justification = "The elements are written to, so the span cannot be read-only.")]
-    private static void ReadNullableNumbers<TSource, T>(BonInput input, Span<T?> elements)
-        where TSource : INativeSource
-        where T : struct, INumber<T>
+    private static void ReadNullableFractionalNumbers<T>(BonInput input, Span<T?> elements) where T : struct, INumber<T>
     {
         foreach (ref var element in elements)
         {
-            element = TSource.ReadNumber<T>(input.Reader);
+            element = FractionalNumberSource.ReadNumber<T>(input.Reader);
         }
     }
 

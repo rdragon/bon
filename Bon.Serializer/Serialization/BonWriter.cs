@@ -183,11 +183,28 @@ public sealed class BonWriter : IDisposable
     /// Writes the lowest <paramref name="count"/> bytes of the value, at most eight.
     /// This is faster than a loop, because always eight bytes are stored. The next value overwrites the ones that are not needed.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void WriteLowestBytes(ulong value, int count)
     {
-        EnsureRoom(sizeof(ulong));
-        BinaryPrimitives.WriteUInt64LittleEndian(_buffer.AsSpan(_count), value);
-        _count += count;
+        var buffer = _buffer;
+        var position = _count;
+
+        if (sizeof(ulong) <= buffer.Length - position)
+        {
+            BinaryPrimitives.WriteUInt64LittleEndian(buffer.AsSpan(position), value);
+            _count = position + count;
+        }
+        else
+        {
+            WriteLowestBytesToFullBuffer(value, count);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void WriteLowestBytesToFullBuffer(ulong value, int count)
+    {
+        MakeRoom(sizeof(ulong));
+        WriteLowestBytes(value, count);
     }
 
     /// <summary>
@@ -325,6 +342,11 @@ public sealed class BonWriter : IDisposable
 
         return bytes;
     }
+
+    /// <summary>
+    /// Gives back the last bytes that <see cref="Take"/> returned. They are then not part of the message.
+    /// </summary>
+    internal void GiveBack(int count) => _count -= count;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void EnsureRoom(int count)

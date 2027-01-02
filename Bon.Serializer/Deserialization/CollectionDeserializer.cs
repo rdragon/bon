@@ -69,6 +69,8 @@ internal sealed class CollectionDeserializer(
                 return null;
             }
 
+            // This makes reading objects of which all arrays are empty about 25% faster. Unlike in the generated code, which does not do
+            // this, the extra check does not make reading short arrays measurably slower.
             if (count == 0)
             {
                 return [];

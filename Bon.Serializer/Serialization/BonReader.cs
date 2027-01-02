@@ -182,6 +182,17 @@ public sealed class BonReader
     private int BufferedCount => _end - _position;
 
     /// <summary>
+    /// The next bytes that are in the buffer. There can be more bytes in the stream. Always empty if the stream does not support seeking.
+    /// They are only valid until the next read. Call <see cref="SkipBuffered"/> to go to the first byte that was not used.
+    /// </summary>
+    internal ReadOnlySpan<byte> BufferedBytes => _buffer.AsSpan(_position, BufferedCount);
+
+    /// <summary>
+    /// Skips bytes of <see cref="BufferedBytes"/>.
+    /// </summary>
+    internal void SkipBuffered(int count) => _position += count;
+
+    /// <summary>
     /// The number of bytes that have not been read yet. Null if the stream does not support seeking.
     /// </summary>
     public long? RemainingCount =>
