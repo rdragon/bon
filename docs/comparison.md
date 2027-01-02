@@ -87,22 +87,28 @@ This is where the two differ most. Bon knows the exact types that a message was 
 
 | Change | Bon | MessagePack |
 | --- | --- | --- |
-| Add a member | Keeps your default. A constructor parameter without a default value gets `default` | Keeps your default, but an `init` member gets `default`, and a `required` member or a constructor parameter without a default value throws |
-| Remove a member | Skipped | Skipped. It can also keep the unknown data and write it back |
+| Add a member | Keeps your default. A constructor parameter without a default value gets `default` | Keeps your default, such as the `7` in `{ get; set; } = 7`. But an `init` member that is not a constructor parameter, and a settable member of a struct without a constructor with parameters get `default`, so `0` instead of `7`. A `required` member or a constructor parameter without a default value throws |
+| Remove a member, and read old data | Skipped | Skipped. It can also keep the unknown data and write it back |
+| Remove a member, and read new data with old code | The same as adding a member | With string keys, or if no member has a higher integer key, it is the same as adding a member. Otherwise it often throws, see below |
 | Rename a member | No effect | No effect with integer keys. With string keys the member looks like a new one |
 | `int` to `long` or `double` | Converted | Converted |
 | `long` to `int` | Converted. A number that is too large becomes the largest `int` | Converted. A number that is too large throws |
 | `double` to `int` | Converted, fractions are cut off | Throws |
 | `int` to `string`, or `string` to `int` | Converted | Throws |
 | `int?` to `int` | `null` becomes `0` | `null` throws |
-| `string?` to `string` | `null` stays `null` | `null` throws |
+| `string?` to `string` | `null` stays `null` | `null` throws, if nullable reference types are enabled |
 | `T[]` to `List<T>` | Converted | Converted |
 | `int` to a class | Skipped, the member keeps your default | Throws |
 | Read an implementation that is not listed | `null` | `null` |
 
 So Bon reads as much as it can, and MessagePack reports that the data does not fit. Bon's way makes it easy to change a type, but a mistake can lose data without an error. Test a migration with real data before you ship it. All the rules are in [Evolving your types](evolving-types.md).
 
-Member numbers are also more flexible in Bon. MessagePack writes an empty value for every integer key that is not used, so the keys should be sequential. In Bon the objects do not contain the numbers, so you can choose any numbers. Only a self-contained message contains them, once per message, and there a number below 128 takes the least space.
+Member numbers are also more flexible in Bon. MessagePack writes a `null` for every integer key that is not used, up to the highest key, so the keys should be sequential. This has two consequences:
+
+- If you remove a member, then old code reads a `null` for it as soon as there is a member with a higher key, also if you add that member later. That throws if the member is not nullable, such as an `int`, or a `string` in code with nullable reference types enabled. If it is nullable, it becomes `null`, also if you declared another default. So remove a member in two steps: first make it nullable in all applications, without `required`, and with a default value if it is a constructor parameter. Remove it after all of them have been updated.
+- A new member needs a key that is higher than all keys that were ever used. With a lower key, old data contains a `null` for it, which also throws if the member is not nullable. Or, if it is the key of a removed member, old data contains the value of that member.
+
+In Bon the objects do not contain the numbers, so you can choose any numbers, except those of removed members. You can reserve these with [`[BonReservedMembers]`](defining-types.md#bonreservedmembers). Only a self-contained message contains the numbers of the members, once per message, and there a number below 128 takes the least space.
 
 Both can refuse to write a value, but for different reasons. If a member holds an instance of a derived class, and its declared type is a normal class, then Bon throws. MessagePack writes only the members of the declared class, so the others are lost. If a member that cannot be `null` according to its type, such as a `string` in code with nullable reference types enabled, is `null`, then MessagePack throws, and Bon writes the `null`.
 
